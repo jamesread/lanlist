@@ -9,6 +9,17 @@ declare(strict_types=1);
  */
 function notifyErrorViaApprise($trigger, $message, $code = null, $file = null, $line = null, $stacktrace = null): void
 {
+    if (function_exists('lanlistIsTestMode') && lanlistIsTestMode()) {
+        lanlistTestModeAppendLog('LANLIST_TEST_ERROR_LOG', [
+            'trigger' => (string) $trigger,
+            'message' => (string) $message,
+            'file' => (string) $file,
+            'line' => $line,
+            'uri' => $_SERVER['REQUEST_URI'] ?? '',
+        ]);
+        return;
+    }
+
     $bin = (defined('APPRISE_BIN') && (string) APPRISE_BIN !== '')
         ? (string) APPRISE_BIN
         : 'apprise';

@@ -68,6 +68,10 @@ function lanlistOliveTinClient(): OliveTinClient
         return $client;
     }
 
+    if (lanlistIsTestMode()) {
+        throw new \RuntimeException('OliveTin is disabled in test mode.');
+    }
+
     [$baseUrl, $apiKey, $apiPrefix] = lanlistResolveOliveTinConfig();
     if ($baseUrl === '' || $apiKey === '') {
         throw new \InvalidArgumentException('OliveTin is not configured (set OLIVETIN_BASE_URL and OLIVETIN_API_KEY).');

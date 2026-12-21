@@ -1,6 +1,7 @@
 <?php
 
 require_once 'includes/config.php';
+require_once 'includes/functionality/test_mode.php';
 
 if (!defined('SITE_BASE_URL')) {
     define('SITE_BASE_URL', 'https://lanlist.info');
@@ -46,9 +47,13 @@ use libAllure\Session;
 Session::setSessionName('lanlistUser');
 Session::start();
 
+if (lanlistIsTestMode()) {
+    lanlistTestModeBootstrap($db);
+}
+
 use libAllure\Template;
 
-$tpl = new Template('/var/cache/httpd/smarty/lanlist.org/');
+$tpl = new Template(lanlistIsTestMode() ? lanlistTestModeSmartyCacheDir() : '/var/cache/httpd/smarty/lanlist.org/');
 $tpl->registerModifier('count', 'count');
 $tpl->registerModifier('floatToMoney', 'floatToMoney');
 $tpl->registerModifier('stripslashes', 'stripslashes');

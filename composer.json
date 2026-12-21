@@ -16,6 +16,7 @@
     },
     "require-dev": {
         "phpstan/phpstan": "^1.11",
-        "squizlabs/php_codesniffer": "^3.9"
+        "squizlabs/php_codesniffer": "^3.9",
+        "phpunit/phpunit": "^12"
     }
 }

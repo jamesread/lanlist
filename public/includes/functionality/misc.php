@@ -264,6 +264,11 @@ function sendEmail($recipient, $content, $subject = 'Notification', $includeStan
         $content .= lanlistStandardEmailFooterHtml();
     }
 
+    if (lanlistIsTestMode()) {
+        lanlistTestModeAppendLog('LANLIST_TEST_MAIL_LOG', ['to' => $recipient, 'subject' => $subject, 'content' => $content]);
+        return;
+    }
+
 //    ErrorHandler::getInstance()->beLazy();
 
     if (SEND_EMAIL) {
@@ -677,6 +682,16 @@ function lanlistUserIdByUsername(string $username): ?int
 function logMessageToDatabase($priority, $content, $eventType, $metadata = null)
 {
     global $db;
+
+    if (lanlistIsTestMode()) {
+        lanlistTestModeAppendLog('LANLIST_TEST_APP_LOG', [
+            'priority' => (string) $priority,
+            'eventType' => (string) $eventType,
+            'content' => (string) $content,
+            'metadata' => $metadata,
+        ]);
+        return;
+    }
 
     $relatedUser = null;
     if (is_array($metadata) && array_key_exists('relatedUser', $metadata)) {

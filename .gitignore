@@ -8,3 +8,4 @@ public/resources/images/organizer-favicons
 *.swo
 *.swp
 uploads/
+/.phpunit.cache/
