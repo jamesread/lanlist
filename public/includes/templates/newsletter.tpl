@@ -34,7 +34,7 @@ ul {
 		<a href="{url to=event id=$issueEvent.id title=$issueEvent.title absolute=true}">{$issueEvent.title|escape:'html'}</a>
 		{if !empty($issueEvent.organizerTitle)} ({$issueEvent.organizerTitle|escape:'html'}){/if}:
 		{$issueEvent.issueDescription|escape:'html'}
-		{if $issueEvent.issueDescription == 'No tickets defined for event'}
+		{if !empty($issueEvent.ticketsMissing)}
 			&mdash; <a href="{$siteBaseUrl}/misc.php?action=markTicketsNotReleased&amp;id={$issueEvent.id}">Mark tickets not yet released</a>
 		{/if}
 	</li>

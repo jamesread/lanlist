@@ -49,6 +49,45 @@ never by hand: `UrlInventoryTest` fails on a hand-written link.
 - **Feeds.** RSS item links are friendly, but each `<guid>` stays the old URL so feed readers don't
   see every item as new. The sitemap, iCal `URL:` lines and JSON-LD use friendly URLs.
 
+## API (`/api/v1/`)
+
+The actions that were `misc.php?action=...`, `json/*.php` and `api.php` are routes under `/api/v1/`
+(`src/Api/V1/Routes.php`), each a method on a controller in `src/Api/V1/`. A later `/api/v2/` gets
+its own routes and controllers; v1 keeps working.
+
+| Route | Was |
+| --- | --- |
+| `POST /api/v1/events/{id}/publish` (`published` = 0/1; none toggles) | `misc.php?action=toggleEvent`, `json/setEventPublished.php` |
+| `POST /api/v1/events/{id}/clone` | `misc.php?action=cloneEvent` |
+| `DELETE /api/v1/events/{id}` | `misc.php?action=deleteEvent` |
+| `POST /api/v1/events/{id}/tickets-not-released` (`return=event`) | `misc.php?action=markTicketsNotReleased`, `json/markTicketsNotReleased.php` |
+| `DELETE /api/v1/organizers/{id}` | `misc.php?action=deleteOrganizer` |
+| `POST /api/v1/organizers/{id}/last-checked` (`return=organizer`) | `misc.php?action=updateOrganizerLastChecked` |
+| `POST /api/v1/organizers/{id}/favicon-fetch` | `misc.php?action=enqueueOrganizerFaviconFetch` |
+| `POST /api/v1/async-jobs/{id}/abandon` | `misc.php?action=abandonAsyncJob` |
+| `POST /api/v1/email-outbox/{id}/retry` | `misc.php?action=retryEmailOutbox` |
+| `POST /api/v1/inline-edit` | `json/inlineEdit.php` |
+| `GET /api/v1/join-requests` | `json/joinRequests.php` |
+| `GET /api/v1/events.{json,rss,ical,csv}` (`includePast=1`) | `api.php?function=events&format=...` |
+| `GET /api/v1/logs.csv` | `api.php?function=logs&format=csv` |
+
+- **Responses.** A caller that sends a JSON body or `Accept: application/json` gets JSON:
+  `{"ok": true, ...}` or `{"ok": false, "error": "..."}` with 400/401/403/404/409. Others (HTML forms)
+  get the pages `misc.php` always showed: the redirect page with a message, the login redirect, or
+  "Something went wrong" for a refused permission (`Lanlist\Api\Kernel`).
+- **CSRF.** Every route that changes data needs the session's token: the `csrfToken` form field
+  (`{csrf}` in a template) or the `X-CSRF-Token` header (scripts read `<meta name="csrf-token">`).
+  Without it: 403, and nothing runs. An HTML form can't send DELETE, so it POSTs with `_method=DELETE`.
+- **Links.** `url('api.event.clone', ['id' => $id])`, or in templates
+  `{action_button to="api.event.clone" id=$e.id label=Clone}` (a one-button POST form with the token).
+  Like the pages, these print the old URL until nginx sends requests to the router.
+- **The old URLs** are thin shims calling the same controller method. `misc.php` still accepts GET, so
+  bookmarks and email links (the newsletter's "Mark tickets not yet released") keep working, and logs
+  each use as `LEGACY_MISC_ACTION`: remove it once the logs show no traffic. A POST to it needs the
+  token. `json/*.php` need the token. `api.php` serves the same bytes as `/api/v1/` and is not
+  redirected, so feed readers see no change (the RSS self link and `<guid>`s stay the old URLs).
+- `json/eventsChecker.php` is disabled (it only prints a message), so it has no `/api/v1/` route.
+
 ## nginx
 
 The nginx config is in the GitOps repo, so apply this change there. lanlist needs its own server

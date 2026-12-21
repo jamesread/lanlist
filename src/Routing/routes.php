@@ -5,8 +5,9 @@ declare(strict_types=1);
 use FastRoute\RouteCollector;
 
 /*
- * New routes. A handler is either a callable taking (array $vars), or ['legacy' => 'script.php'],
- * which runs that legacy page with the route's vars (except 'slug') added to $_GET.
+ * New routes. A handler is a callable taking (array $vars), ['legacy' => 'script.php'], which runs
+ * that legacy page with the route's vars (except 'slug') added to $_GET, or ['api' => callable], an
+ * API action run by Lanlist\Api\Kernel::handleRoute() (see Lanlist\Api\V1\Routes).
  *
  * Legacy *.php URLs need no entry: the router serves them from their files, and each page
  * listed here 301s its old URL to the friendly one (see lanlistRedirectToCanonical()).
@@ -25,4 +26,6 @@ return static function (RouteCollector $r): void {
     $page('/venues/{id:[0-9]+}', 'viewVenue.php');
     $page('/users/{id:[0-9]+}', 'viewUser.php');
     $page('/login', 'login.php');
+
+    \Lanlist\Api\V1\Routes::register($r);
 };

@@ -27,6 +27,23 @@ final class Router
         $this->dispatcher = \FastRoute\simpleDispatcher($routes);
     }
 
+    /**
+     * The method to route a request by: an HTML form cannot send DELETE, so a POST to /api/
+     * with the form field _method=DELETE counts as DELETE.
+     *
+     * @param array<string, mixed> $post
+     */
+    public static function effectiveMethod(string $method, string $requestUri, array $post): string
+    {
+        $path = (string) parse_url($requestUri, PHP_URL_PATH);
+
+        if (strtoupper($method) === 'POST' && str_starts_with($path, '/api/') && ($post['_method'] ?? null) === 'DELETE') {
+            return 'DELETE';
+        }
+
+        return $method;
+    }
+
     public function resolve(string $method, string $requestUri): Route
     {
         $path = rawurldecode((string) (parse_url($requestUri, PHP_URL_PATH) ?? '/'));
@@ -43,6 +60,10 @@ final class Router
                 unset($vars['slug']);
 
                 return Route::legacy($this->publicDir . '/' . $match[1]['legacy'], '/' . $match[1]['legacy'], '', $vars);
+            }
+
+            if (is_array($match[1]) && isset($match[1]['api'])) {
+                return Route::api($match[1]['api'], $match[2]);
             }
 
             return Route::handler($match[1], $match[2]);

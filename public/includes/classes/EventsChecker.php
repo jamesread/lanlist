@@ -2,11 +2,22 @@
 
 require_once __DIR__ . '/../functionality/site_checks.php';
 require_once __DIR__ . '/../functionality/organizer_visibility.php';
+require_once __DIR__ . '/../functionality/event_publishing.php';
 
 use libAllure\DatabaseFactory;
 
+/**
+ * Runs every check against upcoming events. Each event with problems gets:
+ *  - issues: array of all problem descriptions (not-published first, when applicable)
+ *  - issueDescription: the issues joined with "; " (used by the newsletter)
+ *  - ticketsMissing: true when "No tickets defined for event" is one of the issues
+ *  - canPublish: true when the event is unpublished and passes every other check
+ */
 class EventsChecker
 {
+    public const ISSUE_NOT_PUBLISHED = 'Event not published';
+    public const ISSUE_NO_TICKETS = 'No tickets defined for event';
+
     private $eventsList;
     private $countProblems = 0;
 
@@ -21,11 +32,49 @@ class EventsChecker
 
     public function getInitialEventsList()
     {
-        $sql = 'SELECT e.*, o.id AS organizerId, o.title AS organizerTitle, o.published AS organizerPublished, count(t.id) AS ticketCount FROM events e LEFT JOIN tickets t on e.id = t.event LEFT JOIN organizers o ON e.organizer = o.id WHERE e.dateStart > now()' . lanlistSqlExcludeModerationOrganizerEvents() . ' GROUP BY e.id';
+        return self::queryUpcomingEvents(null);
+    }
+
+    /**
+     * Upcoming events (optionally just one) in the shape the checks expect.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function queryUpcomingEvents(?int $eventId): array
+    {
+        $sql = 'SELECT e.*, o.id AS organizerId, o.title AS organizerTitle, o.published AS organizerPublished, count(t.id) AS ticketCount FROM events e LEFT JOIN tickets t on e.id = t.event LEFT JOIN organizers o ON e.organizer = o.id WHERE e.dateStart > now()' . lanlistSqlExcludeModerationOrganizerEvents() . ($eventId !== null ? ' AND e.id = :eventId' : '') . ' GROUP BY e.id';
         $stmt = DatabaseFactory::getInstance()->prepare($sql);
+        if ($eventId !== null) {
+            $stmt->bindValue(':eventId', $eventId, \PDO::PARAM_INT);
+        }
         $stmt->execute();
 
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Run the moderator control panel checks for one event (e.g. the viewEvent.php admin sidebar).
+     * Returns the checked event (with issues / canPublish / ticketsMissing), or null when the moderation
+     * panel would not check it either: past events and moderation-excluded organizers.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function checkEvent(int $eventId): ?array
+    {
+        $rows = self::queryUpcomingEvents($eventId);
+        if ($rows === []) {
+            return null;
+        }
+
+        $checker = new self($rows);
+        $checker->checkAllEvents();
+
+        $event = $checker->eventsList[0];
+        if (!array_key_exists('issues', $event)) {
+            return null; // skipped (moderation-excluded organizer)
+        }
+
+        return $event;
     }
 
     public function getCount()
@@ -40,76 +89,90 @@ class EventsChecker
                 continue;
             }
 
-            try {
-                $this->checkPublished($event);
-                $this->checkEventWebsite($event);
-                $this->checkHasOrganizer($event);
-                $this->checkOrganizerPublished($event);
-                $this->checkNumberOfSeats($event);
-                $this->checkTicketPrices($event);
-                $this->checkDurationIsntShort($event);
-            } catch (Exception $e) {
-                $event['issueDescription'] = $e->getMessage();
+            $otherIssues = array_values(array_filter([
+                $this->checkEventWebsite($event),
+                $this->checkHasOrganizer($event),
+                $this->checkOrganizerPublished($event),
+                $this->checkNumberOfSeats($event),
+                $this->checkTicketPrices($event),
+                $this->checkDurationIsntShort($event),
+            ]));
+
+            $isPublished = !empty($event['published']);
+            $issues = $isPublished ? $otherIssues : array_merge([self::ISSUE_NOT_PUBLISHED], $otherIssues);
+
+            $event['issues'] = $issues;
+            $event['issueDescription'] = implode('; ', $issues);
+            $event['ticketsMissing'] = in_array(self::ISSUE_NO_TICKETS, $otherIssues, true);
+            $event['canPublish'] = !$isPublished
+                && $otherIssues === []
+                && lanlistEventPublishBlockers($event) === [];
+
+            if ($issues !== []) {
                 $this->countProblems++;
             }
         }
+        unset($event);
     }
 
-    private function checkPublished(&$event)
-    {
-        if ($event['published'] == 0) {
-            throw new Exception('Event not published');
-        }
-    }
-
-    private function checkDurationIsntShort(&$event)
+    private function checkDurationIsntShort(array $event): ?string
     {
         $diff = (strtotime($event['dateFinish']) - strtotime($event['dateStart']));
 
         if ($diff <= 0) {
-            throw new Exception('Duration of event is 0 minutes:' . $diff);
+            return 'Duration of event is 0 minutes:' . $diff;
         }
+
+        return null;
     }
 
-    public function checkHasOrganizer(&$event)
+    public function checkHasOrganizer(array $event): ?string
     {
-        if (empty($event['organizer'])) {
-            throw new Exception('No organizer.');
+        if (!lanlistEventHasOrganizer($event)) {
+            return 'No organizer (required before publishing)';
         }
+
+        return null;
     }
 
-    public function checkOrganizerPublished(&$event)
+    public function checkOrganizerPublished(array $event): ?string
     {
-        if (!empty($event['organizer']) && lanlistOrganizerIsModerationExcluded((int) $event['organizer'])) {
-            return;
+        if (!lanlistEventHasOrganizer($event)) {
+            return null; // Covered by checkHasOrganizer().
+        }
+
+        if (lanlistOrganizerIsModerationExcluded((int) $event['organizer'])) {
+            return null;
         }
 
         if (empty($event['organizerPublished'])) {
-            throw new Exception('Organizer not published');
+            return 'Organizer not published';
         }
+
+        return null;
     }
 
-    private function checkNumberOfSeats(&$event)
+    private function checkNumberOfSeats(array $event): ?string
     {
         $seats = $event['numberOfSeats'] ?? null;
         if ($seats === null || $seats === '' || (int) $seats === 0) {
-            throw new Exception('Number of seats is 0 or not set');
+            return 'Number of seats is 0 or not set';
         }
+
+        return null;
     }
 
-    public function checkTicketPrices(&$event)
+    public function checkTicketPrices(array $event): ?string
     {
-        if (empty($event['priceInAdv'])) {
-            if (empty($event['ticketCount'])) {
-                if (lanlistEventSilencesMissingTickets($event)) {
-                    return;
-                }
-
-                throw new Exception('No tickets defined for event');
-            }
-
-            return; // Tickets are defined, which is the more modern approach.
+        if (!empty($event['priceInAdv']) || !empty($event['ticketCount'])) {
+            return null; // Tickets defined (the modern approach) or a legacy advance price.
         }
+
+        if (lanlistEventSilencesMissingTickets($event)) {
+            return null;
+        }
+
+        return self::ISSUE_NO_TICKETS;
     }
 
     public function getEventsList()
@@ -117,7 +180,7 @@ class EventsChecker
         $ret = array();
 
         foreach ($this->eventsList as $event) {
-            if (!empty($event['issueDescription'])) {
+            if (!empty($event['issues'])) {
                 $ret[] = $event;
             }
         }
@@ -125,10 +188,12 @@ class EventsChecker
         return $ret;
     }
 
-    private function checkEventWebsite(&$event)
+    private function checkEventWebsite(array $event): ?string
     {
         if (empty($event['website'])) {
-            $event['issueDescription'] = 'Event specific website URL is blank';
+            return 'Event specific website URL is blank';
         }
+
+        return null;
     }
 }

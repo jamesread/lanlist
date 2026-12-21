@@ -15,7 +15,7 @@
                 $organizerTitle = htmlspecialchars((string)($event['organizerTitle'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $ariaLabel = $organizerTitle !== '' ? 'Organizer: ' . $organizerTitle : 'Organizer';
                 echo '<a class = "nextEvents-organizer-link" href = "' . url('organizer', ['id' => $organizerId]) . '" title = "' . $organizerTitle . '" aria-label = "' . $ariaLabel . '">';
-                echo '<img class = "nextEvents-organizer-icon" src = "resources/images/organizer-favicons/' . $organizerId . '.png" width = "16" height = "16" alt = "" decoding = "async" />';
+                echo '<img class = "nextEvents-organizer-icon" src = "' . htmlspecialchars(lanlistOrganizerFaviconUrl($organizerId), ENT_QUOTES | ENT_HTML5, 'UTF-8') . '" width = "16" height = "16" alt = "" decoding = "async" />';
                 echo '</a>&nbsp;';
             }
             echo '<a href = "' . url('event', ['id' => intval($event['id']), 'title' => $event['title']]) . '">' . htmlspecialchars((string)$event['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</a>';

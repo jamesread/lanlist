@@ -22,6 +22,7 @@ $tpl->assign('moderatorImpact', $moderatorImpact);
 $tpl->display('moderatorControlPanel.tpl');
 $tpl->display('moderatorImpactPanel.tpl');
 
+$tpl->assign('canTogglePublished', Session::hasPriv('TOGGLE_EVENT_PUBLISHED'));
 $tpl->assign('listEventsWithIssues', $panel['eventsWithIssues']);
 $tpl->display('eventsWithIssues.tpl');
 

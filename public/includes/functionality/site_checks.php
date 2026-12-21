@@ -31,6 +31,42 @@ function lanlistNextTicketsNotReleasedUntil(string $dateStart): ?string
 }
 
 /**
+ * Silence the "No tickets defined" warning for an event until its next milestone.
+ * Shared by misc.php (link, e.g. from the newsletter email) and json/markTicketsNotReleased.php (live button).
+ *
+ * @return array{ok: bool, until: ?string, message: string}
+ */
+function lanlistMarkEventTicketsNotReleased(int $eventId): array
+{
+    global $db;
+
+    $event = fetchEvent($eventId);
+    $until = lanlistNextTicketsNotReleasedUntil((string) $event['dateStart']);
+
+    if ($until === null) {
+        return ['ok' => false, 'until' => null, 'message' => 'No silence window remains for this event.'];
+    }
+
+    $stmt = $db->prepare('UPDATE events SET ticketsNotReleasedUntil = :until WHERE id = :id LIMIT 1');
+    $stmt->bindValue(':until', $until);
+    $stmt->bindValue(':id', $eventId, \PDO::PARAM_INT);
+    $stmt->execute();
+
+    \libAllure\Logger::messageNormal(
+        'Event ' . $event['eventTitle'] . ' (' . $eventId . ') marked tickets not yet released until '
+        . $until . ' by ' . \libAllure\Session::getUser()->getUsername(),
+        'EVENT_TICKETS_NOT_RELEASED',
+        ['relatedOrganizer' => (int) $event['organizerId']]
+    );
+
+    return [
+        'ok' => true,
+        'until' => $until,
+        'message' => 'Ticket warning silenced for ' . $event['eventTitle'] . ' until ' . $until . '.',
+    ];
+}
+
+/**
  * @param array<string, mixed> $event
  */
 function lanlistEventSilencesMissingTickets(array $event): bool

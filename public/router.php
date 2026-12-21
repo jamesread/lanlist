@@ -13,7 +13,11 @@ require_once __DIR__ . '/../vendor/autoload.php';
 define('LANLIST_ROUTED', true);
 
 $lanlistRoute = (new \Lanlist\Routing\Router(__DIR__))->resolve(
-    (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
+    \Lanlist\Routing\Router::effectiveMethod(
+        (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
+        (string) ($_SERVER['REQUEST_URI'] ?? '/'),
+        $_POST
+    ),
     (string) ($_SERVER['REQUEST_URI'] ?? '/')
 );
 
@@ -24,6 +28,12 @@ switch ($lanlistRoute->kind) {
     case \Lanlist\Routing\Route::LEGACY:
         $lanlistRoute->enterLegacyScript();
         require $lanlistRoute->script;
+        break;
+    case \Lanlist\Routing\Route::API:
+        // The app is loaded here, at file scope, so its globals ($db, $tpl) stay globals.
+        chdir(__DIR__);
+        require_once __DIR__ . '/includes/common.php';
+        \Lanlist\Api\Kernel::handleRoute($lanlistRoute->handler, $lanlistRoute->vars);
         break;
     case \Lanlist\Routing\Route::HANDLER:
         ($lanlistRoute->handler)($lanlistRoute->vars);

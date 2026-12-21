@@ -10,11 +10,12 @@ use Lanlist\Tests\Support\Friendly;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Every misc.php?action=..., on the paths that stop before writing:
- * a guest, a user without the permission, an organizer acting on another organizer's event, bad input.
+ * Every misc.php?action=... (a shim for /api/v1/, see ApiV1Test), on the paths that stop before
+ * writing: a guest, a user without the permission, an organizer acting on another organizer's
+ * event, bad input. Old GET links still work, and each use is logged.
  *
- * The success paths write to the shared DB, so they are not run over HTTP. When an action moves to
- * a handler (Stage 3), its write path is tested there against a fake DB.
+ * The success paths write to the shared DB, so they are not run over HTTP: their write paths are
+ * tested against a fake DB in tests/Unit/Api.
  */
 final class MiscActionsTest extends AppTestCase
 {
@@ -25,19 +26,17 @@ final class MiscActionsTest extends AppTestCase
         $plain = self::PLAIN_USER;
         $orgUser = self::ORGANIZER_USER;
         $login = ['redirect' => 'login.php'];
-        $notLoggedIn = ['error' => 'User is not yet logged in.'];
 
         $rows = [
             ['toggleEvent&id=' . self::EVENT_UNPUBLISHED, $guest, $login],
             ['toggleEvent&id=' . self::EVENT_UNPUBLISHED, $plain, ['denied' => 'You dont have the TOGGLE_EVENT_PUBLISHED permission.']],
 
-            // cloneEvent and deleteEvent check the organizer without checking login first.
-            ['cloneEvent&id=' . self::EVENT_PUBLISHED, $guest, $notLoggedIn],
+            ['cloneEvent&id=' . self::EVENT_PUBLISHED, $guest, $login],
             ['cloneEvent&id=' . self::EVENT_PUBLISHED, $plain, ['denied' => 'You cannot clone that event, because you are not the organizer.']],
             ['cloneEvent&id=' . self::EVENT_PUBLISHED, $orgUser, ['denied' => 'You cannot clone that event, because you are not the organizer.']],
             ['cloneEvent&id=' . self::MISSING_ID, $plain, ['error' => 'Event not found.']],
             ['cloneEvent', $plain, ['error' => 'Required variable not set.']],
-            ['deleteEvent&id=' . self::EVENT_PUBLISHED, $guest, $notLoggedIn],
+            ['deleteEvent&id=' . self::EVENT_PUBLISHED, $guest, $login],
             ['deleteEvent&id=' . self::EVENT_PUBLISHED, $plain, ['denied' => 'You cannot delete that event, because you are not the organizer.']],
             ['deleteEvent&id=' . self::EVENT_PUBLISHED, $orgUser, ['denied' => 'You cannot delete that event, because you are not the organizer.']],
             ['deleteEvent&id=' . self::MISSING_ID, $plain, ['error' => 'Event not found.']],
@@ -86,6 +85,26 @@ final class MiscActionsTest extends AppTestCase
         // Nothing was audited and nothing was mailed: the action did not happen.
         $this->assertSame([], array_values(array_filter($this->appLog(), static fn (array $e): bool => $e['priority'] === 'AUDIT')));
         $this->assertSame([], $this->sentMail());
+
+        // The use of the old URL was logged, so the shim can be removed once nothing uses it.
+        $this->assertAppLogContains('Legacy misc.php?action=' . explode('&', $query)[0] . ' (GET) used by ' . ($user ?? 'a guest'));
+    }
+
+    /** The site's own forms POST to misc.php (until nginx uses the router): they need the CSRF token. */
+    public function testPostNeedsCsrfToken(): void
+    {
+        $query = '?action=deleteEvent&id=' . self::EVENT_PUBLISHED;
+
+        $r = $this->post('/misc.php' . $query, [], self::ADMIN);
+        $this->assertSame(403, $r->status);
+        $this->assertStringContainsString('missing or invalid security token', $r->body);
+        $this->assertSame([], array_values(array_filter($this->appLog(), static fn (array $e): bool => $e['priority'] === 'AUDIT')));
+
+        // With the token it runs: a plain user is refused by the action itself.
+        $session = $this->csrfHeaders();
+        $r = $this->post('/misc.php' . $query, ['csrfToken' => $session['X-CSRF-Token']], self::PLAIN_USER, ['Cookie' => $session['Cookie']]);
+        $this->assertSame(200, $r->status);
+        $this->assertSimpleFatalError('You cannot delete that event, because you are not the organizer.');
     }
 
     public function testEveryActionIsCovered(): void

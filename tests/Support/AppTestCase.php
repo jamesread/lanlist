@@ -120,6 +120,25 @@ abstract class AppTestCase extends TestCase
         $this->assertNotEmpty(array_filter($contents, static fn (string $c): bool => str_contains($c, $needle)), 'No app log entry containing "' . $needle . '". Got: ' . implode(' | ', $contents));
     }
 
+    /**
+     * A session with a CSRF token: ['Cookie' => ..., 'X-CSRF-Token' => ...] headers to send with
+     * a POST. The token is the session's, whichever test user then sends it.
+     *
+     * @return array{Cookie: string, X-CSRF-Token: string}
+     */
+    protected function csrfHeaders(): array
+    {
+        $r = $this->get('/contact.php', self::PLAIN_USER);
+
+        $this->assertMatchesRegularExpression('/^lanlistUser=[^;]+/', (string) $r->header('set-cookie'), 'the page starts a session');
+        $this->assertSame(1, preg_match('#<meta name = "csrf-token" content = "([0-9a-f]{64})" />#', $r->body, $m), 'header.tpl prints the token');
+
+        return [
+            'Cookie' => explode(';', (string) $r->header('set-cookie'))[0],
+            'X-CSRF-Token' => $m[1],
+        ];
+    }
+
     /** The request got as far as a DB write, which the read-only test session refused. */
     protected function assertReachedDbWrite(): void
     {

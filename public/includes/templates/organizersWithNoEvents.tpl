@@ -22,7 +22,7 @@
 				<td><a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title}">{$itemOrganizer.title|escape:'html'}</a></td>
 				<td>{if $itemOrganizer.websiteUrl}<a href="{$itemOrganizer.websiteUrl|escape:'html'}" target="_blank" rel="noopener noreferrer">{$itemOrganizer.websiteUrl|escape:'html'}</a>{else}<span class="subtle">&mdash;</span>{/if}</td>
 				<td>{$itemOrganizer.assUserCount}</td>
-				<td>{$itemOrganizer.lastChecked|default:'Never'|escape:'html'}, <a href="misc.php?action=updateOrganizerLastChecked&amp;id={$itemOrganizer.id}">Update last checked</a></td>
+				<td>{$itemOrganizer.lastChecked|default:'Never'|escape:'html'}, {action_button to="api.organizer.lastChecked" id=$itemOrganizer.id label="Update last checked"}</td>
 			</tr>
 		{/foreach}
 		</tbody>

@@ -212,7 +212,8 @@ JS;
             $this->addElement(new ElementHtml('msg', null, 'Hi superuser.'));
             $organizerId = (int) $this->getElementValue('organizer');
             $stmt->bindValue(':organizer', $organizerId ?: null);
-            $stmt->bindValue(':published', 1);
+            // An event needs an organizer before it can be published (lanlistEventPublishBlockers()).
+            $stmt->bindValue(':published', $organizerId ? 1 : 0);
             $stmt->bindValue(':venue', $this->getElementValue('venue'));
         } elseif (Session::getUser()->getData('organization') != null) {
             $stmt->bindValue(':venue', $this->getElementValue('venue'));

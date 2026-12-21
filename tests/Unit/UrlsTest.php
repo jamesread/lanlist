@@ -29,6 +29,16 @@ final class UrlsTest extends TestCase
         yield 'user' => ['user', ['id' => 562], 'viewUser.php?id=562', '/users/562'];
         yield 'login' => ['login', ['formLogin-username' => 'a b&c'], 'login.php?formLogin-username=a%20b%26c', '/login?formLogin-username=a%20b%26c'];
         yield 'null and empty params dropped' => ['events', ['mode' => null, 'country' => ''], 'eventsList.php', '/events'];
+
+        // API actions: the /api/v1/ path, or the shim that serves the same action.
+        yield 'api publish' => ['api.event.publish', ['id' => 5], 'misc.php?action=toggleEvent&id=5', '/api/v1/events/5/publish'];
+        yield 'api publish, JSON' => ['api.event.publish.json', ['id' => 5], 'json/setEventPublished.php?id=5', '/api/v1/events/5/publish'];
+        yield 'api delete event' => ['api.event.delete', ['id' => 5], 'misc.php?action=deleteEvent&id=5', '/api/v1/events/5'];
+        yield 'api favicon fetch' => ['api.organizer.faviconFetch', ['id' => 9], 'misc.php?action=enqueueOrganizerFaviconFetch&id=9', '/api/v1/organizers/9/favicon-fetch'];
+        yield 'api retry email' => ['api.emailOutbox.retry', ['id' => 3], 'misc.php?action=retryEmailOutbox&id=3', '/api/v1/email-outbox/3/retry'];
+        yield 'api inline edit' => ['api.inlineEdit', [], 'json/inlineEdit.php', '/api/v1/inline-edit'];
+        yield 'api events feed' => ['api.events', ['format' => 'ical', 'serial' => '20110628'], 'api.php?function=events&format=ical&serial=20110628', '/api/v1/events.ical?serial=20110628'];
+        yield 'api logs' => ['api.logs', ['format' => 'csv'], 'api.php?function=logs&format=csv', '/api/v1/logs.csv'];
     }
 
     /** @param array<string, mixed> $params */

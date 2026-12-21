@@ -1,4 +1,4 @@
-<h2>Organizer: {$organizer.title}</h2>
+<h2>Organizer: <img class = "imageIcon favicon" src = "{$organizer.faviconUrl|escape:'html'}" width = "16" height = "16" alt = "" decoding = "async" />{$organizer.title}</h2>
 {if !empty($organizer.logoUrl)}
 <img class = "banner bannerFit" alt = "Organizer logo" title = "Organizer logo for {$organizer.title}" src = "{$organizer.logoUrl}" /><br />
 {/if}

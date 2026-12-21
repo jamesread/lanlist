@@ -110,9 +110,8 @@ li {
 	{/if}
 
 	{if $organizer.useFaviconEnabled && !$hasActiveFaviconAsyncJob && !empty($organizer.websiteUrl)}
-	<form method="post" action="misc.php" style="margin-top:.75em;">
-		<input type="hidden" name="action" value="enqueueOrganizerFaviconFetch" />
-		<input type="hidden" name="organizerId" value="{$organizer.id}" />
+	<form method="post" action="{url to="api.organizer.faviconFetch" id=$organizer.id}" style="margin-top:.75em;">
+		{csrf}
 		<button type="submit">Queue favicon fetch (async via OliveTin)</button>
 	</form>
 	{elseif $organizer.useFaviconEnabled && $hasActiveFaviconAsyncJob}
@@ -155,7 +154,7 @@ li {
 		</td>
 		<td>created by <a href = "{url to=user id=$event.uid}">{$event.username}</a></td>
 		<td>
-		<a href="misc.php?action=cloneEvent&id={$event.id}">Clone</a>
+		{action_button to="api.event.clone" id=$event.id label=Clone}
 		|
 		<a href = "formHandler.php?formClazz=FormEditEvent&amp;formEditEvent-id={$event.id}">Edit</a>
 		</td>
@@ -194,7 +193,7 @@ li {
 		</td>
 		<td>created by <a href = "{url to=user id=$event.uid}">{$event.username}</a></td>
 		<td>
-		<a href="misc.php?action=cloneEvent&id={$event.id}">Clone</a>
+		{action_button to="api.event.clone" id=$event.id label=Clone}
 		|
 		<a href = "formHandler.php?formClazz=FormEditEvent&amp;formEditEvent-id={$event.id}">Edit</a>
 		</td>

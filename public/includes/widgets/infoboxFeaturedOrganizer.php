@@ -15,11 +15,13 @@ if ($org === false) {
         <h2>Featured organizer: <a href = "<?php echo htmlspecialchars(url('organizer', ['id' => (int)$org['id'], 'title' => $org['title']])); ?>"><?php echo htmlspecialchars((string)$org['title'], ENT_QUOTES, 'UTF-8'); ?></a></h2>
 
 <?php
+if (lanlistOrganizerHasLogo($org['id'])) {
     $tpl->assign('organizerId', $org['id']);
-    $tpl->assign('logoUrl', 'resources/images/organizer-logos/' . $org['id'] . '.jpg');
+    $tpl->assign('logoUrl', getOrganizerLogoUrl($org['id']));
     $tpl->assign('skipLogoBox', true);
 
     $tpl->display('infobox.organizerLogo.tpl');
+}
 ?>
         <p><?php echo htmlspecialchars((string)$org['blurb'], ENT_QUOTES, 'UTF-8'); ?></p>
 </div>

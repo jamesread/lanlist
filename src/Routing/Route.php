@@ -9,6 +9,7 @@ final class Route
 {
     public const LEGACY = 'legacy';
     public const HANDLER = 'handler';
+    public const API = 'api';
     public const STATIC_FILE = 'static';
     public const NOT_FOUND = 'not_found';
     public const METHOD_NOT_ALLOWED = 'method_not_allowed';
@@ -43,6 +44,16 @@ final class Route
     public static function handler(mixed $handler, array $vars): self
     {
         return new self(self::HANDLER, handler: $handler, vars: $vars);
+    }
+
+    /**
+     * An API action (Lanlist\Api\V1\Routes), run with the app loaded by Lanlist\Api\Kernel::handleRoute().
+     *
+     * @param array<string, string> $vars
+     */
+    public static function api(mixed $handler, array $vars): self
+    {
+        return new self(self::API, handler: $handler, vars: $vars);
     }
 
     public static function staticFile(): self

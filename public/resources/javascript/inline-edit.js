@@ -113,7 +113,19 @@ window.lanlistInlineEditToggle = window.lanlistInlineEditToggle || function () {
     }
 
     function inlineEditUrl() {
-        return new URL('json/inlineEdit.php', document.baseURI).href;
+        // /api/v1/ is only served through the router; json/inlineEdit.php is its shim (see docs/routing.md).
+        var path = document.documentElement.dataset.friendlyUrls === '1' ? '/api/v1/inline-edit' : 'json/inlineEdit.php';
+        return new URL(path, document.baseURI).href;
+    }
+
+    /** Headers for a JSON POST, with the CSRF token from <meta name="csrf-token"> (header.tpl). */
+    function jsonPostHeaders() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+        if (meta) {
+            headers['X-CSRF-Token'] = meta.getAttribute('content');
+        }
+        return headers;
     }
 
     function showError(container, message) {
@@ -143,7 +155,7 @@ window.lanlistInlineEditToggle = window.lanlistInlineEditToggle || function () {
         return fetch(inlineEditUrl(), {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
+            headers: jsonPostHeaders(),
             body: JSON.stringify({ entity: entity, id: id, field: field, value: value }),
         })
             .then(function (res) {
@@ -297,6 +309,58 @@ window.lanlistInlineEditToggle = window.lanlistInlineEditToggle || function () {
         toggleFromButton(btn, value);
     }
 
+    /**
+     * Moderator control panel one-click actions (Publish, Mark tickets not yet released).
+     * Markup: .site-check-action[data-url][data-payload] > .site-check-action__btn,
+     * .site-check-action__done, .inline-edit__error. The endpoint returns {ok, doneText} or {ok: false, error}.
+     * The row stays in place (faded) so the moderator does not lose their position.
+     */
+    function handleSiteCheckActionClick(event) {
+        var el = eventTargetElement(event);
+        if (!el || !el.closest) {
+            return;
+        }
+        var btn = el.closest('.site-check-action__btn');
+        if (!btn) {
+            return;
+        }
+        event.preventDefault();
+
+        var container = btn.closest('.site-check-action');
+        var doneEl = qs(container, '.site-check-action__done');
+
+        btn.disabled = true;
+        showError(container, '');
+
+        fetch(new URL(container.getAttribute('data-url'), document.baseURI).href, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: jsonPostHeaders(),
+            body: container.getAttribute('data-payload'),
+        })
+            .then(function (res) {
+                return res.json();
+            })
+            .then(function (body) {
+                if (!body || !body.ok) {
+                    showError(container, (body && body.error) ? body.error : 'Save failed.');
+                    btn.disabled = false;
+                    return;
+                }
+                btn.hidden = true;
+                doneEl.textContent = body.doneText || '\u2713 Done';
+                doneEl.hidden = false;
+                var row = container.closest('tr');
+                if (row) {
+                    row.classList.add('site-check-action--resolved');
+                }
+            })
+            .catch(function () {
+                showError(container, 'Save failed.');
+                btn.disabled = false;
+            });
+    }
+
     function boot() {
         var nodes = document.querySelectorAll('.inline-edit');
         for (var i = 0; i < nodes.length; i++) {
@@ -307,6 +371,7 @@ window.lanlistInlineEditToggle = window.lanlistInlineEditToggle || function () {
     if (!window.lanlistInlineEditBooted) {
         window.lanlistInlineEditBooted = true;
         document.addEventListener('click', handleToggleClick);
+        document.addEventListener('click', handleSiteCheckActionClick);
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', boot);
         } else {

@@ -7,7 +7,7 @@
 <div class = "paralellContainer">
 	<h3>Basics</h3>
 
-	<strong>Organizer: </strong> {if empty($event.organizerId)}???{else}{if $event.useFavicon}<img class = "imageIcon favicon" src = "resources/images/organizer-favicons/{$event.organizerId}.png" width = "16" height = "16" alt = "" decoding = "async" /> {/if}<a href = "{url to=organizer id=$event.organizerId title=$event.organizerTitle}">{$event.organizerTitle|default:"???"}</a>{/if}<br />
+	<strong>Organizer: </strong> {if empty($event.organizerId)}???{else}{if $event.useFavicon}<img class = "imageIcon favicon" src = "{$event.organizerFaviconUrl|escape:'html'}" width = "16" height = "16" alt = "" decoding = "async" /> {/if}<a href = "{url to=organizer id=$event.organizerId title=$event.organizerTitle}">{$event.organizerTitle|default:"???"}</a>{/if}<br />
 	<strong>Event website: </strong> {$event.website|externUrlOr:"None"}	<br /><br />
 
 	{include file = 'organizerSteamDiscordRow.tpl' orgTitle = $event.organizerTitle steamGroupUrl = $event.steamGroupUrl steamGroupHref = $event.steamGroupHref discordInviteUrl = $event.discordInviteUrl discordInviteHref = $event.discordInviteHref showOrganizerSteamNone = 0}
@@ -57,7 +57,7 @@
 		{if $ticketWarningSilenced}
 			Ticket warning silenced for {$ticketWarningSilencedDaysRemaining} more day{if $ticketWarningSilencedDaysRemaining != 1}s{/if} (until {$ticketWarningSilencedUntil|escape:'html'}).
 		{else}
-			<a href="misc.php?action=markTicketsNotReleased&amp;id={$event.id}&amp;return=event">Mark tickets not yet released</a>
+			{action_button to="api.event.ticketsNotReleased" id=$event.id return=event label="Mark tickets not yet released"}
 		{/if}
 	</p>
 	{/if}

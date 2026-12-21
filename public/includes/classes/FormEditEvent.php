@@ -34,6 +34,11 @@ class FormEditEvent extends Form
         } elseif ($isAdmin) {
             $el = FormHelpers::getOrganizerList(true, true);
             $el->setValue($event['organizer']);
+            // Only users who can create organizers outright: without CREATE_ORGANIZERS,
+            // FormNewOrganizer assigns the new organizer to the current user's own account.
+            if (Session::hasPriv('CREATE_ORGANIZERS')) {
+                $el->description = '<a href = "formHandler.php?formClazz=FormNewOrganizer">New organizer</a>';
+            }
             $this->addElement($el);
         }
 
@@ -52,13 +57,17 @@ class FormEditEvent extends Form
         $event['dateFinish'] = date_create($event['dateFinish'])->format('Y-m-d H:i');
         
         $this->getElement('venue')->setValue($event['venue']);
-		$this->addElement(new ElementInput('fuzzyDate', 'Fuzzy date'));
+		$this->addElement(new ElementInput('fuzzyDate', 'Fuzzy date', null, 'Optional. Type dates like "April 2–4, 2027" or "30 April – 2 May 2027" to fill in Start and Finish (times are kept).'));
+		$this->getElement('fuzzyDate')->setMinMaxLengths(0, 64);
 		$this->addScript(<<<EOF
-document.getElementById('formEditEvent-fuzzyDate').onchange = (e) => {
-	let v = e.srcElement.value;
-
-    console.log('onChange', v)
-}
+(function () {
+    var s = document.createElement('script');
+    s.src = 'resources/javascript/fuzzy-date.js?v=1';
+    s.onload = function () {
+        window.lanlistAttachFuzzyDate('formEditEvent-fuzzyDate', 'formEditEvent-dateStart', 'formEditEvent-dateFinish');
+    };
+    document.body.appendChild(s);
+})();
 EOF);
 
         $this->addElement(new ElementDate('dateStart', 'Start', $event['dateStart']));
@@ -129,6 +138,20 @@ EOF;
         $event = $stmt->fetchRow();
 
         return $event;
+    }
+
+    protected function validateExtended()
+    {
+        // Only moderators get the organizer field. A published event must keep an organizer
+        // (see lanlistEventPublishBlockers()); unpublish it first if it really needs none.
+        if (!Session::hasPriv('MODERATE_EVENTS')) {
+            return;
+        }
+
+        $event = $this->getEvent();
+        if (!empty($event['published']) && (int) $this->getElementValue('organizer') <= 0) {
+            $this->setElementError('organizer', 'A published event must have an organizer. Unpublish the event first to remove its organizer.');
+        }
     }
 
     public function process()

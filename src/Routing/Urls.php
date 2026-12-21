@@ -32,6 +32,27 @@ final class Urls
         'login' => ['/login', 'login.php', []],
     ];
 
+    /**
+     * API endpoints (Lanlist\Api\V1\Routes): name => [friendly path, legacy script, path params,
+     * fixed legacy query params]. The legacy form is the shim that serves the same action.
+     */
+    private const API = [
+        'api.event.publish' => ['/api/v1/events/{id}/publish', 'misc.php', ['id'], ['action' => 'toggleEvent']],
+        'api.event.publish.json' => ['/api/v1/events/{id}/publish', 'json/setEventPublished.php', ['id'], []],
+        'api.event.clone' => ['/api/v1/events/{id}/clone', 'misc.php', ['id'], ['action' => 'cloneEvent']],
+        'api.event.delete' => ['/api/v1/events/{id}', 'misc.php', ['id'], ['action' => 'deleteEvent']],
+        'api.event.ticketsNotReleased' => ['/api/v1/events/{id}/tickets-not-released', 'misc.php', ['id'], ['action' => 'markTicketsNotReleased']],
+        'api.event.ticketsNotReleased.json' => ['/api/v1/events/{id}/tickets-not-released', 'json/markTicketsNotReleased.php', ['id'], []],
+        'api.organizer.delete' => ['/api/v1/organizers/{id}', 'misc.php', ['id'], ['action' => 'deleteOrganizer']],
+        'api.organizer.lastChecked' => ['/api/v1/organizers/{id}/last-checked', 'misc.php', ['id'], ['action' => 'updateOrganizerLastChecked']],
+        'api.organizer.faviconFetch' => ['/api/v1/organizers/{id}/favicon-fetch', 'misc.php', ['id'], ['action' => 'enqueueOrganizerFaviconFetch']],
+        'api.asyncJob.abandon' => ['/api/v1/async-jobs/{id}/abandon', 'misc.php', ['id'], ['action' => 'abandonAsyncJob']],
+        'api.emailOutbox.retry' => ['/api/v1/email-outbox/{id}/retry', 'misc.php', ['id'], ['action' => 'retryEmailOutbox']],
+        'api.inlineEdit' => ['/api/v1/inline-edit', 'json/inlineEdit.php', [], []],
+        'api.events' => ['/api/v1/events.{format}', 'api.php', ['format'], ['function' => 'events']],
+        'api.logs' => ['/api/v1/logs.{format}', 'api.php', ['format'], ['function' => 'logs']],
+    ];
+
     /** Pages whose friendly URL ends in -{slug}, made from the 'title' param. */
     private const SLUGGED = ['event' => true, 'organizer' => true];
 
@@ -77,11 +98,15 @@ final class Urls
      */
     public static function to(string $name, array $params = [], ?bool $friendly = null): string
     {
-        if (!isset(self::PAGES[$name])) {
+        if (isset(self::PAGES[$name])) {
+            [$path, $script, $pathParams] = self::PAGES[$name];
+            $fixed = [];
+        } elseif (isset(self::API[$name])) {
+            [$path, $script, $pathParams, $fixed] = self::API[$name];
+        } else {
             throw new \InvalidArgumentException('Unknown page for url(): ' . $name);
         }
 
-        [$path, $script, $pathParams] = self::PAGES[$name];
         $friendly ??= self::friendly();
 
         $title = $params['title'] ?? null;
@@ -89,7 +114,7 @@ final class Urls
         $params = array_filter($params, static fn ($v): bool => $v !== null && $v !== '');
 
         if (!$friendly) {
-            return $script . self::query($params);
+            return $script . self::query($fixed + $params);
         }
 
         foreach ($pathParams as $p) {

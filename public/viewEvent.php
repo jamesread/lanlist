@@ -108,10 +108,9 @@ if (strtotime($event['dateStart']) > time()) {
 
 startSidebar();
 
-$logoUrl = getOrganizerLogoUrl($event['organizerId']);
-if (strpos($logoUrl, "default") == false) {
+if (lanlistOrganizerHasLogo($event['organizerId'])) {
     $tpl->assign('organizerId', $event['organizerId']);
-    $tpl->assign('logoUrl', $logoUrl);
+    $tpl->assign('logoUrl', getOrganizerLogoUrl($event['organizerId']));
     $tpl->display('infobox.organizerLogo.tpl');
 }
 
@@ -128,13 +127,51 @@ if ($canEditEvent) {
         echo '<strong>Created by:</strong> ' . $event['createdByUsername'] . '<br />';
     }
 
-    echo '</p><strong>Functions: </strong><ul>';
+    echo '</p>';
+
+    // Same checks as "Events with issues" on the moderator control panel (siteChecks.php).
+    if (Session::hasPriv('MODERATOR')) {
+        require_once 'includes/classes/EventsChecker.php';
+
+        $checkedEvent = EventsChecker::checkEvent((int) $event['id']);
+
+        if ($checkedEvent === null) {
+            echo '<p class = "subtle"><strong>Moderation:</strong> not checked (only upcoming events are checked).</p>';
+        } elseif ($checkedEvent['issues'] === []) {
+            echo '<p><strong>Moderation:</strong> no issues.</p>';
+        } else {
+            echo '<p><strong>Moderation warnings:</strong></p><ul class = "moderationWarnings">';
+            foreach ($checkedEvent['issues'] as $issue) {
+                echo '<li class = "warn">' . htmlspecialchars((string) $issue, ENT_QUOTES, 'UTF-8') . '</li>';
+            }
+            echo '</ul>';
+            if (!empty($checkedEvent['canPublish'])) {
+                echo '<p class = "subtle">Passes every other check, ready to publish.</p>';
+            }
+            echo '<p class = "subtle"><a href = "siteChecks.php#events-with-issues">Moderator control panel</a></p>';
+        }
+    }
+
+    echo '<strong>Functions: </strong><ul>';
     echo '<li><a href = "formHandler.php?formClazz=FormEditEvent&amp;formEditEvent-id=' . $event['id'] . '">Edit</a></li>';
-    echo '<li><a href = "misc.php?action=deleteEvent&id=' . $event['id'] . '">Delete</a></li>';
-    echo '<li><a href = "misc.php?action=cloneEvent&id=' . $event['id'] . '">Clone</a></li>';
+    echo '<li>' . lanlistActionButton(url('api.event.delete', ['id' => $event['id']]), 'Delete', 'DELETE', 'confirm-action') . '</li>';
+    echo '<li>' . lanlistActionButton(url('api.event.clone', ['id' => $event['id']]), 'Clone') . '</li>';
 
     if (Session::getUser()->hasPriv('TOGGLE_EVENT_PUBLISHED')) {
-        echo '<li><a href = "misc.php?action=toggleEvent&id=' . $event['id'] . '">' . (($event['published']) ? 'Unpublish' : 'Publish') . '</a></li>';
+        require_once 'includes/functionality/event_publishing.php';
+
+        $publishBlockers = $event['published'] ? [] : lanlistEventPublishBlockers($event);
+
+        if ($publishBlockers === []) {
+            echo '<li>' . str_replace(
+                '<button',
+                '<input type="hidden" name="published" value="' . ($event['published'] ? '0' : '1') . '" /><button',
+                lanlistActionButton(url('api.event.publish', ['id' => $event['id']]), $event['published'] ? 'Unpublish' : 'Publish')
+            ) . '</li>';
+        } else {
+            echo '<li><span class = "subtle">Publish</span> &mdash; ' . htmlspecialchars(implode(' ', $publishBlockers), ENT_QUOTES, 'UTF-8')
+                . ' <a href = "formHandler.php?formClazz=FormEditEvent&amp;formEditEvent-id=' . $event['id'] . '">Edit event</a></li>';
+        }
     }
     echo '</ul></div>';
 

@@ -1330,3 +1330,110 @@ td.audit {
   margin-bottom: 0.35em;
 }
 
+
+.site-check-action {
+  display: inline-block;
+  margin-left: 0.5em;
+}
+
+.site-check-action__done {
+  color: #2e7d32;
+  font-weight: bold;
+}
+
+tr.site-check-action--resolved td {
+  opacity: 0.55;
+}
+
+@media (prefers-color-scheme: dark) {
+  .site-check-action__done {
+    color: #81c784;
+  }
+}
+
+/* Basic rich text toggle (resources/javascript/rich-text-toggle.js) */
+.rich-text__modes,
+.rich-text__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin-bottom: 0.35em;
+}
+
+.rich-text__modes button,
+.rich-text__toolbar button {
+  padding: 0.25em 0.7em;
+  cursor: pointer;
+}
+
+.rich-text__mode--active {
+  font-weight: bold;
+  border-color: #555;
+}
+
+.rich-text__editor {
+  min-height: 20em;
+  border: 1px solid LightGray;
+  border-radius: .6em;
+  padding: .6em;
+  background-color: #fff;
+  overflow-y: auto;
+}
+
+.rich-text__editor:focus {
+  outline: 2px solid #8ab4f8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rich-text__editor {
+    background-color: #2a2a2a;
+    border-color: #515151;
+    color: #eee;
+  }
+
+  .rich-text__mode--active {
+    border-color: #ccc;
+  }
+}
+
+/* Fuzzy date helper on the event form (resources/javascript/fuzzy-date.js) */
+.fuzzy-date__status {
+  display: inline-block;
+  margin-left: 0.75em;
+  color: #2e7d32;
+}
+
+.fuzzy-date__status--error {
+  color: #b00020;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fuzzy-date__status {
+    color: #81c784;
+  }
+
+  .fuzzy-date__status--error {
+    color: #ff8a80;
+  }
+}
+
+/* One-button POST forms that replace action links (Delete, Clone, Retry...): look like the links did. */
+form.inline-action-form {
+	display: inline;
+	margin: 0;
+}
+
+button.link-button {
+	background: none;
+	border: 0;
+	padding: 0;
+	font: inherit;
+	font-weight: bold;
+	color: #0071EB;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+button.link-button:hover {
+	text-decoration: underline;
+}

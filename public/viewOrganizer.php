@@ -54,6 +54,10 @@ require_once 'includes/widgets/header.php';
 $organizer['logoUrl'] = !empty((int) ($organizer['validBanner'] ?? 0))
     ? getOrganizerLogoUrl($organizer['id'])
     : null;
+// Collected favicon when enabled (lanlistOrganizerFaviconUrl() falls back if the fetch failed), else the default icon.
+$organizer['faviconUrl'] = !empty((int) ($organizer['useFavicon'] ?? 0))
+    ? lanlistOrganizerFaviconUrl($organizer['id'])
+    : 'resources/images/icons/lanparty.png';
 applyOrganizerPlatformInviteHrefs($organizer);
 
 if (Session::hasPriv('MODERATOR')) {
@@ -106,7 +110,7 @@ if (Session::isLoggedIn() && Session::getUser()->hasPriv('EDIT_ORGANIZER') || Se
     echo '<ul>';
     echo '<li><a href = "formHandler.php?formClazz=FormNewEvent&formNewEvent-organizer=' . $organizer['id'] .  '">New Event</a></li>';
     echo '<li><a href = "formHandler.php?formClazz=FormNewVenue&formNewVenue-organizer=' . $organizer['id'] .  '">New Venue</a></li>';
-    echo '<li><a href = "misc.php?action=deleteOrganizer&id=' . $organizer['id'] . '">Delete</a>';
+    echo '<li>' . lanlistActionButton(url('api.organizer.delete', ['id' => $organizer['id']]), 'Delete', 'DELETE', 'confirm-action') . '</li>';
     echo '<li><a href = "formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id=' . $organizer['id'] . '">Edit organizer details</a></li>';
     echo '<li><a href = "' . url('organizers') . '">Organizer list</a></li>';
     echo '</ul></div>';
@@ -117,7 +121,11 @@ if (Session::hasPriv('MODERATOR') && empty($nextEvent)) {
     echo '<div class="infobox">';
     echo '<h2>Moderation</h2>';
     echo '<ul>';
-    echo '<li><a href="misc.php?action=updateOrganizerLastChecked&amp;id=' . $organizerId . '&amp;return=organizer">No next events</a></li>';
+    echo '<li>' . str_replace(
+        '<button',
+        '<input type="hidden" name="return" value="organizer" /><button',
+        lanlistActionButton(url('api.organizer.lastChecked', ['id' => $organizerId]), 'No next events')
+    ) . '</li>';
     echo '</ul></div>';
 }
 

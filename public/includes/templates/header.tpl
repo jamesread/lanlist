@@ -19,7 +19,10 @@
 
 	<link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css" />
 	<link rel = "shortcut icon" type = "image/png" href = "resources/images/favicon.png" />
-	<link rel = "alternate" type = "application/rss+xml" title = "{$siteTitle} - A list of LAN Parties" href = "api.php?function=events&amp;format=rss" />
+	<link rel = "alternate" type = "application/rss+xml" title = "{$siteTitle} - A list of LAN Parties" href = "{url to="api.events" format=rss}" />
+{if $isLoggedIn}
+	<meta name = "csrf-token" content = "{csrf_token}" />
+{/if}
 
 	<meta property = "og:image" content = "{$socialImageUrl|escape:'htmlall':'UTF-8'}" />
 	<meta property = "og:type" content = "{$ogType|escape:'htmlall':'UTF-8'}" />
@@ -37,7 +40,7 @@
 	{/if}
 
 	{if $includeGoogleMaps}
-	<script type = "text/javascript" src = "resources/javascript/map.js"></script>
+	<script type = "text/javascript" src = "resources/javascript/map.js?v=2"></script>
 
 	<script type="text/javascript">
 		const key = "{$mapsApiKey|escape:'javascript':'UTF-8'}";

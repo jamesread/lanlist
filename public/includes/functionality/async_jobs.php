@@ -18,6 +18,10 @@ if (!defined('LANLIST_JOB_TYPE_ORGANIZER_LPPS_CRAWL')) {
     define('LANLIST_JOB_TYPE_ORGANIZER_LPPS_CRAWL', 'organizer_lpps_crawl');
 }
 
+if (!defined('LANLIST_JOB_TYPE_EMAIL_SEND')) {
+    define('LANLIST_JOB_TYPE_EMAIL_SEND', 'email_send');
+}
+
 const LANLIST_NEWSLETTER_SCHEDULER_CLASS = 'ScheduledTaskNewsletter';
 
 /**
@@ -32,6 +36,7 @@ function lanlistAsyncJobTypeLabels(): array
         LANLIST_JOB_TYPE_ADMIN_NEWSLETTER => 'Moderator newsletter',
         LANLIST_JOB_TYPE_POST_EVENT_REMINDERS => 'Post-event reminders',
         LANLIST_JOB_TYPE_ORGANIZER_LPPS_CRAWL => 'Organizer LPPS crawl',
+        LANLIST_JOB_TYPE_EMAIL_SEND => 'Send queued emails',
     ];
 }
 

@@ -82,7 +82,7 @@ $logListUrlFull = htmlspecialchars(lanlistLogListUrl(true, $excludedEventTypes),
     
     <ul>
         <li><a href = "<?php echo $logListUrlFull; ?>">Full logs</a></li>
-        <li><a href = "api.php?function=logs&format=csv">CSV</a></li>
+        <li><a href = "<?php echo htmlspecialchars(url('api.logs', ['format' => 'csv']), ENT_QUOTES, 'UTF-8'); ?>">CSV</a></li>
         <li><a href = "<?php echo $logListUrlUnread; ?>">Unread</a></li>
 <?php
 

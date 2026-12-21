@@ -165,8 +165,9 @@ function addMarkerEvent(evt, focus)
 
 function getEventIcon(evt)
 {
-    if (evt.useFavicon) {
-        return 'resources/images/organizer-favicons/' + evt.organizerId + '.png'
+    // organizerHasFavicon is false when the favicon fetch failed: use the standard markers instead.
+    if (evt.useFavicon && evt.organizerHasFavicon) {
+        return evt.organizerFaviconUrl;
     } else {
         if (new Date(evt.dateStart) < window.now) {
             return "resources/images/eventMarkerGray.png";

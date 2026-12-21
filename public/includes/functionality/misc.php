@@ -239,7 +239,7 @@ function lanlistStandardEmailFooterHtml(): string
     $siteTitle = htmlspecialchars(SITE_TITLE, ENT_QUOTES, 'UTF-8');
 
     return '<p><small>'
-        . '— ' . $siteTitle . '<br />'
+        . '&mdash; ' . $siteTitle . '<br />'
         . 'Manage email settings in <a href="' . $profileUrl . '">your profile</a>.<br />'
         . 'Questions? Join the <a href="' . $discordUrl . '">TechnoWax Discord</a> server (#lanlist channel).'
         . '</small></p>';
@@ -253,10 +253,10 @@ function sendEmail($recipient, $content, $subject = 'Notification', $includeStan
         throw new Exception('Cannot send a blank email');
     }
 
-	if (empty($recipient) || !filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
-		Logger::messageWarning('Not sending email, invalid recipient: ' . $recipient, 'SEND_EMAIL_INVALID');
-		return;
-	}
+    if (empty($recipient) || !filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+        Logger::messageWarning('Not sending email, invalid recipient: ' . $recipient, 'SEND_EMAIL_INVALID');
+        return;
+    }
 
     $content = wordwrap($content);
 
@@ -269,19 +269,50 @@ function sendEmail($recipient, $content, $subject = 'Notification', $includeStan
         return;
     }
 
-//    ErrorHandler::getInstance()->beLazy();
+    // EMAIL_DELIVERY = 'olivetin': queue for scripts/run-email-send.php instead of SMTP during the page load.
+    require_once __DIR__ . '/email_outbox.php';
+    if (lanlistEmailShouldQueue()) {
+        try {
+            lanlistEmailOutboxQueue($recipient, $subject, $content);
+            return;
+        } catch (Throwable $e) {
+            Logger::messageWarning('Email queue failed, sending inline instead: ' . $e->getMessage(), 'SEND_EMAIL_QUEUE_ERROR');
+        }
+    }
+
+    lanlistDeliverEmail($recipient, $content, $subject);
+}
+
+/**
+ * Send a fully prepared email over SMTP now (subject prefix, wrapping and footer already applied),
+ * then record it in email_log and the logs table. Used inline by sendEmail() and by the outbox sender.
+ * The SMTP connection is reused across calls in the same process.
+ *
+ * @return string|null null on success (or when SEND_EMAIL is off), otherwise the error message.
+ */
+function lanlistDeliverEmail(string $recipient, string $content, string $subject): ?string
+{
+    static $smtp = null;
+
+    if (lanlistIsTestMode()) {
+        lanlistTestModeAppendLog('LANLIST_TEST_MAIL_LOG', ['to' => $recipient, 'subject' => $subject, 'content' => $content]);
+        return null;
+    }
 
     if (SEND_EMAIL) {
         require_once 'Mail.php';
         require_once 'Mail/smtp.php';
 
-        $smtp = new Mail_smtp([
-            'host' => SMTP_HOST,
-            'port' => SMTP_PORT,
-            'auth' => true,
-            'username' => SMTP_USER,
-            'password' => SMTP_PASS,
-        ]);
+        if ($smtp === null) {
+            $smtp = new Mail_smtp([
+                'host' => SMTP_HOST,
+                'port' => SMTP_PORT,
+                'auth' => true,
+                'username' => SMTP_USER,
+                'password' => SMTP_PASS,
+                'persist' => true,
+            ]);
+        }
 
         $headers = array(
             'From' => '"' . SITE_TITLE . '" <' . EMAIL_ADDRESS . '>',
@@ -294,11 +325,14 @@ function sendEmail($recipient, $content, $subject = 'Notification', $includeStan
         $smtpResult = $smtp->send('<' . $recipient . '>', $headers, $content);
 
         if (is_object($smtpResult) && get_class($smtpResult) == 'PEAR_Error') {
-            Logger::messageWarning('Email error ' . $smtpResult->message, 'SEND_EMAIL_ERROR');
+            $error = 'Email error ' . $smtpResult->message;
+            Logger::messageWarning($error . ' (to ' . $recipient . ', subject: ' . $subject . ')', 'SEND_EMAIL_ERROR');
+            $smtp = null; // reconnect on the next attempt
+
+            return $error;
         }
     }
 
-//    ErrorHandler::getInstance()->beGreedy();
     $logMeta = null;
     $recipientUserStmt = DatabaseFactory::getInstance()->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
     $recipientUserStmt->bindValue(':email', $recipient);
@@ -318,6 +352,8 @@ function sendEmail($recipient, $content, $subject = 'Notification', $includeStan
     $stmt->bindValue(':emailAddress', $recipient);
     $stmt->bindValue(':subject', $subject);
     $stmt->execute();
+
+    return null;
 }
 
 function normalizeEvents($events)
@@ -327,6 +363,44 @@ function normalizeEvents($events)
     }
 
     return $events;
+}
+
+function lanlistOrganizerFaviconPath(int $organizerId): string
+{
+    return 'resources/images/organizer-favicons/' . $organizerId . '.png';
+}
+
+/**
+ * Whether a collected favicon PNG exists (and is non-empty) for the organizer. A missing file means
+ * the favicon job has not run yet or the fetch failed. Cached per request.
+ */
+function lanlistOrganizerHasFavicon($organizerId): bool
+{
+    static $cache = [];
+
+    $organizerId = (int) $organizerId;
+    if ($organizerId <= 0) {
+        return false;
+    }
+
+    if (!array_key_exists($organizerId, $cache)) {
+        $fsPath = dirname(__DIR__, 2) . '/' . lanlistOrganizerFaviconPath($organizerId);
+        $cache[$organizerId] = is_file($fsPath) && filesize($fsPath) > 0;
+    }
+
+    return $cache[$organizerId];
+}
+
+/**
+ * URL of the organizer's favicon, or a generic LAN party icon when the favicon is missing (failed fetch).
+ */
+function lanlistOrganizerFaviconUrl($organizerId): string
+{
+    if (lanlistOrganizerHasFavicon($organizerId)) {
+        return lanlistOrganizerFaviconPath((int) $organizerId);
+    }
+
+    return 'resources/images/icons/lanparty.png';
 }
 
 function normalizeEvent($event)
@@ -339,7 +413,10 @@ function normalizeEvent($event)
     $event['dayStartHuman'] = date_format($dateStart, 'D jS');
     $event['dayFinishHuman'] = date_format($dateFinish, 'D jS');
     $event['dateTag'] = date_format(date_create($event['dateStart']), 'M Y');
-    $event['bannerUrl'] = getOrganizerLogoUrl($event['organizerId']);
+    // null when the organizer has no logo file, so callers (e.g. the map popup) skip the image.
+    $event['bannerUrl'] = lanlistOrganizerHasLogo($event['organizerId'] ?? 0) ? getOrganizerLogoUrl($event['organizerId']) : null;
+    $event['organizerHasFavicon'] = lanlistOrganizerHasFavicon($event['organizerId'] ?? 0);
+    $event['organizerFaviconUrl'] = lanlistOrganizerFaviconUrl($event['organizerId'] ?? 0);
     $event['networkMbpsHuman'] = formatConnectionMbpsHuman($event['networkMbps'] ?? null);
     $event['internetMbpsHuman'] = formatConnectionMbpsHuman($event['internetMbps'] ?? null);
 
@@ -368,6 +445,26 @@ function formatConnectionMbpsHuman($mbps): ?string
     }
 
     return $n . ' Mbps';
+}
+
+/**
+ * Whether the organizer's banner/logo JPG exists (and is non-empty) on disk. Cached per request.
+ */
+function lanlistOrganizerHasLogo($organizerId): bool
+{
+    static $cache = [];
+
+    $organizerId = (int) $organizerId;
+    if ($organizerId <= 0) {
+        return false;
+    }
+
+    if (!array_key_exists($organizerId, $cache)) {
+        $fsPath = dirname(__DIR__, 2) . '/' . getOrganizerLogoUrl($organizerId);
+        $cache[$organizerId] = is_file($fsPath) && filesize($fsPath) > 0;
+    }
+
+    return $cache[$organizerId];
 }
 
 function getOrganizerLogoUrl($organizerId)

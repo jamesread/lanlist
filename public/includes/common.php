@@ -27,8 +27,10 @@ require_once 'includes/functionality/apprise.php';
 require_once 'includes/functionality/organizer_visibility.php';
 require_once 'includes/functionality/seo.php';
 require_once 'includes/functionality/urls.php';
+require_once 'includes/functionality/csrf.php';
 require_once 'includes/functionality/dbal.php';
 require_once 'includes/functionality/useful_related_sites.php';
+require_once 'includes/functionality/olivetin.php';
 
 $eh->addListener('notifyErrorViaApprise');
 
@@ -56,9 +58,13 @@ use libAllure\Template;
 
 $tpl = new Template(lanlistIsTestMode() ? lanlistTestModeSmartyCacheDir() : '/var/cache/httpd/smarty/lanlist.org/');
 $tpl->registerPlugin('function', 'url', 'smartyFunctionUrl');
+$tpl->registerPlugin('function', 'csrf', 'smartyFunctionCsrf');
+$tpl->registerPlugin('function', 'csrf_token', 'lanlistCsrfToken');
+$tpl->registerPlugin('function', 'action_button', 'smartyFunctionActionButton');
 $tpl->registerModifier('count', 'count');
 $tpl->registerModifier('floatToMoney', 'floatToMoney');
 $tpl->registerModifier('stripslashes', 'stripslashes');
 $tpl->registerModifier('boolToString', 'boolToString');
 $tpl->registerModifier('lookupField', 'lookupField');
+$tpl->registerModifier('oliveTinExecutionUrl', 'lanlistOliveTinExecutionUrl');
 $tpl->registerModifier('var_dump', 'var_dump');

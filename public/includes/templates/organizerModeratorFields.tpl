@@ -118,7 +118,7 @@
 			<dt>Status</dt>
 			<dd>{$latestFaviconAsyncJob.status|escape:'html'}</dd>
 			<dt>OliveTin tracking</dt>
-			<dd>{if !empty($latestFaviconAsyncJob.execution_tracking_id)}{$latestFaviconAsyncJob.execution_tracking_id|escape:'html'}{else}<em>Awaiting dispatch or not yet confirmed</em>{/if}</dd>
+			<dd>{if !empty($latestFaviconAsyncJob.execution_tracking_id)}{assign var="oliveTinUrl" value=$latestFaviconAsyncJob.execution_tracking_id|oliveTinExecutionUrl}{if $oliveTinUrl}<a href="{$oliveTinUrl|escape:'html'}" target="_blank" rel="noopener noreferrer">{$latestFaviconAsyncJob.execution_tracking_id|escape:'html'}</a>{else}{$latestFaviconAsyncJob.execution_tracking_id|escape:'html'}{/if}{else}<em>Awaiting dispatch or not yet confirmed</em>{/if}</dd>
 			<dt>Queued</dt>
 			<dd>{$latestFaviconAsyncJob.created_at|escape:'html'}</dd>
 			<dt>Accepted by OliveTin</dt>
@@ -137,9 +137,8 @@
 	{/if}
 
 	{if $organizer.useFaviconEnabled && !$hasActiveFaviconAsyncJob && !empty($organizer.websiteUrl)}
-	<form method="post" action="misc.php" style="margin-top:.75em;">
-		<input type="hidden" name="action" value="enqueueOrganizerFaviconFetch" />
-		<input type="hidden" name="organizerId" value="{$organizer.id}" />
+	<form method="post" action="{url to="api.organizer.faviconFetch" id=$organizer.id}" style="margin-top:.75em;">
+		{csrf}
 		<button type="submit">Queue favicon fetch (async via OliveTin)</button>
 	</form>
 	{elseif $organizer.useFaviconEnabled && $hasActiveFaviconAsyncJob}

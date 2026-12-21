@@ -65,6 +65,12 @@ class FormSendEmailToUser extends Form
         $this->addElement(new ElementTextbox('body', 'Body', "", 'No footer will be appended. From: mailer@lanlist.org'));
         $s = <<<EOF
 document.getElementById('formSendEmailToUser-body').setAttribute('rows', '20');
+(function () {
+    var s = document.createElement('script');
+    s.src = 'resources/javascript/rich-text-toggle.js?v=1';
+    s.onload = function () { window.lanlistRichTextToggle('formSendEmailToUser-body'); };
+    document.body.appendChild(s);
+})();
 EOF;
         $this->addScript($s);
 

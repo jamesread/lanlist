@@ -7,7 +7,10 @@ namespace Lanlist\Tests\Http;
 use Lanlist\Tests\Support\AppTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/** POSTs to json/*.php that stop before any write: login, permission and input checks. */
+/**
+ * POSTs to json/*.php (shims for /api/v1/, see ApiV1Test) that stop before any write:
+ * CSRF token, login, permission and input checks.
+ */
 final class JsonEndpointsTest extends AppTestCase
 {
     /** @return iterable<string, array{string, ?string, string, int, string}> */
@@ -35,11 +38,43 @@ final class JsonEndpointsTest extends AppTestCase
     #[DataProvider('cases')]
     public function testRefusedBeforeWriting(string $path, ?string $user, string $body, int $status, string $error): void
     {
-        $r = $this->post($path, $body, $user, ['Content-Type' => 'application/json']);
+        $r = $this->post($path, $body, $user, ['Content-Type' => 'application/json'] + $this->csrfHeaders());
 
         $this->assertSame($status, $r->status);
         $this->assertSame('application/json', $r->contentType());
         $this->assertSame(['ok' => false, 'error' => $error], json_decode($r->body, true));
+        $this->assertSame([], $this->sentMail());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function postEndpoints(): iterable
+    {
+        foreach (['/json/inlineEdit.php', '/json/setEventPublished.php', '/json/markTicketsNotReleased.php'] as $path) {
+            yield $path => [$path];
+        }
+    }
+
+    /** Without the session's token, nothing runs, not even the login check. */
+    #[DataProvider('postEndpoints')]
+    public function testRefusedWithoutCsrfToken(string $path): void
+    {
+        $body = '{"id":' . self::EVENT_UNPUBLISHED . ',"published":1}';
+        $session = $this->csrfHeaders();
+        $csrfError = 'Your form or page is out of date (missing or invalid security token). Reload the page and try again.';
+
+        foreach ([
+            'no token, no session' => [],
+            'no token' => ['Cookie' => $session['Cookie']],
+            'wrong token' => ['Cookie' => $session['Cookie'], 'X-CSRF-Token' => str_repeat('0', 64)],
+            'token of another session' => ['X-CSRF-Token' => $session['X-CSRF-Token']],
+        ] as $case => $headers) {
+            $r = $this->post($path, $body, self::ADMIN, ['Content-Type' => 'application/json'] + $headers);
+
+            $this->assertSame(403, $r->status, $case);
+            $this->assertSame(['ok' => false, 'error' => $csrfError], json_decode($r->body, true), $case);
+        }
+
+        $this->assertSame([], $this->appLog());
         $this->assertSame([], $this->sentMail());
     }
 }

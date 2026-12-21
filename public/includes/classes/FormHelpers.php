@@ -2,6 +2,26 @@
 
 use libAllure\ElementSelect;
 
+/**
+ * Select for integer ids. libAllure's ElementSelect marks an option selected only when its key
+ * (an int, as PHP array keys) is === the value, but values arrive as NULL (from the DB) or strings
+ * (from $_POST when a form is redisplayed after a validation error). Neither matches, so no option
+ * is selected and the browser shows, and submits, the first one. Normalise the value before rendering.
+ */
+class LanlistIdSelect extends ElementSelect
+{
+    public function render()
+    {
+        if (($this->value === null || $this->value === '') && array_key_exists(0, $this->options)) {
+            $this->value = 0;
+        } elseif (is_string($this->value) && ctype_digit($this->value)) {
+            $this->value = (int) $this->value;
+        }
+
+        return parent::render();
+    }
+}
+
 abstract class FormHelpers
 {
     public static function getVenueListElement($includeNull = false)
@@ -286,7 +306,7 @@ abstract class FormHelpers
         $stmt = $db->prepare($sql);
         $stmt->execute();
 
-        $el = new ElementSelect('organizer', 'Organizer');
+        $el = new LanlistIdSelect('organizer', 'Organizer');
 
         foreach ($stmt->fetchAll() as $orgie) {
             $el->addOption($orgie['title'], $orgie['id']);

@@ -20,8 +20,14 @@ define('DB_PASS', 'sekrit');
 define('OLIVETIN_BASE_URL', 'https://olivetin.example:1337');   // Base URL only; trailing slash stripped
 define('OLIVETIN_API_KEY', '');                                 // Bearer token / JWT forwarded in Authorization header
 define('OLIVETIN_BINDING_ORGANIZER_FAVICON_FETCH', 'lanlist-org-favicon');
+// Optional: public OliveTin web UI, used to link job tracking ids to their execution page (/logs/<id>):
+define('OLIVETIN_WEB_URL', 'https://olivetin.example');
 // Optional override default API path prefix (/api):
 // define('OLIVETIN_API_PREFIX', '/api');
+
+// Optional: queue site emails and deliver them via OliveTin instead of SMTP during the page load.
+// 'sync' (default) or 'olivetin'. See docs/olivetin-email-ops.md.
+// define('EMAIL_DELIVERY', 'olivetin');
 
 // Admin newsletter: schedule scripts/run-newsletter.php in OliveTin (replaces cron → public/scheduler.php).
 // See docs/olivetin-newsletter-ops.md.
