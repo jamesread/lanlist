@@ -16,6 +16,7 @@ declare(strict_types=1);
  *   denied    text of the SimpleFatalError the app logs (the page shows "Something went wrong")
  *   error     text of the uncaught exception the app reports (to Apprise in prod; to a file in tests)
  *   type      expected Content-Type (no parameters)
+ *   canonical expected <link rel="canonical"> href (built from SCRIPT_NAME and the query string)
  *
  * Users are real rows in the shared DB: see Lanlist\Tests\Support\AppTestCase.
  * Writes are never reached here; see MiscActionsTest and JsonEndpointsTest for actions.
@@ -38,11 +39,12 @@ $venue = 277;
 
 $cases = [
     // Public pages.
-    ['path' => '/', 'title' => 'LAN Party map'],
+    ['path' => '/', 'title' => 'LAN Party map', 'canonical' => 'https://lanlist.info/index.php'],
     ['path' => '/index.php', 'title' => 'LAN Party map'],
-    ['path' => '/eventsMap.php', 'title' => 'LAN Party map'],
-    ['path' => '/eventsList.php', 'title' => 'Events in a list'],
-    ['path' => '/eventsList.php?mode=past', 'title' => 'Events in a list'],
+    ['path' => '/eventsMap.php', 'title' => 'LAN Party map', 'canonical' => 'https://lanlist.info/'],
+    ['path' => '/eventsList.php', 'title' => 'Events in a list', 'contains' => ['<li><strong>Upcoming events</strong></li>']], // uses PHP_SELF
+    ['path' => '/eventsList.php?mode=past', 'title' => 'Events in a list', 'canonical' => 'https://lanlist.info/eventsList.php?mode=past'],
+    ['path' => '/eventsList.php?mode=past&utm_source=test', 'title' => 'Events in a list', 'canonical' => 'https://lanlist.info/eventsList.php?mode=past'],
     ['path' => '/eventsList.php?mode=bogus', 'title' => 'Events in a list'],
     ['path' => '/eventsList.php?country=United%20Kingdom', 'title' => 'Events in a list'],
     ['path' => '/eventsList.php?mode=country&country=United%20Kingdom', 'title' => 'LAN parties United Kingdom', 'contains' => ['LAN Parties in United Kingdom']],
@@ -52,7 +54,7 @@ $cases = [
     ['path' => '/licensing.php', 'title' => 'Licensing'],
     ['path' => '/linkus.php', 'title' => 'Link to us'],
     ['path' => '/listNews.php', 'title' => 'News'],
-    ['path' => '/listOrganizers.php', 'title' => 'Organizers of LAN Parties'],
+    ['path' => '/listOrganizers.php', 'title' => 'Organizers of LAN Parties', 'canonical' => 'https://lanlist.info/listOrganizers.php'],
     ['path' => '/listVenues.php', 'title' => 'List of venues'],
     ['path' => '/listVenues.php?country=United%20Kingdom', 'title' => 'List of venues'],
     ['path' => '/lpps.php', 'title' => 'Lan Party Publishing Standard'],
@@ -74,7 +76,7 @@ $cases = [
     ['path' => '/logout.php', 'redirect' => 'index.php', 'contains' => ['You are already logged out!']],
 
     // Events, organizers, venues, users: found, missing, hidden sandbox rows.
-    ['path' => '/viewEvent.php?id=' . $event, 'title' => 'Event: ', 'dbText' => 'SELECT title FROM events WHERE id = ' . $event],
+    ['path' => '/viewEvent.php?id=' . $event, 'title' => 'Event: ', 'dbText' => 'SELECT title FROM events WHERE id = ' . $event, 'canonical' => 'https://lanlist.info/viewEvent.php?id=' . $event],
     ['path' => '/viewEvent.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Event not found'],
     ['path' => '/viewEvent.php', 'status' => 404, 'title' => 'Event not found'],
     ['path' => '/viewEvent.php?id=abc', 'status' => 404, 'title' => 'Event not found'],
@@ -83,13 +85,13 @@ $cases = [
     ['path' => '/viewEvent.php?id=' . T::EVENT_PUBLISHED, 'user' => $mod, 'title' => 'Event: Test Organizer - '],
     ['path' => '/viewEvent.php?id=' . T::EVENT_PUBLISHED, 'user' => $admin, 'title' => 'Event: Test Organizer - '],
     ['path' => '/viewEvent.php?id=' . T::EVENT_UNPUBLISHED, 'user' => $mod, 'title' => 'Event: Test Organizer - '],
-    ['path' => '/viewOrganizer.php?id=' . $organizer, 'title' => 'Organizer: ', 'dbText' => 'SELECT title FROM organizers WHERE id = ' . $organizer],
+    ['path' => '/viewOrganizer.php?id=' . $organizer, 'title' => 'Organizer: ', 'dbText' => 'SELECT title FROM organizers WHERE id = ' . $organizer, 'canonical' => 'https://lanlist.info/viewOrganizer.php?id=' . $organizer],
     ['path' => '/viewOrganizer.php?id=' . $organizer, 'user' => $mod, 'title' => 'Organizer: '],
     ['path' => '/viewOrganizer.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Organizer not found'],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'status' => 404, 'title' => 'Organizer not found'],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $mod, 'title' => 'Organizer: Test Organizer'],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $admin, 'title' => 'Organizer: Test Organizer'],
-    ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue],
+    ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue, 'canonical' => 'https://lanlist.info/viewVenue.php?id=' . $venue],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'title' => 'Venue: '],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'user' => $admin, 'title' => 'Venue: '],
     ['path' => '/viewVenue.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Venue not found'],

@@ -26,6 +26,12 @@ final class TestServer
         return self::$baseUrl;
     }
 
+    /** Set LANLIST_TEST_ROUTER=1 to run every request through public/router.php, as nginx will. */
+    public static function usesRouter(): bool
+    {
+        return getenv('LANLIST_TEST_ROUTER') === '1';
+    }
+
     public static function runDir(): string
     {
         self::baseUrl();
@@ -67,7 +73,6 @@ final class TestServer
         @mkdir(self::$runDir . '/smarty', 0700, true);
 
         $port = self::freePort();
-        $router = getenv('LANLIST_TEST_ROUTER') ?: '';
 
         $cmd = [
             PHP_BINARY,
@@ -79,8 +84,8 @@ final class TestServer
             '-t', $root . '/public',
         ];
 
-        if ($router !== '') {
-            $cmd[] = $router;
+        if (self::usesRouter()) {
+            $cmd[] = $root . '/public/router.php';
         }
 
         $env = getenv();

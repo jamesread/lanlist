@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d0e47ab8a14440b4097d7c3b03d8fa1b",
+    "content-hash": "3f5c892b4137e4720e6614d23629f51c",
     "packages": [
         {
             "name": "iignatov/lightopenid",
@@ -144,6 +144,56 @@
                 "source": "https://github.com/OliveTin/OliveTin-bindings-php/tree/1.1.2"
             },
             "time": "2026-08-07T15:34:13+00:00"
+        },
+        {
+            "name": "nikic/fast-route",
+            "version": "1.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/nikic/FastRoute.git",
+                "reference": "e3febd71f3b51ff318f696a37d96e82ce6eaa8de"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/nikic/FastRoute/zipball/e3febd71f3b51ff318f696a37d96e82ce6eaa8de",
+                "reference": "e3febd71f3b51ff318f696a37d96e82ce6eaa8de",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.3"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^9.6"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "src/functions.php"
+                ],
+                "psr-4": {
+                    "FastRoute\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Nikita Popov",
+                    "email": "nikic@php.net"
+                }
+            ],
+            "description": "Fast request router for PHP",
+            "keywords": [
+                "router",
+                "routing"
+            ],
+            "support": {
+                "issues": "https://github.com/nikic/FastRoute/issues",
+                "source": "https://github.com/nikic/FastRoute/tree/1.4.0"
+            },
+            "time": "2026-12-03T21:49:35+00:00"
         },
         {
             "name": "pear/auth_sasl",

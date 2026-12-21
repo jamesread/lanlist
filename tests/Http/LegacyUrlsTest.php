@@ -43,6 +43,10 @@ final class LegacyUrlsTest extends AppTestCase
             $this->assertStringContainsString(htmlspecialchars(Db::value($case['dbText']), ENT_QUOTES), $r->body, 'text from DB');
         }
 
+        if (isset($case['canonical'])) {
+            $this->assertMatchesRegularExpression('#<link rel\s*=\s*"canonical"\s+href\s*=\s*"' . preg_quote(htmlspecialchars($case['canonical'], ENT_QUOTES), '#') . '"#', $r->body, 'canonical');
+        }
+
         if (isset($case['redirect'])) {
             $this->assertSame($case['redirect'], $r->metaRefreshUrl(), 'redirect target');
         }

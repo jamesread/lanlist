@@ -118,7 +118,8 @@ final class UrlInventoryTest extends TestCase
             array_map(static fn (string $f): string => 'json/' . basename($f), glob(self::root() . '/public/json/*.php'))
         );
 
-        $missing = array_values(array_filter($scripts, static fn (string $s): bool => !isset($tested[$s])));
+        // router.php is the front controller, not a page.
+        $missing = array_values(array_filter($scripts, static fn (string $s): bool => $s !== 'router.php' && !isset($tested[$s])));
 
         $this->assertSame([], $missing, 'Entry scripts with no case in tests/fixtures/legacy_urls.php');
     }
