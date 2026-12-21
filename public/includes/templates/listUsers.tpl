@@ -13,11 +13,11 @@
 	<tbody>
 		{foreach from = $listUsers item = "itemUser"}
 		<tr>
-			<td><a href = "viewUser.php?id={$itemUser.id}">{$itemUser.username}</a></td>
+			<td><a href = "{url to=user id=$itemUser.id}">{$itemUser.username}</a></td>
 			<td>{$itemUser.groupTitle}</td>
 			<td>{$itemUser.lastLogin}</td>
 			<td>{$itemUser.registered}</td>
-			<td><a href = "viewOrganizer.php?id={$itemUser.organization}">{$itemUser.organizationTitle}</a></td>
+			<td><a href = "{url to=organizer id=$itemUser.organization title=$itemUser.organizationTitle}">{$itemUser.organizationTitle}</a></td>
 		</tr>
 		{/foreach}
 	</tbody>

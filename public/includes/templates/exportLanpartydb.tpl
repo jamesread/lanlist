@@ -39,7 +39,7 @@
 <ul>
 	{foreach from=$export.not_eligible item=row}
 	<li>
-		{if $row.id gt 0}<a href="viewEvent.php?id={$row.id}">{$row.title|escape}</a>{else}{$row.title|escape}{/if}
+		{if $row.id gt 0}<a href="{url to=event id=$row.id title=$row.title}">{$row.title|escape}</a>{else}{$row.title|escape}{/if}
 		— {$row.reason|escape}
 	</li>
 	{/foreach}

@@ -15,7 +15,7 @@ if ($f->validate()) {
 
         //setcookie('mylocation', Session::getUser()->getData('location', ''));
 
-        redirect('index.php', 'You have logged in.');
+        redirect(url('home'), 'You have logged in.');
     } catch (\libAllure\exceptions\IncorrectPasswordException $e) {
         $logMeta = null;
         $failedUserId = lanlistUserIdByUsername($username);
@@ -37,10 +37,13 @@ if ($f->validate()) {
 }
 
 if (Session::isLoggedIn()) {
-    redirect('index.php', 'You are already logged in!');
+    redirect(url('home'), 'You are already logged in!');
 }
 
 define('TITLE', 'Login to your account');
+
+// This page uses the minimal header, which does not send old URLs to the friendly one: do it here.
+lanlistRedirectToCanonical(seoCurrentPageUrl());
 
 require_once 'includes/widgets/header.minimal.php';
 

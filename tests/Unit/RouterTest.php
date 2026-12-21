@@ -48,6 +48,70 @@ final class RouterTest extends TestCase
         $this->assertSame($pathInfo, $route->pathInfo);
     }
 
+    /** @return iterable<string, array{string, string, array<string, string>}> uri, script name, vars added to $_GET */
+    public static function friendlyUris(): iterable
+    {
+        yield 'events list' => ['/events?mode=past', '/eventsList.php', []];
+        yield 'event with slug' => ['/events/778-epic-50', '/viewEvent.php', ['id' => '778']];
+        yield 'event, no slug' => ['/events/778', '/viewEvent.php', ['id' => '778']];
+        yield 'event, empty slug' => ['/events/778-', '/viewEvent.php', ['id' => '778']];
+        yield 'organizers list' => ['/organizers', '/listOrganizers.php', []];
+        yield 'organizer' => ['/organizers/328-some-org', '/viewOrganizer.php', ['id' => '328']];
+        yield 'venues list' => ['/venues?country=France', '/listVenues.php', []];
+        yield 'venue' => ['/venues/277', '/viewVenue.php', ['id' => '277']];
+        yield 'user' => ['/users/562', '/viewUser.php', ['id' => '562']];
+        yield 'login' => ['/login', '/login.php', []];
+    }
+
+    /** @param array<string, string> $get */
+    #[DataProvider('friendlyUris')]
+    public function testFriendlyUrlsRunTheLegacyPage(string $uri, string $scriptName, array $get): void
+    {
+        $route = self::router()->resolve('GET', $uri);
+
+        $this->assertSame(Route::LEGACY, $route->kind);
+        $this->assertSame($scriptName, $route->scriptName);
+        $this->assertSame(dirname(__DIR__, 2) . '/public' . $scriptName, $route->script);
+        $this->assertSame($get, $route->vars);
+        $this->assertSame(Route::LEGACY, self::router()->resolve('POST', $uri)->kind, 'forms post back to the same URL');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function notFriendly(): iterable
+    {
+        yield 'non-numeric id' => ['/events/abc'];
+        yield 'trailing slash' => ['/events/'];
+        yield 'venue has no slug' => ['/venues/277-kettering'];
+        yield 'user has no slug' => ['/users/562-pleb'];
+        yield 'nested further' => ['/events/778-x/edit'];
+        yield 'slug with odd chars' => ['/events/778-a_b'];
+    }
+
+    #[DataProvider('notFriendly')]
+    public function testOtherPathsUnderFriendlyPrefixesAre404(string $uri): void
+    {
+        $this->assertSame(Route::NOT_FOUND, self::router()->resolve('GET', $uri)->kind);
+    }
+
+    public function testFriendlyRouteVarsReachTheRequest(): void
+    {
+        $saved = [$_GET, $_REQUEST, $_SERVER, getcwd()];
+
+        try {
+            $_GET = $_REQUEST = ['id' => 'from-query', 'mode' => 'x'];
+            self::router()->resolve('GET', '/events/778-x?id=from-query&mode=x')->enterLegacyScript();
+
+            $this->assertSame('778', $_GET['id'], 'path wins over the query string');
+            $this->assertSame('778', $_REQUEST['id']);
+            $this->assertSame('x', $_GET['mode']);
+            $this->assertSame('/viewEvent.php', $_SERVER['SCRIPT_NAME']);
+            $this->assertSame('/viewEvent.php', $_SERVER['PHP_SELF']);
+        } finally {
+            [$_GET, $_REQUEST, $_SERVER, $cwd] = $saved;
+            chdir($cwd);
+        }
+    }
+
     public function testLegacyScriptsAnswerAnyMethod(): void
     {
         foreach (['GET', 'POST', 'HEAD', 'PUT', 'DELETE'] as $method) {
@@ -59,6 +123,7 @@ final class RouterTest extends TestCase
     {
         $router = self::router(static function (\FastRoute\RouteCollector $r): void {
             $r->addRoute('GET', '/events/{id:\d+}', 'show-event');
+            $r->addRoute('GET', '/viewEvent.php', 'overrides-legacy');
             $r->addRoute('POST', '/things', 'make-thing');
         });
 
@@ -68,6 +133,7 @@ final class RouterTest extends TestCase
         $this->assertSame(['id' => '42'], $route->vars);
 
         $this->assertSame(Route::HANDLER, $router->resolve('HEAD', '/events/42')->kind, 'HEAD uses GET routes');
+        $this->assertSame('overrides-legacy', $router->resolve('GET', '/viewEvent.php?id=1')->handler);
 
         $route = $router->resolve('GET', '/things');
         $this->assertSame(Route::METHOD_NOT_ALLOWED, $route->kind);

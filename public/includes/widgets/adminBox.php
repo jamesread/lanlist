@@ -20,27 +20,27 @@ if (isset($_SESSION['history']) && is_array($_SESSION['history'])) {
     }
 }
 
-$ll->addIfPriv('MODERATE_VENUES', 'listVenues.php', 'Venues', 'go-home.png');
+$ll->addIfPriv('MODERATE_VENUES', url('venues'), 'Venues', 'go-home.png');
 $menuVenues = new HtmlLinksCollection();
 $menuVenues = $ll->addChildCollection('Venues', $menuVenues);
 $menuVenues->add('formHandler.php?formClazz=FormNewVenue', 'Create venue', 'create.png');
-$menuVenues->add('listVenues.php', 'List venues', 'edit-find.png');
+$menuVenues->add(url('venues'), 'List venues', 'edit-find.png');
 
-$ll->addIfPriv('MODERATE_ORGANIZERS', 'listOrganizers.php', 'Organizers', 'system-users.png');
+$ll->addIfPriv('MODERATE_ORGANIZERS', url('organizers'), 'Organizers', 'system-users.png');
 $menuOrganizer = new HtmlLinksCollection();
 $menuOrganizer = $ll->addChildCollection('Organizers', $menuOrganizer);
-$menuOrganizer->add('listOrganizers.php', 'List Organizers', 'edit-find.png');
+$menuOrganizer->add(url('organizers'), 'List Organizers', 'edit-find.png');
 $menuOrganizer->addIfPriv('CREATE_ORGANIZER', 'formHandler.php?formClazz=FormNewOrganizer', 'Create organizer', 'create.png');
 
 $countJoinRequests = getCountJoinRequests();
 $joinRequestsNotification = ($countJoinRequests == 0) ? null : '<strong>(' . $countJoinRequests . ')</strong>';
 $menuOrganizer->addIfPriv('JOIN_REQUESTS', 'joinRequests.php', 'Join requests ' . $joinRequestsNotification, 'system-users.png');
 
-$ll->addIfPriv('MODERATE_EVENTS', 'eventsList.php', 'Events', 'office-calendar.png');
+$ll->addIfPriv('MODERATE_EVENTS', url('events'), 'Events', 'office-calendar.png');
 $menuEvents = new HtmlLinksCollection();
 $menuEvents = $ll->addChildCollection('Events', $menuEvents);
-$menuEvents->addIf(!empty($organizer), 'viewOrganizer.php?id=' . $organizer, 'My events', 'edit-find.png');
-$menuEvents->add('eventsList.php', 'List events', 'edit-find.png');
+$menuEvents->addIf(!empty($organizer), url('organizer', ['id' => $organizer]), 'My events', 'edit-find.png');
+$menuEvents->add(url('events'), 'List events', 'edit-find.png');
 $menuEvents->add('formHandler.php?formClazz=FormNewEvent', 'Create event', 'create.png');
 
 $ll->addIfPriv('SYSTEM_MENU', null, 'System', 'emblem-system.png');

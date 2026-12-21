@@ -31,7 +31,7 @@ ul {
 <ul>
 {foreach from=$listEventsWithIssues item="issueEvent"}
 	<li>
-		<a href="{$siteBaseUrl}/viewEvent.php?id={$issueEvent.id}">{$issueEvent.title|escape:'html'}</a>
+		<a href="{url to=event id=$issueEvent.id title=$issueEvent.title absolute=true}">{$issueEvent.title|escape:'html'}</a>
 		{if !empty($issueEvent.organizerTitle)} ({$issueEvent.organizerTitle|escape:'html'}){/if}:
 		{$issueEvent.issueDescription|escape:'html'}
 		{if $issueEvent.issueDescription == 'No tickets defined for event'}
@@ -47,7 +47,7 @@ ul {
 <ul>
 {foreach from=$listEventsWithSilencedTicketWarning item="silencedEvent"}
 	<li>
-		<a href="{$siteBaseUrl}/viewEvent.php?id={$silencedEvent.id}">{$silencedEvent.title|escape:'html'}</a>
+		<a href="{url to=event id=$silencedEvent.id title=$silencedEvent.title absolute=true}">{$silencedEvent.title|escape:'html'}</a>
 		{if !empty($silencedEvent.organizerTitle)} ({$silencedEvent.organizerTitle|escape:'html'}){/if}:
 		Ticket warning silenced for {$silencedEvent.ticketsNotReleasedDaysRemaining} more day{if $silencedEvent.ticketsNotReleasedDaysRemaining != 1}s{/if}
 	</li>
@@ -60,7 +60,7 @@ ul {
 <ul>
 {foreach from=$listUnpublishedOrganizers item="itemOrganizer"}
 	<li>
-		<a href="{$siteBaseUrl}/viewOrganizer.php?id={$itemOrganizer.id}">{$itemOrganizer.title|escape:'html'}</a>
+		<a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title absolute=true}">{$itemOrganizer.title|escape:'html'}</a>
 		{if !empty($itemOrganizer.websiteUrl)} — {$itemOrganizer.websiteUrl|escape:'html'}{/if}
 	</li>
 {/foreach}
@@ -72,7 +72,7 @@ ul {
 <ul>
 {foreach from=$listOrganizers item="itemOrganizer"}
 	<li>
-		<a href="{$siteBaseUrl}/viewOrganizer.php?id={$itemOrganizer.id}">{$itemOrganizer.title|escape:'html'}</a>
+		<a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title absolute=true}">{$itemOrganizer.title|escape:'html'}</a>
 		{if !empty($itemOrganizer.websiteUrl)} — {$itemOrganizer.websiteUrl|escape:'html'}{/if}
 	</li>
 {/foreach}

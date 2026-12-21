@@ -14,21 +14,21 @@
                 $organizerId = intval($event['organizerId']);
                 $organizerTitle = htmlspecialchars((string)($event['organizerTitle'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $ariaLabel = $organizerTitle !== '' ? 'Organizer: ' . $organizerTitle : 'Organizer';
-                echo '<a class = "nextEvents-organizer-link" href = "viewOrganizer.php?id=' . $organizerId . '" title = "' . $organizerTitle . '" aria-label = "' . $ariaLabel . '">';
+                echo '<a class = "nextEvents-organizer-link" href = "' . url('organizer', ['id' => $organizerId]) . '" title = "' . $organizerTitle . '" aria-label = "' . $ariaLabel . '">';
                 echo '<img class = "nextEvents-organizer-icon" src = "resources/images/organizer-favicons/' . $organizerId . '.png" width = "16" height = "16" alt = "" decoding = "async" />';
                 echo '</a>&nbsp;';
             }
-            echo '<a href = "viewEvent.php?id=' . intval($event['id']) . '">' . htmlspecialchars((string)$event['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</a>';
+            echo '<a href = "' . url('event', ['id' => intval($event['id']), 'title' => $event['title']]) . '">' . htmlspecialchars((string)$event['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</a>';
             echo '</li>';
         }
     }
 
     echo '</ul>';
-    echo '<p>You can also view a list of <a href = "eventsList.php">all upcoming events</a> if that tickles your fancy.</p>';
+    echo '<p>You can also view a list of <a href = "' . url('events') . '">all upcoming events</a> if that tickles your fancy.</p>';
 
     $geoCountry = getGeoIpCountryWithUpcomingEvents();
     if ($geoCountry !== null) {
-        $countryUrl = 'eventsList.php?mode=country&amp;country=' . rawurlencode($geoCountry);
+        $countryUrl = htmlspecialchars(url('events', ['mode' => 'country', 'country' => $geoCountry]));
         echo '<p>Show events in <a href = "' . $countryUrl . '">';
         echo getCountryFlagHtml($geoCountry) . ' ';
         echo htmlspecialchars($geoCountry, ENT_QUOTES | ENT_HTML5, 'UTF-8');

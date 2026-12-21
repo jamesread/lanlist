@@ -109,7 +109,8 @@ switch (FUNC) {
                         $elItem = $elChannel->appendChild($doc->createElement('item'));
 
                         $elItem->appendChild($doc->createElement('title'))->nodeValue = $event['title'];
-                        $elItem->appendChild($doc->createElement('link'))->nodeValue = $siteOrigin . '/viewEvent.php?id=' . $event['id'];
+                        $elItem->appendChild($doc->createElement('link'))->nodeValue = \Lanlist\Routing\Urls::absolute($siteOrigin, 'event', ['id' => $event['id'], 'title' => $event['title']]);
+                        // The guid stays the old URL: feed readers use it to tell items apart.
                         $elItem->appendChild($doc->createElement('guid'))->nodeValue = $siteOrigin . '/viewEvent.php?id=' . $event['id'];
                         $elItem->appendChild($doc->createElement('pubDate'))->nodeValue = date(DATE_RSS, strtotime($event['dateStart']));
                 }
@@ -134,8 +135,8 @@ switch (FUNC) {
                     echo 'DTSTAMP:' . date(X_DATE_ICAL, strtotime($event['dateStart'])) . "\r\n";
                     echo 'DTSTART:' . date(X_DATE_ICAL, strtotime($event['dateStart'])) . "\r\n";
                     echo 'DTEND:' . date(X_DATE_ICAL, strtotime($event['dateFinish'])) . "\r\n";
-                    echo 'DESCRIPTION: Title: ' . $event['title'] . ', Organizer: ' .  $event['organizer'] . ' URL: ' . $siteOrigin . '/viewEvent.php?id=' . $event['id'] . " \r\n";
-                    echo 'URL: ' . $siteOrigin . '/viewEvent.php?id=' . $event['id'] . "\r\n";
+                    echo 'DESCRIPTION: Title: ' . $event['title'] . ', Organizer: ' .  $event['organizer'] . ' URL: ' . \Lanlist\Routing\Urls::absolute($siteOrigin, 'event', ['id' => $event['id'], 'title' => $event['title']]) . " \r\n";
+                    echo 'URL: ' . \Lanlist\Routing\Urls::absolute($siteOrigin, 'event', ['id' => $event['id'], 'title' => $event['title']]) . "\r\n";
                     echo 'SUMMARY:' . $event['organizer'] . ' - ' . $event['title'] . "\r\n";
                     echo 'UUID:event' . $event['id'] . '@' . $siteHost . "\r\n";
                     echo "STATUS: CONFIRMED\r\n";

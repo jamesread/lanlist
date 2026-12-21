@@ -21,7 +21,7 @@ class FormEditEvent extends Form
         parent::__construct('formEditEvent', 'Edit Event');
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You need to login before editing an event.');
+            redirect(url('login'), 'You need to login before editing an event.');
         }
 
         $event = $this->getEvent();
@@ -199,6 +199,6 @@ EOF;
 
         Logger::messageAudit('Event ' . $this->getElementValue('title') . ' (' . $this->getElementValue('id') . ') edited by: ' . Session::getUser()->getUsername(), 'EDIT_EVENT');
 
-        redirect('viewEvent.php?id=' . $this->getElementValue('id'), 'Event updated.');
+        redirect(url('event', ['id' => $this->getElementValue('id')]), 'Event updated.');
     }
 }

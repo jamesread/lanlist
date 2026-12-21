@@ -19,8 +19,8 @@
 		{foreach from = $requests item = "request"}
 			<tr>
 				<td>{$request.id}</td>
-				<td><a href = "viewUser.php?id={$request.userId}">{$request.username}</a></td>
-				<td><a href = "viewOrganizer.php?id={$request.organizerId}">{$request.organizerTitle}</a></td>
+				<td><a href = "{url to=user id=$request.userId}">{$request.username}</a></td>
+				<td><a href = "{url to=organizer id=$request.organizerId title=$request.organizerTitle}">{$request.organizerTitle}</a></td>
 				<td><a target = "_new" href = "{$request.organizerUrl}">{$request.organizerUrl}</a></td>
 				<td>
 					<a href = "joinRequests.php?action=approve&amp;id={$request.id}">Approve</a> 

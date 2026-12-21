@@ -37,14 +37,14 @@
 		</td>
 		<td>
 			{if not empty($itemLog.relatedUser)}
-				<a href = "viewUser.php?id={$itemLog.relatedUser}">{if $itemLog.relatedUsername}{$itemLog.relatedUsername|escape:'html'}{else}#{$itemLog.relatedUser}{/if}</a>
+				<a href = "{url to=user id=$itemLog.relatedUser}">{if $itemLog.relatedUsername}{$itemLog.relatedUsername|escape:'html'}{else}#{$itemLog.relatedUser}{/if}</a>
 			{else}
 				<span class = "subtle">&mdash;</span>
 			{/if}
 		</td>
 		<td>
 			{if not empty($itemLog.relatedOrganizer)}
-				<a href = "viewOrganizer.php?id={$itemLog.relatedOrganizer}">{if $itemLog.relatedOrganizerTitle}{$itemLog.relatedOrganizerTitle|escape:'html'}{else}#{$itemLog.relatedOrganizer}{/if}</a>
+				<a href = "{url to=organizer id=$itemLog.relatedOrganizer title=$itemLog.relatedOrganizerTitle}">{if $itemLog.relatedOrganizerTitle}{$itemLog.relatedOrganizerTitle|escape:'html'}{else}#{$itemLog.relatedOrganizer}{/if}</a>
 			{else}
 				<span class = "subtle">&mdash;</span>
 			{/if}

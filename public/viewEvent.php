@@ -33,7 +33,8 @@ $event['countryFlagHtml'] = empty($event['country']) ? '' : getCountryFlagHtml((
 
 require_once __DIR__ . '/includes/functionality/site_checks.php';
 
-addHistoryLink('viewEvent.php?id=' . $event['id'], 'View event: ' . $event['eventTitle']);
+define('CANONICAL_URL', urlAbsolute('event', ['id' => $event['id'], 'title' => $event['eventTitle']]));
+addHistoryLink(url('event', ['id' => $event['id'], 'title' => $event['eventTitle']]), 'View event: ' . $event['eventTitle']);
 
 define('META_DESCRIPTION', seoEventMetaDescription($event));
 
@@ -122,7 +123,7 @@ if ($canEditEvent) {
     echo '<strong>Created on:</strong> ' . $event['createdDate'] . '<br />';
 
     if (Session::hasPriv('USERLIST')) {
-        echo '<strong>Created by:</strong> <a href = "viewUser.php?id=' . $event['createdBy'] . '">' . $event['createdByUsername'] . '</a><br />';
+        echo '<strong>Created by:</strong> <a href = "' . url('user', ['id' => $event['createdBy']]) . '">' . $event['createdByUsername'] . '</a><br />';
     } else {
         echo '<strong>Created by:</strong> ' . $event['createdByUsername'] . '<br />';
     }

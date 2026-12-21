@@ -49,9 +49,9 @@ class FormSendEmailToUser extends Form
             }
 
             $sendTo->description = htmlspecialchars((string)$this->user->getData('email'), ENT_QUOTES, 'UTF-8')
-                . ', User: <a href = "viewUser.php?id=' . (int)$this->user->getId() . '">'
+                . ', User: <a href = "' . url('user', ['id' => (int)$this->user->getId()]) . '">'
                 . htmlspecialchars((string)$this->user->getData('username'), ENT_QUOTES, 'UTF-8')
-                . '</a> Organizer: <a href = "viewOrganizer.php?id=' . (int)$this->organizer['id'] . '">'
+                . '</a> Organizer: <a href = "' . url('organizer', ['id' => (int)$this->organizer['id']]) . '">'
                 . htmlspecialchars((string)$this->organizer['title'], ENT_QUOTES, 'UTF-8') . '</a>';
             $sendTo->setValue($this->user->getData('email'));
         }
@@ -89,7 +89,7 @@ EOF;
 
         if (!empty($this->user)) {
             $tpl->assign('username', $this->user->getUsername());
-            $tpl->assign('organizationUrl', SITE_BASE_URL . '/viewOrganizer.php?id=' . $this->user->getData('organization'));
+            $tpl->assign('organizationUrl', urlAbsolute('organizer', ['id' => $this->user->getData('organization')]));
             $tpl->assign('organizer', $this->organizer);
         }
 

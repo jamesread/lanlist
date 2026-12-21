@@ -12,7 +12,7 @@ class FormAddTicket extends Form {
         parent::__construct('addticket', 'Add Ticket');
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You need to login before adding a ticket.');
+            redirect(url('login'), 'You need to login before adding a ticket.');
         }
 
         $this->eventId = 0;
@@ -63,6 +63,6 @@ class FormAddTicket extends Form {
 		$stmt->bindValue(':currency', $this->getElementValue('currency'));
 		$stmt->execute();
 
-        redirect('viewEvent.php?id=' . $this->eventId, 'Event updated.');
+        redirect(url('event', ['id' => $this->eventId]), 'Event updated.');
     }
 }

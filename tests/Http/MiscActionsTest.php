@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Lanlist\Tests\Http;
 
 use Lanlist\Tests\Support\AppTestCase;
+use Lanlist\Tests\Support\TestServer;
+use Lanlist\Tests\Support\Friendly;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -68,7 +70,7 @@ final class MiscActionsTest extends AppTestCase
         $this->assertSame(200, $r->status);
 
         if (isset($expect['redirect'])) {
-            $this->assertSame($expect['redirect'], $r->metaRefreshUrl());
+            $this->assertSame(TestServer::usesRouter() ? Friendly::legacyToFriendly($expect['redirect']) : $expect['redirect'], $r->metaRefreshUrl());
             $this->assertStringContainsString('You need to login to access this part of the site.', $r->body);
         }
 

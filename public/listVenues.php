@@ -22,7 +22,7 @@ if (isset($_REQUEST['country'])) {
         echo '<span class="eventsList-countryFlag" aria-hidden="true">' . $countryFlagHtml . '</span> ';
     }
     echo htmlentities($country, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</strong>. ';
-    echo '<a href = "eventsList.php?mode=country&amp;country=' . urlencode($country) . '">View upcoming events in this country</a>.</p>';
+    echo '<a href = "' . htmlspecialchars(url('events', ['mode' => 'country', 'country' => $country])) . '">View upcoming events in this country</a>.</p>';
 } else {
     $sql = 'SELECT v.id, v.title, v.country, count(e.id) AS upcommingEvents FROM venues v LEFT JOIN events e ON ' . $eventJoinOn . ' GROUP BY v.id ORDER BY v.title';
     $stmt = $db->prepare($sql);

@@ -10,7 +10,7 @@ require_once 'includes/widgets/header.php';
 
 <h2>Licensing - Database</h2>
 <p>This site's content is it's database, which is built and maintained by the LAN Party Community.</p> 
-<p>The list of LAN Parties on this website is licensed Creative Commons Attributution-Share-Alike 4.0. This license refers to the list in all forms - text, csv, ical, etc. Each format can be found on the <a href = "eventsList.php">list</a> page. PLEASE don't use a web-page scraping tool to hammer this webserver. For what you are allowed to do with the list, please <a href = "http://creativecommons.org/licenses/by-sa/4.0/">see the license</a>. </p>
+<p>The list of LAN Parties on this website is licensed Creative Commons Attributution-Share-Alike 4.0. This license refers to the list in all forms - text, csv, ical, etc. Each format can be found on the <a href = "<?php echo htmlspecialchars(url('events')); ?>">list</a> page. PLEASE don't use a web-page scraping tool to hammer this webserver. For what you are allowed to do with the list, please <a href = "http://creativecommons.org/licenses/by-sa/4.0/">see the license</a>. </p>
 <div id = "licenseBlock">
     <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">
         <img alt="Creative Commons Licence" style="border-width:0" src="http://i.creativecommons.org/l/by-sa/4.0/88x31.png" />

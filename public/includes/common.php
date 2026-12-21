@@ -26,6 +26,7 @@ require_once 'includes/functionality/misc.php';
 require_once 'includes/functionality/apprise.php';
 require_once 'includes/functionality/organizer_visibility.php';
 require_once 'includes/functionality/seo.php';
+require_once 'includes/functionality/urls.php';
 require_once 'includes/functionality/dbal.php';
 require_once 'includes/functionality/useful_related_sites.php';
 
@@ -54,6 +55,7 @@ if (lanlistIsTestMode()) {
 use libAllure\Template;
 
 $tpl = new Template(lanlistIsTestMode() ? lanlistTestModeSmartyCacheDir() : '/var/cache/httpd/smarty/lanlist.org/');
+$tpl->registerPlugin('function', 'url', 'smartyFunctionUrl');
 $tpl->registerModifier('count', 'count');
 $tpl->registerModifier('floatToMoney', 'floatToMoney');
 $tpl->registerModifier('stripslashes', 'stripslashes');

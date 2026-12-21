@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 
-<html lang = "en">
+<html lang = "en"{if $friendlyUrls} data-friendly-urls = "1"{/if}>
 
 <head>
-	<title>{$title|default:"A List of LAN Parties"} &bull; {$siteTitle}</title>
+	{if $baseHref}<base href = "/" />{/if}<title>{$title|default:"A List of LAN Parties"} &bull; {$siteTitle}</title>
 
 	<meta name = "author" content = "UKLans Community" />
 	<meta name = "description" content = "{$metaDescription|escape:'htmlall':'UTF-8'}" />
@@ -58,15 +58,15 @@
 		<h1><a href = "/">{$siteTitleDomain}<span class = "tld">{$siteTitleTld}</span></a></h1>
 		<nav>
 			<ul id = "mainNavigation">
-				<li><a href = "eventsMap.php">Map</a></li>
-				<li><a href = "eventsList.php">List</a></li>
+				<li><a href = "{url to=map}">Map</a></li>
+				<li><a href = "{url to=events}">List</a></li>
 			{if $isModerator}
 				<li><a href = "siteChecks.php">Moderation</a></li>
 			{/if}
 			{if $isLoggedIn}
 				<li><strong><a href = "account.php">{$username}</a></strong></li>
 			{else}
-				<li><a href = "login.php">Login</a></li>
+				<li><a href = "{url to=login}">Login</a></li>
 				<li><a href = "register.php">Register</a></li>
 			{/if}
 			</ul>

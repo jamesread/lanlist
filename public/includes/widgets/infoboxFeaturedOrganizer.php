@@ -12,7 +12,7 @@ if ($org === false) {
 ?>
 
 <div class = "infobox">
-        <h2>Featured organizer: <a href = "viewOrganizer.php?id=<?php echo (int)$org['id']; ?>"><?php echo htmlspecialchars((string)$org['title'], ENT_QUOTES, 'UTF-8'); ?></a></h2>
+        <h2>Featured organizer: <a href = "<?php echo htmlspecialchars(url('organizer', ['id' => (int)$org['id'], 'title' => $org['title']])); ?>"><?php echo htmlspecialchars((string)$org['title'], ENT_QUOTES, 'UTF-8'); ?></a></h2>
 
 <?php
     $tpl->assign('organizerId', $org['id']);

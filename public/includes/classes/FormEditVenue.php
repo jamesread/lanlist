@@ -16,7 +16,7 @@ class FormEditVenue extends Form
         parent::__construct('formEditVenue', 'Edit Venue');
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You need to login before editing a venue.');
+            redirect(url('login'), 'You need to login before editing a venue.');
         }
 
         if (!Session::hasPriv('EDIT_VENUE') && !Session::hasPriv('SUPERUSER')) {
@@ -69,6 +69,6 @@ class FormEditVenue extends Form
         $stmt->bindValue(':id', $this->getElementValue('id'));
         $stmt->execute();
 
-        redirect('viewVenue.php?id=' . $this->getElementValue('id'), 'Venue updated.');
+        redirect(url('venue', ['id' => $this->getElementValue('id')]), 'Venue updated.');
     }
 }

@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lanlist\Tests\Unit;
+
+use Lanlist\Routing\Urls;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class UrlsTest extends TestCase
+{
+    /** @return iterable<string, array{string, array<string, mixed>, string, string}> name, params, legacy, friendly */
+    public static function links(): iterable
+    {
+        yield 'home' => ['home', [], 'index.php', '/'];
+        yield 'map' => ['map', [], 'eventsMap.php', '/'];
+        yield 'events' => ['events', [], 'eventsList.php', '/events'];
+        yield 'events by mode' => ['events', ['mode' => 'past'], 'eventsList.php?mode=past', '/events?mode=past'];
+        yield 'events in a country' => ['events', ['mode' => 'country', 'country' => 'United Kingdom'], 'eventsList.php?mode=country&country=United%20Kingdom', '/events?mode=country&country=United%20Kingdom'];
+        yield 'event' => ['event', ['id' => 778, 'title' => 'EPIC50'], 'viewEvent.php?id=778', '/events/778-epic50'];
+        yield 'event, no title' => ['event', ['id' => 778], 'viewEvent.php?id=778', '/events/778'];
+        yield 'event, title with no letters' => ['event', ['id' => 778, 'title' => '!!!'], 'viewEvent.php?id=778', '/events/778'];
+        yield 'event id as string' => ['event', ['id' => '778'], 'viewEvent.php?id=778', '/events/778'];
+        yield 'organizers' => ['organizers', [], 'listOrganizers.php', '/organizers'];
+        yield 'organizer' => ['organizer', ['id' => 328, 'title' => 'The Basement LAN'], 'viewOrganizer.php?id=328', '/organizers/328-the-basement-lan'];
+        yield 'venues' => ['venues', ['country' => 'Côte d\'Ivoire'], 'listVenues.php?country=C%C3%B4te%20d%27Ivoire', '/venues?country=C%C3%B4te%20d%27Ivoire'];
+        yield 'venue ignores title' => ['venue', ['id' => 277, 'title' => 'Hall'], 'viewVenue.php?id=277', '/venues/277'];
+        yield 'user' => ['user', ['id' => 562], 'viewUser.php?id=562', '/users/562'];
+        yield 'login' => ['login', ['formLogin-username' => 'a b&c'], 'login.php?formLogin-username=a%20b%26c', '/login?formLogin-username=a%20b%26c'];
+        yield 'null and empty params dropped' => ['events', ['mode' => null, 'country' => ''], 'eventsList.php', '/events'];
+    }
+
+    /** @param array<string, mixed> $params */
+    #[DataProvider('links')]
+    public function testLinks(string $name, array $params, string $legacy, string $friendly): void
+    {
+        $this->assertSame($legacy, Urls::to($name, $params, false));
+        $this->assertSame($friendly, Urls::to($name, $params, true));
+    }
+
+    public function testAbsolute(): void
+    {
+        $this->assertSame('https://lanlist.info/events/1-x', Urls::absolute('https://lanlist.info/', 'event', ['id' => 1, 'title' => 'X'], true));
+        $this->assertSame('https://lanlist.info/viewEvent.php?id=1', Urls::absolute('https://lanlist.info', 'event', ['id' => 1], false));
+        $this->assertSame('https://lanlist.info/', Urls::absolute('https://lanlist.info', 'home', [], true));
+    }
+
+    public function testUnknownPage(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        Urls::to('nope');
+    }
+
+    public function testModeComesFromTheRequest(): void
+    {
+        // The test process is the CLI, with no FRIENDLY_URLS in config: old URLs.
+        $this->assertFalse(Urls::friendly());
+
+        Urls::force(true);
+        try {
+            $this->assertSame('/events', Urls::to('events'));
+        } finally {
+            Urls::force(null);
+        }
+
+        $this->assertSame('eventsList.php', Urls::to('events'));
+    }
+
+    public function testBaseHrefOnlyOnNestedFriendlyUrls(): void
+    {
+        Urls::force(true);
+        try {
+            $this->assertTrue(Urls::needsBaseHref('/events/778-x?a=1'));
+            $this->assertTrue(Urls::needsBaseHref('/users/562'));
+            $this->assertFalse(Urls::needsBaseHref('/events?mode=past'));
+            $this->assertFalse(Urls::needsBaseHref('/events/'));
+            $this->assertFalse(Urls::needsBaseHref('/formHandler.php?formClazz=FormNewEvent'));
+            $this->assertFalse(Urls::needsBaseHref('/'));
+        } finally {
+            Urls::force(null);
+        }
+
+        $this->assertFalse(Urls::needsBaseHref('/events/778-x'), 'never without friendly URLs');
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function slugs(): iterable
+    {
+        yield 'plain' => ['Some LAN Party 2026', 'some-lan-party-2026'];
+        yield 'punctuation' => ['EPIC.LAN - EPIC50!', 'epic-lan-epic50'];
+        yield 'accents' => ['Ça Lan à Zürich', 'ca-lan-a-zurich'];
+        yield 'entities and tags' => ['<b>Tom &amp; Jerry&#39;s</b> LAN', 'tom-jerry-s-lan'];
+        yield 'non-latin' => ['ЛАН Москва', 'lan-moskva'];
+        yield 'nothing usable' => ['★★★', ''];
+        yield 'long, cut at a word' => [str_repeat('word ', 20), rtrim(str_repeat('word-', 12), '-')];
+        yield 'long single word' => [str_repeat('a', 80), str_repeat('a', 60)];
+    }
+
+    #[DataProvider('slugs')]
+    public function testSlug(string $title, string $slug): void
+    {
+        $this->assertSame($slug, Urls::slug($title));
+        $this->assertLessThanOrEqual(60, strlen(Urls::slug($title)));
+    }
+
+    /** @return iterable<string, array{string, array<string, mixed>, ?string}> */
+    public static function legacy(): iterable
+    {
+        yield 'index' => ['/index.php', [], '/'];
+        yield 'map' => ['eventsMap.php', [], '/'];
+        yield 'list with params' => ['/eventsList.php', ['mode' => 'country', 'country' => 'France'], '/events?mode=country&country=France'];
+        yield 'event' => ['/viewEvent.php', ['id' => '778'], '/events/778'];
+        yield 'event, other params kept' => ['/viewEvent.php', ['id' => '778', 'x' => '1'], '/events/778?x=1'];
+        yield 'event, bad id' => ['/viewEvent.php', ['id' => 'abc'], null];
+        yield 'event, zero id' => ['/viewEvent.php', ['id' => '0'], null];
+        yield 'event, no id' => ['/viewEvent.php', [], null];
+        yield 'event, array id' => ['/viewEvent.php', ['id' => ['1']], null];
+        yield 'array param dropped' => ['/eventsList.php', ['mode' => ['x']], '/events'];
+        yield 'login' => ['login.php', ['formLogin-username' => 'pleb'], '/login?formLogin-username=pleb'];
+        yield 'page without one' => ['/contact.php', [], null];
+        yield 'json endpoint' => ['/json/inlineEdit.php', [], null];
+    }
+
+    /** @param array<string, mixed> $params */
+    #[DataProvider('legacy')]
+    public function testFromLegacy(string $script, array $params, ?string $friendly): void
+    {
+        $this->assertSame($friendly, Urls::fromLegacy($script, $params));
+    }
+}

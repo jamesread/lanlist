@@ -9,7 +9,7 @@
 <p>With your account you can:</p>
 
 <ul>
-	<li>Browse upcoming LAN parties and events on the <a href="{$siteBaseUrl}/eventsMap.php">map</a></li>
+	<li>Browse upcoming LAN parties and events on the <a href="{url to=map absolute=true}">map</a></li>
 	<li>Submit your own events from your <a href="{$siteBaseUrl}/account.php">account page</a></li>
 	<li>Get directions and keep track of parties near you</li>
 </ul>

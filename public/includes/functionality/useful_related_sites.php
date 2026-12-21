@@ -170,7 +170,7 @@ function lanlistFetchUsefulRelatedSiteGroupsForDisplay(): array
             'country' => $country,
             'flagHtml' => getCountryFlagHtml($country),
             'eventsListUrl' => isset($countriesWithUpcomingEvents[$country])
-                ? 'eventsList.php?mode=country&country=' . rawurlencode($country)
+                ? url('events', ['mode' => 'country', 'country' => $country])
                 : null,
             'sites' => $sitesByCountry[$country],
         ];

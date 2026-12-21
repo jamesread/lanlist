@@ -1,5 +1,5 @@
 <h2>Venues</h2>
-<p>These venues are halls, rooms and places that host LAN Parties. You can view venues by country below, or <a href = "eventsList.php?mode=country">browse upcoming LAN parties by country</a>.</p>
+<p>These venues are halls, rooms and places that host LAN Parties. You can view venues by country below, or <a href = "{url to=events mode=country}">browse upcoming LAN parties by country</a>.</p>
 
 <table class = "sortable">
 	<thead>
@@ -13,9 +13,9 @@
 	<tbody>
 	{foreach from = $listVenues item = "itemVenue"}
 		<tr>
-			<td><a href = "viewVenue.php?id={$itemVenue.id}">{$itemVenue.title}</a></td>
+			<td><a href = "{url to=venue id=$itemVenue.id}">{$itemVenue.title}</a></td>
 			<td>{$itemVenue.upcommingEvents}</td>
-			<td><a href = "eventsList.php?mode=country&amp;country={$itemVenue.country|escape:'url'}" title = "LAN Parties in {$itemVenue.country|escape}">{if $itemVenue.countryFlagHtml != ''}{$itemVenue.countryFlagHtml nofilter} {/if}{$itemVenue.country|escape}</a></td>
+			<td><a href = "{url to=events mode=country country=$itemVenue.country}" title = "LAN Parties in {$itemVenue.country|escape}">{if $itemVenue.countryFlagHtml != ''}{$itemVenue.countryFlagHtml nofilter} {/if}{$itemVenue.country|escape}</a></td>
 		</tr>
 	{/foreach}
 	</tbody>

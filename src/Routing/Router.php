@@ -10,7 +10,7 @@ use FastRoute\RouteCollector;
 /**
  * Decides what serves each request. Order:
  *
- *  1. routes from src/Routing/routes.php (new URLs, added in later stages);
+ *  1. routes from src/Routing/routes.php: friendly URLs of legacy pages, and new handlers;
  *  2. legacy scripts: public/*.php and public/json/*.php, served at the same URLs as before;
  *  3. anything under /includes/ is 404 (it was reachable before; it is not meant to be);
  *  4. other existing files are static (only php -S asks: nginx serves them before reaching PHP);
@@ -38,6 +38,13 @@ final class Router
         $match = $this->dispatcher->dispatch($method === 'HEAD' ? 'GET' : $method, $path);
 
         if ($match[0] === Dispatcher::FOUND) {
+            if (is_array($match[1]) && isset($match[1]['legacy'])) {
+                $vars = $match[2];
+                unset($vars['slug']);
+
+                return Route::legacy($this->publicDir . '/' . $match[1]['legacy'], '/' . $match[1]['legacy'], '', $vars);
+            }
+
             return Route::handler($match[1], $match[2]);
         }
 

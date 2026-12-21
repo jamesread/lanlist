@@ -113,7 +113,7 @@ window.lanlistInlineEditToggle = window.lanlistInlineEditToggle || function () {
     }
 
     function inlineEditUrl() {
-        return new URL('json/inlineEdit.php', window.location.href).href;
+        return new URL('json/inlineEdit.php', document.baseURI).href;
     }
 
     function showError(container, message) {

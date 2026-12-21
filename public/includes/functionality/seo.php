@@ -4,10 +4,42 @@
  * Canonical URLs, meta defaults, structured data helpers.
  */
 
+/** Query params that only track where a visit came from: never part of a canonical URL. */
+function seoTrackingParams(): array
+{
+    return [
+        'utm_source' => true,
+        'utm_medium' => true,
+        'utm_campaign' => true,
+        'utm_term' => true,
+        'utm_content' => true,
+        'gclid' => true,
+        'fbclid' => true,
+        'msclkid' => true,
+    ];
+}
+
+/**
+ * The canonical URL of this page, unless the page set its own (CANONICAL_URL, e.g. with a slug).
+ * With friendly URLs, a page that has one (see Lanlist\Routing\Urls) gets it here.
+ */
 function seoCurrentPageUrl(): string
 {
+    if (defined('CANONICAL_URL')) {
+        return CANONICAL_URL;
+    }
+
     $base = rtrim(SITE_BASE_URL, '/');
     $scriptName = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '/';
+
+    if (\Lanlist\Routing\Urls::friendly()) {
+        $params = array_diff_key($_GET, seoTrackingParams());
+        $friendly = \Lanlist\Routing\Urls::fromLegacy($scriptName, $params);
+
+        if ($friendly !== null) {
+            return $base . $friendly;
+        }
+    }
 
     if (basename($scriptName) === 'eventsMap.php') {
         return $base . '/';
@@ -20,18 +52,7 @@ function seoCurrentPageUrl(): string
         parse_str($_SERVER['QUERY_STRING'], $params);
 
         if (is_array($params) && $params !== []) {
-            $trackingKeys = [
-                'utm_source' => true,
-                'utm_medium' => true,
-                'utm_campaign' => true,
-                'utm_term' => true,
-                'utm_content' => true,
-                'gclid' => true,
-                'fbclid' => true,
-                'msclkid' => true,
-            ];
-
-            foreach ($trackingKeys as $key => $_) {
+            foreach (seoTrackingParams() as $key => $_) {
                 unset($params[$key]);
             }
 
@@ -110,7 +131,7 @@ function buildWebSiteJsonLd(): array
 
 function seoCountryEventsListUrl(string $country): string
 {
-    return rtrim(SITE_BASE_URL, '/') . '/eventsList.php?mode=country&country=' . rawurlencode(trim($country));
+    return urlAbsolute('events', ['mode' => 'country', 'country' => trim($country)]);
 }
 
 function seoCountryEventsPageTitle(string $country): string
@@ -183,7 +204,7 @@ function buildCountryEventsListJsonLd(string $country, array $events, ?array $st
         $items[] = seoJsonLdStripNulls([
             '@type' => 'ListItem',
             'position' => $position,
-            'url' => $base . '/viewEvent.php?id=' . (int) ($event['id'] ?? 0),
+            'url' => urlAbsolute('event', ['id' => (int) ($event['id'] ?? 0), 'title' => $event['title'] ?? null]),
             'name' => $name,
         ]);
         $position++;
@@ -307,7 +328,7 @@ function seoJsonLdStripNulls($node)
 function buildEventJsonLdArray(array $event, ?array $coords = null): array
 {
     $base = rtrim(SITE_BASE_URL, '/');
-    $eventUrl = $base . '/viewEvent.php?id=' . (int)$event['id'];
+    $eventUrl = urlAbsolute('event', ['id' => (int)$event['id'], 'title' => $event['eventTitle'] ?? null]);
 
     $nameParts = [];
 

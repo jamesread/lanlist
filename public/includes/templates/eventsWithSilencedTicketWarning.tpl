@@ -16,8 +16,8 @@
 		<tbody>
 		{foreach from=$listEventsWithSilencedTicketWarning item="silencedEvent"}
 			<tr>
-				<td><a href="viewEvent.php?id={$silencedEvent.id}">{$silencedEvent.title|escape:'html'}</a></td>
-				<td><a href="viewOrganizer.php?id={$silencedEvent.organizerId}">{$silencedEvent.organizerTitle|escape:'html'}</a></td>
+				<td><a href="{url to=event id=$silencedEvent.id title=$silencedEvent.title}">{$silencedEvent.title|escape:'html'}</a></td>
+				<td><a href="{url to=organizer id=$silencedEvent.organizerId title=$silencedEvent.organizerTitle}">{$silencedEvent.organizerTitle|escape:'html'}</a></td>
 				<td>Ticket warning silenced for {$silencedEvent.ticketsNotReleasedDaysRemaining} more day{if $silencedEvent.ticketsNotReleasedDaysRemaining != 1}s{/if} (until {$silencedEvent.ticketsNotReleasedUntil|escape:'html'})</td>
 			</tr>
 		{/foreach}

@@ -17,13 +17,13 @@ foreach ($stmt->fetchAll() as $venueCountry) {
     $eventCount = (int) $venueCountry['eventCount'];
 
     echo '<li>';
-    echo '<a href = "eventsList.php?mode=country&amp;country=' . urlencode($country) . '" title = "LAN Parties in ' . htmlspecialchars($country, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '">';
+    echo '<a href = "' . htmlspecialchars(url('events', ['mode' => 'country', 'country' => $country])) . '" title = "LAN Parties in ' . htmlspecialchars($country, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '">';
     if ($flag !== '') {
         echo $flag . ' ';
     }
     echo htmlspecialchars($country, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     echo '</a> - ';
-    echo '<a href = "listVenues.php?country=' . urlencode($country) . '">' . $venueCount . ' ' . Inflector::quantify('venue', $venueCount) . '</a>, ';
+    echo '<a href = "' . htmlspecialchars(url('venues', ['country' => $country])) . '">' . $venueCount . ' ' . Inflector::quantify('venue', $venueCount) . '</a>, ';
     echo $eventCount . ' ' . Inflector::quantify('event', $eventCount);
     echo '</li>';
 }

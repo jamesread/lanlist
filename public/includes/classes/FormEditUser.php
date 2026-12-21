@@ -22,7 +22,7 @@ class FormEditUser extends Form
         parent::__construct('formEditUser', 'Edit User');
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You need to login before editing a user profile.');
+            redirect(url('login'), 'You need to login before editing a user profile.');
         }
 
         $user = $this->getUser();
@@ -229,7 +229,7 @@ class FormEditUser extends Form
             }
             Logger::messageAudit($details, 'EDIT_USER', $logMeta);
 
-            redirect('viewUser.php?id=' . $uid, 'User edited.');
+            redirect(url('user', ['id' => $uid]), 'User edited.');
         } else {
             $userBefore = $this->getUser();
             $uid = (int) $userBefore['id'];

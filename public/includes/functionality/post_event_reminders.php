@@ -234,7 +234,7 @@ function lanlistRunPostEventReminders(): array
             'id' => $organizerId,
             'title' => $group['organizerTitle'],
         ];
-        $organizerUrl = SITE_BASE_URL . '/viewOrganizer.php?id=' . $organizerId;
+        $organizerUrl = urlAbsolute('organizer', ['id' => $organizerId]);
         $subject = 'How did ' . $event['title'] . ' go?';
 
         $tpl->assign('event', $event);

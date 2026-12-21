@@ -25,7 +25,7 @@
 		</p>
 		<p>Know of one coming up? It only takes a minute to help the community — add the event to lanlist so others can find it.</p>
 		{if not $isLoggedIn}
-		<p><a href="register.php">Create an account</a> or <a href="login.php">log in</a>, then use the add-event form on your profile.</p>
+		<p><a href="register.php">Create an account</a> or <a href="{url to=login}">log in</a>, then use the add-event form on your profile.</p>
 		{else}
 		<p><a href="formHandler.php?formClazz=FormNewEvent">Add an event in {$eventsListCountry|escape}</a> — pick a venue in that country, or add a new venue if needed.</p>
 		{/if}
@@ -49,12 +49,12 @@
 		<tbody>
 		{foreach from = $listEvents item = "itemEvent"}
 		<tr>
-			<td><a href = "viewOrganizer.php?id={$itemEvent.organizerId}">{$itemEvent.organizerTitle}</a></td>
+			<td><a href = "{url to=organizer id=$itemEvent.organizerId title=$itemEvent.organizerTitle}">{$itemEvent.organizerTitle}</a></td>
 			<td class = "collapseable">{$itemEvent.venueTitle}</td>
 			{if !($eventsListMode == 'country' && $eventsListCountry != '')}
-			<td class = "collapseable"><a href = "eventsList.php?mode=country&amp;country={$itemEvent.country|escape:'url'}" title = "LAN Parties in {$itemEvent.country|escape}">{if $itemEvent.countryFlagHtml != ''}{$itemEvent.countryFlagHtml nofilter} {/if}{$itemEvent.country|escape}</a></td>
+			<td class = "collapseable"><a href = "{url to=events mode=country country=$itemEvent.country}" title = "LAN Parties in {$itemEvent.country|escape}">{if $itemEvent.countryFlagHtml != ''}{$itemEvent.countryFlagHtml nofilter} {/if}{$itemEvent.country|escape}</a></td>
 			{/if}
-			<td><a href = "viewEvent.php?id={$itemEvent.id}">{$itemEvent.title}</a></td>
+			<td><a href = "{url to=event id=$itemEvent.id title=$itemEvent.title}">{$itemEvent.title}</a></td>
 			<td>{$itemEvent.dateStartHuman}</td>
 			<td class = "collapseable">{$itemEvent.numberOfSeats}</td>
 		</tr>
@@ -81,9 +81,9 @@
 		<tbody>
 		{foreach from = $listPastEvents item = "itemEvent"}
 		<tr>
-			<td><a href = "viewOrganizer.php?id={$itemEvent.organizerId}">{$itemEvent.organizerTitle}</a></td>
+			<td><a href = "{url to=organizer id=$itemEvent.organizerId title=$itemEvent.organizerTitle}">{$itemEvent.organizerTitle}</a></td>
 			<td class = "collapseable">{$itemEvent.venueTitle}</td>
-			<td><a href = "viewEvent.php?id={$itemEvent.id}">{$itemEvent.title}</a></td>
+			<td><a href = "{url to=event id=$itemEvent.id title=$itemEvent.title}">{$itemEvent.title}</a></td>
 			<td>{$itemEvent.dateStartHuman}</td>
 			<td class = "collapseable">{$itemEvent.numberOfSeats}</td>
 		</tr>

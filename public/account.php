@@ -5,7 +5,7 @@ require_once 'includes/common.php';
 use libAllure\Session;
 
 if (!Session::isLoggedIn()) {
-    redirect('login.php', 'You need to login to view your account.');
+    redirect(url('login'), 'You need to login to view your account.');
 }
 
 define('TITLE', 'My Account');

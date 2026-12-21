@@ -27,8 +27,8 @@ foreach ($countries as $row) {
         echo $eventCount;
         echo ')</strong>';
     } else {
-        echo '<a href = "eventsList.php?mode=country&amp;country=';
-        echo urlencode($country);
+        echo '<a href = "';
+        echo htmlspecialchars(url('events', ['mode' => 'country', 'country' => $country]));
         echo '">';
         echo $flag;
         echo ' ';
@@ -43,7 +43,7 @@ foreach ($countries as $row) {
 echo '</ul>';
 
 if ($selectedCountry !== '') {
-    echo '<p><a href = "eventsList.php?mode=country">All countries with flags</a></p>';
+    echo '<p><a href = "' . htmlspecialchars(url('events', ['mode' => 'country'])) . '">All countries with flags</a></p>';
 }
 
 ?>

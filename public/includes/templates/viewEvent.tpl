@@ -7,7 +7,7 @@
 <div class = "paralellContainer">
 	<h3>Basics</h3>
 
-	<strong>Organizer: </strong> {if empty($event.organizerId)}???{else}{if $event.useFavicon}<img class = "imageIcon favicon" src = "resources/images/organizer-favicons/{$event.organizerId}.png" width = "16" height = "16" alt = "" decoding = "async" /> {/if}<a href = "viewOrganizer.php?id={$event.organizerId}">{$event.organizerTitle|default:"???"}</a>{/if}<br />
+	<strong>Organizer: </strong> {if empty($event.organizerId)}???{else}{if $event.useFavicon}<img class = "imageIcon favicon" src = "resources/images/organizer-favicons/{$event.organizerId}.png" width = "16" height = "16" alt = "" decoding = "async" /> {/if}<a href = "{url to=organizer id=$event.organizerId title=$event.organizerTitle}">{$event.organizerTitle|default:"???"}</a>{/if}<br />
 	<strong>Event website: </strong> {$event.website|externUrlOr:"None"}	<br /><br />
 
 	{include file = 'organizerSteamDiscordRow.tpl' orgTitle = $event.organizerTitle steamGroupUrl = $event.steamGroupUrl steamGroupHref = $event.steamGroupHref discordInviteUrl = $event.discordInviteUrl discordInviteHref = $event.discordInviteHref showOrganizerSteamNone = 0}
@@ -70,9 +70,9 @@
 
 <div class = "paralellContainer">
 	<h3>Venue</h3>
-	<a href = "viewVenue.php?id={$event.venueId}">{$event.venueTitle|default:"???"}</a> <br />
+	<a href = "{url to=venue id=$event.venueId}">{$event.venueTitle|default:"???"}</a> <br />
 	{if $event.country != ''}
-	<strong>Country: </strong><a href = "eventsList.php?mode=country&amp;country={$event.country|escape:'url'}" title = "LAN Parties in {$event.country|escape}">{if $event.countryFlagHtml != ''}{$event.countryFlagHtml nofilter} {/if}{$event.country|escape}</a><br />
+	<strong>Country: </strong><a href = "{url to=events mode=country country=$event.country}" title = "LAN Parties in {$event.country|escape}">{if $event.countryFlagHtml != ''}{$event.countryFlagHtml nofilter} {/if}{$event.country|escape}</a><br />
 	{/if}
 
 	<br />

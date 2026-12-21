@@ -500,8 +500,8 @@ function echoCountryFlagOrName(string $country, bool $linkFlag = false): void
     $flag = getCountryFlagHtml($country);
     if ($flag !== '') {
         if ($linkFlag) {
-            echo '<a href = "eventsList.php?mode=country&amp;country=';
-            echo urlencode($country);
+            echo '<a href = "';
+            echo htmlspecialchars(url('events', ['mode' => 'country', 'country' => $country]));
             echo '" title = "Upcoming events in ';
             echo htmlspecialchars($country, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             echo '">';
@@ -885,7 +885,7 @@ function lanlistLogListUrlWithoutExcludedEventType(bool $fullView, array $exclud
 function requirePriv($ident)
 {
     if (!Session::isLoggedIn()) {
-        redirect('login.php', 'You need to login to access this part of the site.');
+        redirect(url('login'), 'You need to login to access this part of the site.');
     }
 
     if (!Session::getUser()->hasPriv($ident)) {

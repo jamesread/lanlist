@@ -83,10 +83,10 @@ class FormRegister extends Form
         $tpl->assign('username', $username);
         $tpl->assign(
             'loginUrl',
-            SITE_BASE_URL . '/login.php?formLogin-username=' . rawurlencode($username)
+            urlAbsolute('login', ['formLogin-username' => $username])
         );
         sendEmail($email, $tpl->fetch('email.welcome.tpl'), 'Welcome!');
 
-        redirect('login.php?formLogin-username=' . $username, 'Registeration complete!');
+        redirect(url('login', ['formLogin-username' => $username]), 'Registeration complete!');
     }
 }

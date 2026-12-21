@@ -14,7 +14,7 @@ class FormJoinOrganizer extends Form
         parent::__construct('formJoinOrganizer', 'Join organization');
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You need to login before requesting to join an organizer.');
+            redirect(url('login'), 'You need to login before requesting to join an organizer.');
         }
 
         $this->addElement(new ElementHtml('description', null, 'This will send a request to an administrator for you to join onto a LAN Party Organizer. We approve these manaully, but we will do it as quickly as possible.'));
@@ -44,7 +44,7 @@ class FormJoinOrganizer extends Form
         global $db;
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You need to login before requesting to join an organizer.');
+            redirect(url('login'), 'You need to login before requesting to join an organizer.');
         }
 
         $organizerId = (int) $this->getElementValue('organization');

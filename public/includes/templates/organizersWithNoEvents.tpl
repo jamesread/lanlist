@@ -19,7 +19,7 @@
 		{foreach from=$listOrganizers item="itemOrganizer"}
 			<tr{if not empty($itemOrganizer.assumedStale)} class="stale"{/if}>
 				<td>{$itemOrganizer.id}</td>
-				<td><a href="viewOrganizer.php?id={$itemOrganizer.id}">{$itemOrganizer.title|escape:'html'}</a></td>
+				<td><a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title}">{$itemOrganizer.title|escape:'html'}</a></td>
 				<td>{if $itemOrganizer.websiteUrl}<a href="{$itemOrganizer.websiteUrl|escape:'html'}" target="_blank" rel="noopener noreferrer">{$itemOrganizer.websiteUrl|escape:'html'}</a>{else}<span class="subtle">&mdash;</span>{/if}</td>
 				<td>{$itemOrganizer.assUserCount}</td>
 				<td>{$itemOrganizer.lastChecked|default:'Never'|escape:'html'}, <a href="misc.php?action=updateOrganizerLastChecked&amp;id={$itemOrganizer.id}">Update last checked</a></td>

@@ -17,7 +17,7 @@ class FormEditOrganizer extends Form
         parent::__construct('formEditOrganizer', 'Edit Organizer');
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You need to login before editing an organizer.');
+            redirect(url('login'), 'You need to login before editing an organizer.');
         }
 
         require_once __DIR__ . '/../functionality/inline_edit.php';
@@ -300,7 +300,7 @@ JS);
         );
 
         Logger::messageAudit('Organizer ' . $this->getElementValue('title') . ' (' . $this->getElementValue('id') . ') edited by: ' . Session::getUser()->getUsername(), 'EDIT_ORGANIZER');
-        redirect('viewOrganizer.php?id=' . $this->getElementValue('id'), 'Organizer updated.');
+        redirect(url('organizer', ['id' => $this->getElementValue('id')]), 'Organizer updated.');
     }
 
     private function saveOrganizerBanner(): void

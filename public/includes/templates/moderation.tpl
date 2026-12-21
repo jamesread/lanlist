@@ -23,7 +23,7 @@ li {
 	margin-bottom: 1em;
 }
 </style>
-<h2><a href = "viewOrganizer.php?id={$organizer.id}">{$organizer.title}</a></h2>
+<h2><a href = "{url to=organizer id=$organizer.id title=$organizer.title}">{$organizer.title}</a></h2>
 
 {if $organizer.assumedStale}
 <p class = "bad">This organizer has been marked as stale. Please review its information.</p>
@@ -145,15 +145,15 @@ li {
 	{foreach from = $organizer.futureEvents item = event}
 		<tr>
 		<td>{$event.dateStart}</td>
-		<td><a href = "viewEvent.php?id={$event.id}">{$event.title}</a></td>
+		<td><a href = "{url to=event id=$event.id title=$event.title}">{$event.title}</a></td>
 		<td>
 		{if !empty($event.venueId)}
-			<a href = "viewVenue.php?id={$event.venueId}">{$event.venueTitle}</a>
+			<a href = "{url to=venue id=$event.venueId}">{$event.venueTitle}</a>
 		{else}
 			<span class = "subtle">No venue</span>
 		{/if}
 		</td>
-		<td>created by <a href = "viewUser.php?id={$event.uid}">{$event.username}</a></td>
+		<td>created by <a href = "{url to=user id=$event.uid}">{$event.username}</a></td>
 		<td>
 		<a href="misc.php?action=cloneEvent&id={$event.id}">Clone</a>
 		|
@@ -184,15 +184,15 @@ li {
 	{foreach from = $organizer.pastEvents item = event}
 		<tr class = "subtle">
 		<td>{$event.dateStart}</td>
-		<td><a href = "viewEvent.php?id={$event.id}">{$event.title}</a></td>
+		<td><a href = "{url to=event id=$event.id title=$event.title}">{$event.title}</a></td>
 		<td>
 		{if !empty($event.venueId)}
-			<a href = "viewVenue.php?id={$event.venueId}">{$event.venueTitle}</a>
+			<a href = "{url to=venue id=$event.venueId}">{$event.venueTitle}</a>
 		{else}
 			<span class = "subtle">No venue</span>
 		{/if}
 		</td>
-		<td>created by <a href = "viewUser.php?id={$event.uid}">{$event.username}</a></td>
+		<td>created by <a href = "{url to=user id=$event.uid}">{$event.username}</a></td>
 		<td>
 		<a href="misc.php?action=cloneEvent&id={$event.id}">Clone</a>
 		|

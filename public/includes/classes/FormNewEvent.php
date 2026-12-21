@@ -17,7 +17,7 @@ class FormNewEvent extends Form
         parent::__construct('formNewEvent', 'New Event');
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You should login before creating events!');
+            redirect(url('login'), 'You should login before creating events!');
         }
 
         $organizerIdForVenues = null;
@@ -250,6 +250,6 @@ JS;
         }
 
         Logger::messageDebug('Event ' . $this->getElementValue('title') . ' created by: ' . Session::getUser()->getUsername(), 'CREATE_EVENT');
-        redirect('viewEvent.php?id=' . $eventId, 'Event created.');
+        redirect(url('event', ['id' => $eventId]), 'Event created.');
     }
 }

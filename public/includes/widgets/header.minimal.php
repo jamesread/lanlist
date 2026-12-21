@@ -3,6 +3,9 @@
 <html lang = "en">
 
 <head>
+<?php if (\Lanlist\Routing\Urls::needsBaseHref((string) ($_SERVER['REQUEST_URI'] ?? '/'))) { ?>
+    <base href = "/" />
+<?php } ?>
 <title><?php echo SITE_TITLE; ?> - Redirecting</title>
 
     <link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css" />

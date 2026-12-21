@@ -39,7 +39,7 @@
 {else}
 	<ul>
 	{foreach from = $events item = event}
-		<li><a href = "viewEvent.php?id={$event.id}">{$event.title}</a>, {$event.dateStartHuman} {if not $event.published} - <span class = "alert">not published by admin!</span>{/if}</li>
+		<li><a href = "{url to=event id=$event.id title=$event.title}">{$event.title}</a>, {$event.dateStartHuman} {if not $event.published} - <span class = "alert">not published by admin!</span>{/if}</li>
 	{/foreach}
 	</ul>
 {/if}
@@ -54,7 +54,7 @@
 	<ul>
 		{foreach from = $associatedUsers item = user} 
 			{if $userlist}
-		<li><a href = "viewUser.php?id={$user.id}">{$user.username}</a>, Last login: {$user.lastLogin}</li>
+		<li><a href = "{url to=user id=$user.id}">{$user.username}</a>, Last login: {$user.lastLogin}</li>
 			{else}
 		<li>{$user.username}</li>
 			{/if}

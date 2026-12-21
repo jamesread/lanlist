@@ -12,7 +12,7 @@
 <p>What would you like to do?</p>
 <ul>
 {if isset($organization)}
-	<li><a href = "viewOrganizer.php?id={$organization.id}">My organization - {$organization.title}</a>
+	<li><a href = "{url to=organizer id=$organization.id title=$organization.title}">My organization - {$organization.title}</a>
 		{if $organization.published eq 0} 
 		<em>- not yet published by admin</em>
 		{/if}
@@ -24,7 +24,7 @@
 	<li><a href = "exportLanpartydb.php">Export to OrgaTalk LAN Party Database</a> <em>— generate TOML for a GitHub PR to archive your past public LANs</em></li>
 {else}
 	<li><a href = "formHandler.php?formClazz=FormJoinOrganizer">Join onto an existing organizer</strong></a> <em>- if your organization is already registered the site, you can just join up with them.</em></li>
-	<li><a href = "formHandler.php?formClazz=FormNewOrganizer">Register as a new organizer</strong></a> <em>- register a new organizer if you cannot find your organizer in the <a href = "listOrganizers.php">organizers list</a>.</em></li>
+	<li><a href = "formHandler.php?formClazz=FormNewOrganizer">Register as a new organizer</strong></a> <em>- register a new organizer if you cannot find your organizer in the <a href = "{url to=organizers}">organizers list</a>.</em></li>
 	<li><a href = "formHandler.php?formClazz=FormNewEvent">Add a new event</a></li>
 	<li><a href = "lpps.php">Lan Party Publishing Standard (LPPS)</a> <em>— optional; most organizers add events manually</em></li>
 {/if}

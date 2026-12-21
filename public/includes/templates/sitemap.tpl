@@ -6,25 +6,25 @@
 
 <h3>Lists</h3>
 <dl>
-	<dt><a href = "eventsList.php">Events</a></dt>
+	<dt><a href = "{url to=events}">Events</a></dt>
 	<dd>The main part of the site, a list of LAN Parties</dd>
 
-	<dt><a href = "eventsList.php?mode=country">Events by country</a></dt>
+	<dt><a href = "{url to=events mode=country}">Events by country</a></dt>
 	<dd>Upcoming LAN parties filtered by country.</dd>
 	{if $eventsListCountries|@count > 0}
 	<dd>
 		<ul>
 		{foreach from = $eventsListCountries item = "country"}
-			<li><a href = "eventsList.php?mode=country&amp;country={$country|escape:'url'}">{$country|escape}</a></li>
+			<li><a href = "{url to=events mode=country country=$country}">{$country|escape}</a></li>
 		{/foreach}
 		</ul>
 	</dd>
 	{/if}
 
-	<dt><a href = "listOrganizers.php">Organizers</a></dt>
+	<dt><a href = "{url to=organizers}">Organizers</a></dt>
 	<dd>A list of organizers of LAN Parties.</dd>
 
-	<dt><a href = "listVenues.php">Venues</a></dt>
+	<dt><a href = "{url to=venues}">Venues</a></dt>
 	<dd>Venues are physical places where organizers hold their events.</dd>
 </dl>
 
@@ -34,7 +34,7 @@
 	<dt><a href = "register.php">Register</a></dt>
 	<dd>Register a new user account.</dd>
 
-	<dt><a href = "login.php">Login</a></dt>
+	<dt><a href = "{url to=login}">Login</a></dt>
 	<dd>Login with an existing user account.</dd>
 
 	<dt><a href = "account.php">Account (Control Panel)</a></dt>

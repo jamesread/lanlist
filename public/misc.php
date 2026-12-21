@@ -55,7 +55,7 @@ switch ($_REQUEST['action']) {
             sendEmail($orgieUser['email'], $content, $title);
         }
 
-        redirect('viewEvent.php?id=' . (int)$event['id'], 'Event toggled. Email sent to organizers.');
+        redirect(url('event', ['id' => (int)$event['id']]), 'Event toggled. Email sent to organizers.');
         break;
     case 'cloneEvent':
         $event = fetchEvent(fromRequestRequireInt('id'));
@@ -92,7 +92,7 @@ switch ($_REQUEST['action']) {
             ['relatedOrganizer' => (int) $event['organizerId']]
         );
 
-        redirect('viewEvent.php?id=' . $newEventId, 'Event Cloned');
+        redirect(url('event', ['id' => $newEventId]), 'Event Cloned');
 
         break;
     case 'deleteOrganizer':
@@ -114,7 +114,7 @@ switch ($_REQUEST['action']) {
             ['relatedOrganizer' => $id]
         );
 
-        redirect('listOrganizers.php', 'Organizer deleted');
+        redirect(url('organizers'), 'Organizer deleted');
 
         break;
     case 'deleteEvent':
@@ -143,7 +143,7 @@ switch ($_REQUEST['action']) {
             ['relatedOrganizer' => (int) $event['organizerId']]
         );
 
-        redirect('index.php', 'Event deleted');
+        redirect(url('home'), 'Event deleted');
         break;
     case 'updateOrganizerLastChecked':
         requirePriv('MODERATOR');
@@ -164,7 +164,7 @@ switch ($_REQUEST['action']) {
 
         $organizerId = (int) $organizer['id'];
         $returnToOrganizer = isset($_REQUEST['return']) && $_REQUEST['return'] === 'organizer';
-        $redirectUrl = $returnToOrganizer ? ('viewOrganizer.php?id=' . $organizerId) : 'siteChecks.php';
+        $redirectUrl = $returnToOrganizer ? (url('organizer', ['id' => $organizerId])) : 'siteChecks.php';
 
         redirect($redirectUrl, 'Updated last checked field for organizer: ' . $organizer['title']);
         break;
@@ -176,7 +176,7 @@ switch ($_REQUEST['action']) {
         $event = fetchEvent($eventId);
         $until = lanlistNextTicketsNotReleasedUntil($event['dateStart']);
         $returnToEvent = isset($_REQUEST['return']) && $_REQUEST['return'] === 'event';
-        $redirectUrl = $returnToEvent ? ('viewEvent.php?id=' . $eventId) : 'siteChecks.php';
+        $redirectUrl = $returnToEvent ? (url('event', ['id' => $eventId])) : 'siteChecks.php';
 
         if ($until === null) {
             redirect($redirectUrl, 'No silence window remains for this event.');

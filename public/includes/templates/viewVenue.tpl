@@ -4,7 +4,7 @@
 	<h3>Location</h3>
 	<p><strong>lat</strong>: {$venue.lat}</p>
 	<p><strong>lng</strong>: {$venue.lng}</p>
-	<p><strong>Country</strong>: <a href = "eventsList.php?mode=country&amp;country={$venue.country|escape:'url'}" title = "LAN Parties in {$venue.country|escape}">{if $venue.countryFlagHtml != ''}{$venue.countryFlagHtml nofilter} {/if}{$venue.country|escape}</a></p>
+	<p><strong>Country</strong>: <a href = "{url to=events mode=country country=$venue.country}" title = "LAN Parties in {$venue.country|escape}">{if $venue.countryFlagHtml != ''}{$venue.countryFlagHtml nofilter} {/if}{$venue.country|escape}</a></p>
 </div>
 
 <div class = "paralellContainer">
@@ -14,7 +14,7 @@
 {else}
 	<ul>
 	{foreach from = $eventsAtVenue item = "event"}
-		<li><a href = "viewEvent.php?id={$event.id}">{$event.title}</a>, {$event.dateStartHuman}</li>
+		<li><a href = "{url to=event id=$event.id title=$event.title}">{$event.title}</a>, {$event.dateStartHuman}</li>
 	{/foreach}
 	</ul>
 {/if}
@@ -23,7 +23,7 @@
 {if !empty($associatedOrganizers)}
 	<h3>Organizers that use this venue</h3>
 	{foreach from = $associatedOrganizers item = $event}
-	<a href = "viewOrganizer.php?id={$event.organizer}">{$event.organizerTitle}</a>
+	<a href = "{url to=organizer id=$event.organizer title=$event.organizerTitle}">{$event.organizerTitle}</a>
 	{/foreach}
 	{/if}
 </div>

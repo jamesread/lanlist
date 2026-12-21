@@ -7,7 +7,7 @@ use libAllure\Logger;
 use libAllure\Session;
 
 if (!Session::isLoggedIn()) {
-    redirect('login.php', 'You need to login to export lanpartydb data.');
+    redirect(url('login'), 'You need to login to export lanpartydb data.');
 }
 
 $organizerId = (int) Session::getUser()->getData('organization');

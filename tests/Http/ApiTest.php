@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lanlist\Tests\Http;
 
 use Lanlist\Tests\Support\AppTestCase;
+use Lanlist\Tests\Support\TestServer;
 
 /**
  * api.php?function=events in each format. The rows are live data, so this checks
@@ -60,15 +61,20 @@ final class ApiTest extends AppTestCase
         $this->assertSame('lanlist.info - A list of LAN parties', (string) $xml->channel->title);
         $this->assertSame('https://lanlist.info/', (string) $xml->channel->link);
 
-        $links = [];
+        $guids = [];
         foreach ($xml->channel->item as $item) {
-            $this->assertMatchesRegularExpression('#^https://lanlist\.info/viewEvent\.php\?id=\d+$#', (string) $item->link);
-            $this->assertSame((string) $item->link, (string) $item->guid);
-            $links[] = (string) $item->link;
+            // The guid keeps the old URL, so feed readers don't see every item as new; the link is friendly via the router.
+            $this->assertMatchesRegularExpression('#^https://lanlist\.info/viewEvent\.php\?id=(\d+)$#', (string) $item->guid);
+            $id = substr((string) $item->guid, strlen('https://lanlist.info/viewEvent.php?id='));
+            $link = TestServer::usesRouter()
+                ? '#^https://lanlist\.info/events/' . $id . '(-[a-z0-9-]+)?$#'
+                : '#^' . preg_quote((string) $item->guid, '#') . '$#';
+            $this->assertMatchesRegularExpression($link, (string) $item->link);
+            $guids[] = (string) $item->guid;
         }
 
         $expected = array_map(static fn (array $e): string => 'https://lanlist.info/viewEvent.php?id=' . $e['id'], $this->eventsJson());
-        $this->assertSame($expected, $links);
+        $this->assertSame($expected, $guids);
     }
 
     public function testIcalFeed(): void

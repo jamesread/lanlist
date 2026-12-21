@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
+// Pages print friendly links only when they can be served, i.e. when this router runs (see Lanlist\Routing\Urls).
+define('LANLIST_ROUTED', true);
+
 $lanlistRoute = (new \Lanlist\Routing\Router(__DIR__))->resolve(
     (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
     (string) ($_SERVER['REQUEST_URI'] ?? '/')

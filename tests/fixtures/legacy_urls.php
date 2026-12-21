@@ -17,6 +17,9 @@ declare(strict_types=1);
  *   error     text of the uncaught exception the app reports (to Apprise in prod; to a file in tests)
  *   type      expected Content-Type (no parameters)
  *   canonical expected <link rel="canonical"> href (built from SCRIPT_NAME and the query string)
+ *   containsDirect / containsRouter  like contains, only when pages run directly / through the router
+ *
+ * Through the router, the friendly form of each URL is expected instead (see LegacyUrlsTest).
  *
  * Users are real rows in the shared DB: see Lanlist\Tests\Support\AppTestCase.
  * Writes are never reached here; see MiscActionsTest and JsonEndpointsTest for actions.
@@ -59,7 +62,7 @@ $cases = [
     ['path' => '/listVenues.php?country=United%20Kingdom', 'title' => 'List of venues'],
     ['path' => '/lpps.php', 'title' => 'Lan Party Publishing Standard'],
     ['path' => '/sitemap.php', 'title' => 'Sitemap'],
-    ['path' => '/sitemap.xml.php', 'type' => 'application/xml', 'contains' => ['<urlset', 'viewEvent.php?id=']],
+    ['path' => '/sitemap.xml.php', 'type' => 'application/xml', 'contains' => ['<urlset'], 'containsDirect' => ['/viewEvent.php?id='], 'containsRouter' => ['<loc>https://lanlist.info/events/']],
     ['path' => '/usefulRelatedSites.php', 'title' => 'Useful related sites'],
     ['path' => '/viewBlog.php', 'title' => 'Blog'],
     ['path' => '/viewPermissions.php', 'title' => 'A List of LAN Parties'],

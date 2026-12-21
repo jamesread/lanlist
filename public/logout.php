@@ -5,8 +5,8 @@ require_once 'includes/common.php';
 use libAllure\Session;
 
 if (!Session::isLoggedIn()) {
-    redirect('index.php', 'You are already logged out!');
+    redirect(url('home'), 'You are already logged out!');
 } else {
     Session::logout();
-    redirect('index.php', 'Logged out.');
+    redirect(url('home'), 'Logged out.');
 }

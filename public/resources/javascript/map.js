@@ -47,9 +47,14 @@ function showInfobox(eventObject, marker)
     const eventId = Number(eventObject.id);
     const safeId = Number.isFinite(eventId) ? String(eventId) : '';
 
+    // Friendly URLs only when the page was served through the router (see Lanlist\Routing\Urls).
+    const eventUrl = document.documentElement.dataset.friendlyUrls === '1'
+        ? '/events/' + safeId
+        : 'viewEvent.php?id=' + safeId;
+
     const h2 = document.createElement('h2');
     const titleLink = document.createElement('a');
-    titleLink.href = 'viewEvent.php?id=' + safeId;
+    titleLink.href = eventUrl;
     titleLink.textContent = (eventObject.organizerTitle || '') + ' - ' + (eventObject.eventTitle || '');
     h2.appendChild(titleLink);
     wrap.appendChild(h2);
@@ -68,7 +73,7 @@ function showInfobox(eventObject, marker)
     p.appendChild(document.createElement('br'));
 
     const more = document.createElement('a');
-    more.href = 'viewEvent.php?id=' + safeId;
+    more.href = eventUrl;
     more.textContent = 'More info...';
     p.appendChild(more);
     wrap.appendChild(p);

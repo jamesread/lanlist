@@ -29,7 +29,7 @@ if ($venue === null) {
 
 $venue['countryFlagHtml'] = empty($venue['country']) ? '' : getCountryFlagHtml((string) $venue['country']);
 
-addHistoryLink('viewVenue.php?id=' . $venueId, 'View venue: ' . $venue['title']);
+addHistoryLink(url('venue', ['id' => $venueId]), 'View venue: ' . $venue['title']);
 
 define('INCLUDE_GOOGLE_MAPS', true);
 define('TITLE', 'Venue: ' . $venue['title']);

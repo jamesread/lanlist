@@ -14,7 +14,7 @@ class FormNewOrganizer extends Form
         parent::__construct('newOrganizer', 'New Organizer');
 
         if (!Session::isLoggedIn()) {
-            redirect('login.php', 'You need to login before creating an organizer.');
+            redirect(url('login'), 'You need to login before creating an organizer.');
         }
 
         if (Session::getUser()->hasPriv('CREATE_ORGANIZERS')) {
@@ -80,9 +80,9 @@ class FormNewOrganizer extends Form
                 ['relatedOrganizer' => $orgId]
             );
 
-            addHistoryLink('viewOrganizer.php?id=' . $orgId, 'Created org: ' . $this->getElementValue('title'));
+            addHistoryLink(url('organizer', ['id' => $orgId]), 'Created org: ' . $this->getElementValue('title'));
 
-            redirect('viewOrganizer.php?id=' . $orgId, 'Organizer created.');
+            redirect(url('organizer', ['id' => $orgId]), 'Organizer created.');
         } else {
             $stmt->bindValue(':published', 0);
             $stmt->execute();
@@ -98,7 +98,7 @@ class FormNewOrganizer extends Form
             // Refresh the cached organizer.
             Session::getUser()->getData('organization', false);
 
-            redirect('viewOrganizer.php?id=' . $orgId, 'Organizer assigned to you.');
+            redirect(url('organizer', ['id' => $orgId]), 'Organizer assigned to you.');
         }
     }
 }

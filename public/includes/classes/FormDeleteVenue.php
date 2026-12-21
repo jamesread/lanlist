@@ -66,7 +66,7 @@ class FormDeleteVenue extends Form
 
         if ($this->countEventsAtVenue($venueId) > 0) {
             redirect(
-                'viewVenue.php?id=' . $venueId,
+                url('venue', ['id' => $venueId]),
                 'Venue cannot be deleted while events still reference it.'
             );
         }
@@ -81,6 +81,6 @@ class FormDeleteVenue extends Form
             'DELETE_VENUE'
         );
 
-        redirect('listVenues.php', 'Venue deleted.');
+        redirect(url('venues'), 'Venue deleted.');
     }
 }

@@ -110,6 +110,45 @@ final class UrlInventoryTest extends TestCase
         return $found;
     }
 
+    /**
+     * Pages with a friendly URL must be linked with url() / {url}, which print the right form for the
+     * request; a hand-written link would keep pointing at the old URL (one more 301 on every click).
+     * Each exception says why it keeps the old URL.
+     */
+    private const HAND_WRITTEN_ALLOWED = [
+        'public/api.php' => 'RSS <guid> stays the old URL so feed readers do not see every item as new',
+        'public/resources/javascript/map.js' => 'its fallback when the page was not served through the router',
+    ];
+
+    public function testFriendlyPagesAreLinkedWithUrlHelper(): void
+    {
+        $found = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root() . '/public', \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($it as $file) {
+            if (!preg_match('/\.(php|tpl|js)$/', $file->getFilename())) {
+                continue;
+            }
+            $rel = substr($file->getPathname(), strlen(self::root()) + 1);
+            if (isset(self::HAND_WRITTEN_ALLOWED[$rel])) {
+                continue;
+            }
+
+            foreach (file($file->getPathname()) ?: [] as $n => $line) {
+                // Comments may name the scripts; links have a query string, a quote or a closing paren after them.
+                // Nor are requires or checks of which script is running.
+                if (preg_match('#^\s*(\*|//|/\*)#', $line) || preg_match('#\b(require|include)(_once)?\b|basename\(#', $line)) {
+                    continue;
+                }
+                if (preg_match('#(?<![\w/.-])(viewEvent|viewOrganizer|viewVenue|viewUser|eventsList|eventsMap|listOrganizers|listVenues|login)\.php(\?|[\'"])#', $line)) {
+                    $found[] = $rel . ':' . ($n + 1) . '  ' . trim($line);
+                }
+            }
+        }
+
+        $this->assertSame([], $found, 'Link these with url() / {url} (see public/includes/functionality/urls.php)');
+    }
+
     public function testEveryEntryScriptIsTested(): void
     {
         $tested = self::testedKeys();

@@ -52,7 +52,7 @@
 			<td>{$job.job_type_label|escape:'html'}</td>
 			<td>
 				{if not empty($job.organizer_id)}
-					<a href="viewOrganizer.php?id={$job.organizer_id}">#{$job.organizer_id}{if $job.organizer_title} — {$job.organizer_title|escape:'html'}{/if}</a>
+					<a href="{url to=organizer id=$job.organizer_id title=$job.organizer_title}">#{$job.organizer_id}{if $job.organizer_title} — {$job.organizer_title|escape:'html'}{/if}</a>
 				{else}
 					<span class="subtle">&mdash;</span>
 				{/if}

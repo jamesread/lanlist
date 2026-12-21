@@ -17,7 +17,7 @@
 
 		<li><strong>Organizer:</strong>
 		{if !empty($viewUser['organizerId'])}
-		<a href = "viewOrganizer.php?id={$viewUser.organizerId}">{$viewUser.organizerTitle}</a>
+		<a href = "{url to=organizer id=$viewUser.organizerId title=$viewUser.organizerTitle}">{$viewUser.organizerTitle}</a>
 		{else}
 		None
 		{/if}
@@ -85,7 +85,7 @@
 				</td>
 				<td>
 					{if not empty($itemAuditLog.relatedOrganizer)}
-					<a href = "viewOrganizer.php?id={$itemAuditLog.relatedOrganizer}">{if $itemAuditLog.relatedOrganizerTitle}{$itemAuditLog.relatedOrganizerTitle|escape:'html'}{else}#{$itemAuditLog.relatedOrganizer}{/if}</a>
+					<a href = "{url to=organizer id=$itemAuditLog.relatedOrganizer title=$itemAuditLog.relatedOrganizerTitle}">{if $itemAuditLog.relatedOrganizerTitle}{$itemAuditLog.relatedOrganizerTitle|escape:'html'}{else}#{$itemAuditLog.relatedOrganizer}{/if}</a>
 					{else}
 					<span class = "subtle">&mdash;</span>
 					{/if}

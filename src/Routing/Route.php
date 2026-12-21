@@ -28,10 +28,15 @@ final class Route
     ) {
     }
 
-    /** A legacy page script, e.g. public/viewEvent.php, served at $scriptName (e.g. /viewEvent.php). */
-    public static function legacy(string $script, string $scriptName, string $pathInfo = ''): self
+    /**
+     * A legacy page script, e.g. public/viewEvent.php, run as $scriptName (e.g. /viewEvent.php).
+     * $get is added to $_GET and $_REQUEST: the params a friendly URL carries in its path.
+     *
+     * @param array<string, string> $get
+     */
+    public static function legacy(string $script, string $scriptName, string $pathInfo = '', array $get = []): self
     {
-        return new self(self::LEGACY, $script, $scriptName, $pathInfo);
+        return new self(self::LEGACY, $script, $scriptName, $pathInfo, vars: $get);
     }
 
     /** @param array<string, string> $vars */
@@ -70,6 +75,11 @@ final class Route
             $_SERVER['PATH_INFO'] = $this->pathInfo;
         } else {
             unset($_SERVER['PATH_INFO']);
+        }
+
+        foreach ($this->vars as $name => $value) {
+            $_GET[$name] = $value;
+            $_REQUEST[$name] = $value;
         }
 
         chdir(dirname((string) $this->script));

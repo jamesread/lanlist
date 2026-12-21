@@ -11,7 +11,7 @@ class FormEditTicket extends \libAllure\Form {
 		parent::__construct('editTicket', 'Edit Ticket For Event');
 
 		if (!Session::isLoggedIn()) {
-			redirect('login.php', 'You need to login before editing a ticket.');
+			redirect(url('login'), 'You need to login before editing a ticket.');
 		}
 
 		$tid = 0;
@@ -61,7 +61,7 @@ class FormEditTicket extends \libAllure\Form {
 		$stmt->bindValue(':id', $this->getElementValue('id'));
 		$stmt->execute();
 
-		redirect('viewEvent.php?id=' . $this->event, 'Ticket updated.');
+		redirect(url('event', ['id' => $this->event]), 'Ticket updated.');
 	}
 
 	private function getTicket($id) {

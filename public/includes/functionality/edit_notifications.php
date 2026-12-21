@@ -241,7 +241,7 @@ function lanlistSendOrganizerEditNotifications(int $organizerId, string $editorU
         'organizer',
         $organizerId,
         (string) $organizer['title'],
-        SITE_BASE_URL . '/viewOrganizer.php?id=' . $organizerId,
+        urlAbsolute('organizer', ['id' => $organizerId]),
         'Organizer updated: ' . $organizer['title'],
         $editorUsername,
         $changes
@@ -267,7 +267,7 @@ function lanlistSendEventEditNotifications(int $eventId, string $editorUsername,
         'event',
         $organizerId,
         (string) $event['eventTitle'],
-        SITE_BASE_URL . '/viewEvent.php?id=' . $eventId,
+        urlAbsolute('event', ['id' => $eventId]),
         'Event updated: ' . $event['eventTitle'],
         $editorUsername,
         $changes
@@ -383,7 +383,7 @@ function lanlistSendNewEventNotifications(
     }
 
     $creatorSiteRole = lanlistDescribeUserSiteRole($creatorGroupId);
-    $eventUrl = SITE_BASE_URL . '/viewEvent.php?id=' . $eventId;
+    $eventUrl = urlAbsolute('event', ['id' => $eventId]);
     $subject = 'New event: ' . $event['eventTitle'];
 
     $tpl->assign('siteBaseUrl', SITE_BASE_URL);

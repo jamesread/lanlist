@@ -17,7 +17,7 @@ ID: {$itemGroup.id}
 		<tr>
 			<td>{$itemMember.id}</td>
 			<td>{$itemMember.source}</td>
-			<td><a href = "viewUser.php?id={$itemMember.id}">{$itemMember.username}</a></td>
+			<td><a href = "{url to=user id=$itemMember.id}">{$itemMember.username}</a></td>
 		</tr>
 		{/foreach}
 	</tbody>
