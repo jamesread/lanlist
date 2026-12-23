@@ -16,16 +16,19 @@ final class EventsControllerTest extends ActionTestCase
         $this->loginAs('orgie', [], 42, 319);
         $this->scriptEvent(760);
         $this->db->nextInsertId = 1234;
+        $this->db->on('/^INSERT INTO tickets/', [], 3);
 
         $result = (new EventsController())->clone(760);
 
         $writes = $this->db->writes();
-        $this->assertCount(2, $writes);
+        $this->assertCount(3, $writes);
         $this->assertStringStartsWith('INSERT INTO events (title, organizer, venue,', $writes[0]['sql']);
         $this->assertStringContainsString('FROM events e2 WHERE e2.id = :id', $writes[0]['sql']);
         $this->assertSame([':id' => 760, ':uid' => 42], $writes[0]['params']);
         $this->assertSame('UPDATE events SET title = concat(title, " (cloned)"), createdDate = now(), createdBy = :user WHERE id = :id', $writes[1]['sql']);
         $this->assertSame([':id' => 1234, ':user' => 42], $writes[1]['params']);
+        $this->assertSame('INSERT INTO tickets (event, cost, currency, title) SELECT :newEvent, cost, currency, title FROM tickets WHERE event = :event ORDER BY id', $writes[2]['sql']);
+        $this->assertSame([':newEvent' => 1234, ':event' => 760], $writes[2]['params']);
 
         $this->assertSame('Event Cloned', $result->message);
         $this->assertSame('viewEvent.php?id=1234', $result->redirect);
@@ -34,7 +37,7 @@ final class EventsControllerTest extends ActionTestCase
         $log = $this->appLog();
         $this->assertSame('AUDIT', $log[0]['priority']);
         $this->assertSame('CLONE_EVENT', $log[0]['eventType']);
-        $this->assertSame('Event Test LAN (760) cloned to #1234 by orgie', $log[0]['content']);
+        $this->assertSame('Event Test LAN (760) cloned to #1234 with 3 tickets by orgie', $log[0]['content']);
     }
 
     public function testCloneByModeratorOfAnotherOrganizer(): void
@@ -44,7 +47,8 @@ final class EventsControllerTest extends ActionTestCase
 
         (new EventsController())->clone(760);
 
-        $this->assertCount(2, $this->db->writes());
+        $this->assertCount(3, $this->db->writes());
+        $this->assertSame('Event Test LAN (760) cloned to #1000 with 0 tickets by mod', $this->appLog()[0]['content']);
     }
 
     public function testCloneRefusedForAnotherOrganizerWritesNothing(): void

@@ -73,8 +73,17 @@ final class EventsController
         $stmt->bindValue(':user', $user->getId());
         $stmt->execute();
 
+        // The clone gets copies of the event's tickets (title, cost, currency), in the same order.
+        $sql = 'INSERT INTO tickets (event, cost, currency, title) SELECT :newEvent, cost, currency, title FROM tickets WHERE event = :event ORDER BY id';
+        $stmt = $db->prepare($sql);
+        $stmt->bindValue(':newEvent', $newEventId);
+        $stmt->bindValue(':event', $event['id']);
+        $stmt->execute();
+        $ticketCount = $stmt->rowCount();
+
         Logger::messageAudit(
-            'Event ' . $event['eventTitle'] . ' (' . $event['id'] . ') cloned to #' . $newEventId . ' by '
+            'Event ' . $event['eventTitle'] . ' (' . $event['id'] . ') cloned to #' . $newEventId
+            . ' with ' . $ticketCount . ' ticket' . ($ticketCount === 1 ? '' : 's') . ' by '
             . $user->getUsername(),
             'CLONE_EVENT',
             ['relatedOrganizer' => (int) $event['organizerId']]
