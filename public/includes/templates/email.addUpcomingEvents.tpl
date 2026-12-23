@@ -8,7 +8,7 @@
 <strong>{$organizer.title|escape:'html'}</strong> doesn't have any upcoming events listed on
 <a href="{$siteBaseUrl|escape:'html'}/">{$siteTitle|escape:'html'}</a> at the moment.
 {if !empty($lastEvent)}
-The last one we know of was <strong>{$lastEvent.title|escape:'html'}</strong>{if !empty($lastEvent.dateStart)} on {$lastEvent.dateStart|date_format:'%e %B %Y'}{/if}.
+The last one we know of was <strong>{$lastEvent.title|escape:'html'}</strong>{if !empty($lastEventDate)} on {$lastEventDate|escape:'html'}{/if}.
 {/if}
 </p>
 

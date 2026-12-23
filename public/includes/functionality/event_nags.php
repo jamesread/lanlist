@@ -189,6 +189,9 @@ function lanlistRenderEventNagEmail(array $organizer, array $user, ?array $lastE
     $tpl->assign('user', $user);
     $tpl->assign('organizer', $organizer);
     $tpl->assign('lastEvent', $lastEvent);
+    // Formatted here: Smarty's date_format uses strftime(), deprecated (and fatal here) since PHP 8.1.
+    $lastEventTs = lanlistEventNagTimestamp($lastEvent['dateStart'] ?? null);
+    $tpl->assign('lastEventDate', $lastEventTs > 0 ? date('j F Y', $lastEventTs) : null);
     $tpl->assign('organizerUrl', urlAbsolute('organizer', ['id' => $organizerId, 'title' => (string) $organizer['title']]));
     $tpl->assign('addEventUrl', SITE_BASE_URL . '/formHandler.php?formClazz=FormNewEvent&formNewEvent-organizer=' . $organizerId);
     $tpl->assign('editOrganizerUrl', SITE_BASE_URL . '/formHandler.php?formClazz=FormEditOrganizer&formEditOrganizer-id=' . $organizerId);
