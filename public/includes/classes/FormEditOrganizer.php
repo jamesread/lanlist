@@ -63,10 +63,7 @@ class FormEditOrganizer extends Form
 
         $this->addElement(new ElementTextbox('blurb', 'Blurb', $organizer['blurb']));
         $this->addElement(new ElementFile('banner', 'Banner image', null, 'Your organizer banner image. Preferably a PNG. Maximum size after upload is 810×306 (larger images are scaled). You can pick a file above or paste from the clipboard using the box below.'));
-        $this->getElement('banner')->tempDir = UPLOAD_TEMP_DIR;
-        $this->getElement('banner')->destinationDir = 'resources/images/organizer-logos/';
-        $this->getElement('banner')->destinationFilename = $organizer['id'] . '.jpg';
-        $this->getElement('banner')->setMaxImageBounds(810, 306);
+        lanlistConfigureOrganizerBannerField($this->getElement('banner'), (int) $organizer['id']);
 
         $this->addElement(new ElementCheckbox('useFavicon', 'Use site favicon', $organizer['useFavicon'], 'Favicons are collected periodically (about once per day). You can see which favicon the site collected for you at this URL: <a href = "resources/images/organizer-favicons/' . $organizer['id'] . '.png">HERE</a>'));
         $this->addElement(new ElementCheckbox('faviconRefetch', 'Refetch favicon on next crawl', !empty($organizer['faviconRefetch'] ?? 0), 'If checked: the nightly favicon job deletes the downloaded icon for this organizer and downloads it again. This flag turns off automatically after a successful fetch.'));
@@ -305,71 +302,6 @@ JS);
 
     private function saveOrganizerBanner(): void
     {
-        $banner = $this->getElement('banner');
-        if (!$banner->wasAnythingUploaded()) {
-            return;
-        }
-
-        $organizerId = (int) $this->getElementValue('id');
-        $destDir = $banner->destinationDir;
-        $destPath = $destDir . DIRECTORY_SEPARATOR . $banner->destinationFilename;
-        $logMeta = ['relatedOrganizer' => $organizerId];
-        $user = Session::getUser()->getUsername();
-
-        if (!is_dir($destDir)) {
-            Logger::messageWarning(
-                'Organizer banner save failed: destination directory does not exist: '
-                . $destDir . ' (organizer ' . $organizerId . ', user ' . $user . ')',
-                'ORGANIZER_BANNER_SAVE',
-                $logMeta
-            );
-            return;
-        }
-
-        if (!is_writable($destDir)) {
-            Logger::messageWarning(
-                'Organizer banner save failed: permission denied writing to '
-                . $destDir . ' (organizer ' . $organizerId . ', user ' . $user . ')',
-                'ORGANIZER_BANNER_SAVE',
-                $logMeta
-            );
-            return;
-        }
-
-        $phpError = null;
-        set_error_handler(static function ($severity, $message) use (&$phpError) {
-            $phpError = $message;
-            return true;
-        });
-        try {
-            $banner->savePng();
-        } finally {
-            restore_error_handler();
-        }
-
-        clearstatcache(true, $destPath);
-
-        if ($phpError !== null || !is_file($destPath)) {
-            $detail = $phpError ?? 'file was not written (possible disk full or permission denied)';
-            Logger::messageWarning(
-                'Organizer banner save failed: ' . $detail
-                . ' (path ' . $destPath . ', organizer ' . $organizerId . ', user ' . $user . ')',
-                'ORGANIZER_BANNER_SAVE',
-                $logMeta
-            );
-            return;
-        }
-
-        Logger::messageNormal(
-            'Organizer banner saved to ' . $destPath
-            . ' (organizer ' . $organizerId . ', user ' . $user . ')',
-            'ORGANIZER_BANNER_SAVE',
-            $logMeta
-        );
-
-        global $db;
-        $stmt = $db->prepare('UPDATE organizers SET validBanner = 1 WHERE id = :id LIMIT 1');
-        $stmt->bindValue(':id', $organizerId, \libAllure\Database::PARAM_INT);
-        $stmt->execute();
+        lanlistSaveOrganizerBanner($this->getElement('banner'), (int) $this->getElementValue('id'), Session::getUser()->getUsername());
     }
 }

@@ -106,12 +106,102 @@ final class SchedulerAndOrganizersControllerTest extends ActionTestCase
         $this->loginAs('mod', ['MODERATOR']);
         $this->db->on('/FROM\s+organizers o/', [['id' => 319, 'title' => 'Test Organizer']]);
 
-        $toPanel = (new OrganizersController())->markLastChecked(319, false);
-        $toOrganizer = (new OrganizersController())->markLastChecked(319, true);
+        $toPanel = (new OrganizersController())->markLastChecked(319);
+        $toOrganizer = (new OrganizersController())->markLastChecked(319, 'organizer');
 
         $this->assertSame('UPDATE organizers SET lastChecked = now() WHERE id = :id', $this->db->writes()[0]['sql']);
         $this->assertSame('siteChecks.php', $toPanel->redirect);
         $this->assertSame('viewOrganizer.php?id=319', $toOrganizer->redirect);
         $this->assertSame('Updated last checked field for organizer: Test Organizer', $toPanel->message);
+    }
+
+    public function testMarkLastCheckedGivesJsonCallersTheNewValueAndCanReturnToTheQueue(): void
+    {
+        $this->loginAs('mod', ['MODERATOR']);
+        $this->db->on('/FROM\s+organizers o/', [['id' => 319, 'title' => 'Test Organizer']]);
+        $this->db->on('/^SELECT lastChecked FROM organizers/', [['lastChecked' => '2026-12-23 15:00:00']]);
+
+        $result = (new OrganizersController())->markLastChecked(319, 'random');
+
+        $this->assertSame('moderation-rando.php', $result->redirect);
+        $this->assertSame(['ok' => true, 'message' => 'Updated last checked field for organizer: Test Organizer', 'lastChecked' => '2026-12-23 15:00:00'], $result->json);
+    }
+
+    public function testMarkStaleMarksTheOrganizerAndMovesToTheNextOne(): void
+    {
+        $this->loginAs('mod', ['MODERATOR']);
+        $this->db->on('/FROM\s+organizers o/', [['id' => 319, 'title' => 'Test Organizer']]);
+
+        $toQueue = (new OrganizersController())->markStale(319);
+        $toOrganizer = (new OrganizersController())->markStale(319, 'organizer');
+
+        $this->assertSame([':id' => 319], $this->db->writes()[0]['params']);
+        $this->assertSame('UPDATE organizers SET assumedStale = now() WHERE id = :id', $this->db->writes()[0]['sql']);
+        $this->assertSame('moderation-rando.php', $toQueue->redirect);
+        $this->assertSame('viewOrganizer.php?id=319', $toOrganizer->redirect);
+        $this->assertSame('Marked organizer as stale: Test Organizer', $toQueue->message);
+
+        $log = $this->appLog();
+        $this->assertSame(['MODERATION_MARK_STALE', 'Organizer Test Organizer (319) marked stale by mod', 319], [$log[0]['eventType'], $log[0]['content'], $log[0]['metadata']['relatedOrganizer']]);
+    }
+
+    public function testMarkStaleNeedsTheModeratorPermission(): void
+    {
+        $this->loginAs('pleb');
+
+        try {
+            (new OrganizersController())->markStale(319);
+            $this->fail('expected a refusal');
+        } catch (ApiException $e) {
+            $this->assertSame(ApiException::FORBIDDEN, $e->kind);
+        }
+
+        $this->assertSame([], $this->db->writes());
+    }
+
+    public function testBannerUploadRefusals(): void
+    {
+        $cases = [
+            'guest' => [null, 319, ApiException::NOT_LOGGED_IN],
+            'not their organizer' => [['orgie', [], 42, 322], 319, ApiException::FORBIDDEN],
+            'no file' => [['orgie', [], 42, 322], 322, ApiException::BAD_REQUEST],
+        ];
+        $this->db->on('/FROM\s+organizers o/', [['id' => 322, 'title' => 'Their Organizer']]);
+        $_FILES = [];
+
+        foreach ($cases as $name => [$login, $organizerId, $kind]) {
+            unset($_SESSION['user'], $_SESSION['username']);
+            if ($login !== null) {
+                $this->loginAs(...$login);
+            }
+
+            try {
+                (new OrganizersController())->uploadBanner($organizerId);
+                $this->fail('expected a refusal: ' . $name);
+            } catch (ApiException $e) {
+                $this->assertSame($kind, $e->kind, $name);
+            }
+        }
+
+        $this->assertSame([], $this->db->writes());
+    }
+
+    public function testBannerUploadThatIsNotARealUploadIsRefused(): void
+    {
+        $this->loginAs('mod', ['MODERATOR']);
+        $this->db->on('/FROM\s+organizers o/', [['id' => 319, 'title' => 'Test Organizer']]);
+        $_FILES = ['banner' => ['name' => 'x.png', 'type' => 'image/png', 'tmp_name' => __FILE__, 'error' => 0, 'size' => 1]];
+
+        try {
+            (new OrganizersController())->uploadBanner(319);
+            $this->fail('expected a refusal');
+        } catch (ApiException $e) {
+            $this->assertSame(ApiException::BAD_REQUEST, $e->kind);
+        } finally {
+            $_FILES = [];
+        }
+
+        $this->assertSame([], $this->db->writes());
+        $this->assertSame([], $this->appLog());
     }
 }

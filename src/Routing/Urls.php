@@ -47,6 +47,8 @@ final class Urls
         'api.event.ticketsNotReleased.json' => ['/api/v1/events/{id}/tickets-not-released', 'json/markTicketsNotReleased.php', ['id'], []],
         'api.organizer.delete' => ['/api/v1/organizers/{id}', 'misc.php', ['id'], ['action' => 'deleteOrganizer']],
         'api.organizer.lastChecked' => ['/api/v1/organizers/{id}/last-checked', 'misc.php', ['id'], ['action' => 'updateOrganizerLastChecked']],
+        'api.organizer.stale' => ['/api/v1/organizers/{id}/stale', 'misc.php', ['id'], ['action' => 'markOrganizerStale']],
+        'api.organizer.banner' => ['/api/v1/organizers/{id}/banner', 'misc.php', ['id'], ['action' => 'uploadOrganizerBanner']],
         'api.organizer.faviconFetch' => ['/api/v1/organizers/{id}/favicon-fetch', 'misc.php', ['id'], ['action' => 'enqueueOrganizerFaviconFetch']],
         'api.asyncJob.abandon' => ['/api/v1/async-jobs/{id}/abandon', 'misc.php', ['id'], ['action' => 'abandonAsyncJob']],
         'api.emailOutbox.retry' => ['/api/v1/email-outbox/{id}/retry', 'misc.php', ['id'], ['action' => 'retryEmailOutbox']],

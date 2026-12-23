@@ -31,6 +31,7 @@ abstract class ActionTestCase extends TestCase
                 'SITE_BASE_URL' => 'https://lanlist.example',
                 'EMAIL_ADDRESS' => 'notifications@lanlist.example',
                 'SEND_EMAIL' => false,
+                'UPLOAD_TEMP_DIR' => sys_get_temp_dir(),
                 ] as $name => $value
             ) {
                 if (!defined($name)) {

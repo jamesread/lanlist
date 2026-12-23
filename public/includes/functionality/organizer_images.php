@@ -5,6 +5,9 @@
  * Loaded by misc.php.
  */
 
+use libAllure\ElementFile;
+use libAllure\Logger;
+
 function lanlistOrganizerFaviconPath(int $organizerId): string
 {
     return 'resources/images/organizer-favicons/' . $organizerId . '.png';
@@ -69,4 +72,83 @@ function getOrganizerLogoUrl($organizerId)
     $baseUrl = 'resources/images/organizer-logos/';
 
     return $baseUrl . $organizerId . '.jpg';
+}
+
+/**
+ * A banner upload field for $organizerId: the edit organizer form and the banner API share it, so an
+ * upload is checked, scaled (at most 810x306) and saved the same way from both.
+ */
+function lanlistConfigureOrganizerBannerField(ElementFile $banner, int $organizerId): ElementFile
+{
+    $banner->tempDir = UPLOAD_TEMP_DIR;
+    $banner->destinationDir = 'resources/images/organizer-logos/';
+    $banner->destinationFilename = $organizerId . '.jpg';
+    $banner->setMaxImageBounds(810, 306);
+
+    return $banner;
+}
+
+/**
+ * Save a validated banner upload (see lanlistConfigureOrganizerBannerField()) and mark the organizer's
+ * banner valid. Logs the outcome as ORGANIZER_BANNER_SAVE.
+ *
+ * @return string|null null when saved (or nothing was uploaded), otherwise why it was not
+ */
+function lanlistSaveOrganizerBanner(ElementFile $banner, int $organizerId, string $username): ?string
+{
+    if (!$banner->wasAnythingUploaded()) {
+        return null;
+    }
+
+    $destDir = $banner->destinationDir;
+    $destPath = $destDir . DIRECTORY_SEPARATOR . $banner->destinationFilename;
+    $logMeta = ['relatedOrganizer' => $organizerId];
+    $context = ' (organizer ' . $organizerId . ', user ' . $username . ')';
+
+    if (!is_dir($destDir)) {
+        $error = 'destination directory does not exist: ' . $destDir;
+        Logger::messageWarning('Organizer banner save failed: ' . $error . $context, 'ORGANIZER_BANNER_SAVE', $logMeta);
+
+        return $error;
+    }
+
+    if (!is_writable($destDir)) {
+        $error = 'permission denied writing to ' . $destDir;
+        Logger::messageWarning('Organizer banner save failed: ' . $error . $context, 'ORGANIZER_BANNER_SAVE', $logMeta);
+
+        return $error;
+    }
+
+    $phpError = null;
+    set_error_handler(static function ($severity, $message) use (&$phpError) {
+        $phpError = $message;
+        return true;
+    });
+    try {
+        $banner->savePng();
+    } finally {
+        restore_error_handler();
+    }
+
+    clearstatcache(true, $destPath);
+
+    if ($phpError !== null || !is_file($destPath)) {
+        $error = $phpError ?? 'file was not written (possible disk full or permission denied)';
+        Logger::messageWarning(
+            'Organizer banner save failed: ' . $error . ' (path ' . $destPath . ', organizer ' . $organizerId . ', user ' . $username . ')',
+            'ORGANIZER_BANNER_SAVE',
+            $logMeta
+        );
+
+        return $error;
+    }
+
+    Logger::messageNormal('Organizer banner saved to ' . $destPath . $context, 'ORGANIZER_BANNER_SAVE', $logMeta);
+
+    global $db;
+    $stmt = $db->prepare('UPDATE organizers SET validBanner = 1 WHERE id = :id LIMIT 1');
+    $stmt->bindValue(':id', $organizerId, \PDO::PARAM_INT);
+    $stmt->execute();
+
+    return null;
 }

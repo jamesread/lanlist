@@ -36,8 +36,13 @@ $actions = [
     'deleteOrganizer' => static fn () => (new OrganizersController())->delete(fromRequestRequireInt('id')),
     'updateOrganizerLastChecked' => static fn () => (new OrganizersController())->markLastChecked(
         fromRequestRequireInt('id'),
-        isset($_REQUEST['return']) && $_REQUEST['return'] === 'organizer'
+        (string) ($_REQUEST['return'] ?? '')
     ),
+    'markOrganizerStale' => static fn () => (new OrganizersController())->markStale(
+        fromRequestRequireInt('id'),
+        (string) ($_REQUEST['return'] ?? 'random')
+    ),
+    'uploadOrganizerBanner' => static fn () => (new OrganizersController())->uploadBanner(fromRequestRequireInt('id')),
     'enqueueOrganizerFaviconFetch' => static fn () => (new OrganizersController())->enqueueFaviconFetch(
         fromRequestRequireInt(isset($_REQUEST['organizerId']) ? 'organizerId' : 'id')
     ),

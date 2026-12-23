@@ -140,7 +140,7 @@
 <p>
 	<a href="formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id={$organizer.id}">Edit organizer</a>
 	&nbsp;|&nbsp;
-	<a href="{url to="moderation.random" updateLastChecked=$organizer.id}">Mark last checked (no events)</a>
+	{action_button to="api.organizer.lastChecked" id=$organizer.id return=organizer label="Mark last checked (no events)"}
 	&nbsp;|&nbsp;
-	<a href="{url to="moderation.random" stale=$organizer.id}">Mark stale</a>
+	{action_button to="api.organizer.stale" id=$organizer.id return=organizer label="Mark stale"}
 </p>

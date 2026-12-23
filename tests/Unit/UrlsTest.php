@@ -37,6 +37,8 @@ final class UrlsTest extends TestCase
         yield 'api publish, JSON' => ['api.event.publish.json', ['id' => 5], 'json/setEventPublished.php?id=5', '/api/v1/events/5/publish'];
         yield 'api delete event' => ['api.event.delete', ['id' => 5], 'misc.php?action=deleteEvent&id=5', '/api/v1/events/5'];
         yield 'api favicon fetch' => ['api.organizer.faviconFetch', ['id' => 9], 'misc.php?action=enqueueOrganizerFaviconFetch&id=9', '/api/v1/organizers/9/favicon-fetch'];
+        yield 'api mark stale' => ['api.organizer.stale', ['id' => 9], 'misc.php?action=markOrganizerStale&id=9', '/api/v1/organizers/9/stale'];
+        yield 'api banner' => ['api.organizer.banner', ['id' => 9], 'misc.php?action=uploadOrganizerBanner&id=9', '/api/v1/organizers/9/banner'];
         yield 'api retry email' => ['api.emailOutbox.retry', ['id' => 3], 'misc.php?action=retryEmailOutbox&id=3', '/api/v1/email-outbox/3/retry'];
         yield 'api inline edit' => ['api.inlineEdit', [], 'json/inlineEdit.php', '/api/v1/inline-edit'];
         yield 'api events feed' => ['api.events', ['format' => 'ical', 'serial' => '20110628'], 'api.php?function=events&format=ical&serial=20110628', '/api/v1/events.ical?serial=20110628'];

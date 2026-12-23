@@ -170,6 +170,73 @@ form fieldset.organizer-banner-fieldset .organizer-banner-paste-wrap {
   color: #b00020;
 }
 
+/* Random organizer queue (moderation.tpl, quick-moderation.js). */
+.quick-moderation-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1em;
+}
+
+.quick-moderation-header h2 {
+  margin-right: auto;
+}
+
+.quick-moderation-stale button {
+  color: #991b1b;
+  background-color: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-radius: 4px;
+  padding: 0.35em 0.8em;
+  cursor: pointer;
+}
+
+.quick-moderation-stale button:hover {
+  background-color: #fee2e2;
+}
+
+.quick-moderation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1.25em;
+}
+
+.quick-moderation-actions button {
+  padding: 0.35em 0.8em;
+  cursor: pointer;
+}
+
+.quick-moderation-banner {
+  display: block;
+  max-height: 100px;
+  max-width: 240px;
+  border: 1px solid #ccc;
+  margin-bottom: 0.5em;
+}
+
+.quick-moderation-banner[hidden] {
+  display: none;
+}
+
+.quick-moderation-file {
+  color: #0071EB;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.quick-moderation-file input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.quick-moderation-status--done {
+  color: #1b7f3d;
+}
+
 .organizer-banner-paste-wrap kbd {
   display: inline-block;
   padding: 0.15em 0.45em;

@@ -64,7 +64,9 @@ its own routes and controllers; v1 keeps working.
 | `DELETE /api/v1/events/{id}` | `misc.php?action=deleteEvent` |
 | `POST /api/v1/events/{id}/tickets-not-released` (`return=event`) | `misc.php?action=markTicketsNotReleased`, `json/markTicketsNotReleased.php` |
 | `DELETE /api/v1/organizers/{id}` | `misc.php?action=deleteOrganizer` |
-| `POST /api/v1/organizers/{id}/last-checked` (`return=organizer`) | `misc.php?action=updateOrganizerLastChecked` |
+| `POST /api/v1/organizers/{id}/last-checked` (`return=organizer\|random`; JSON also gives `lastChecked`) | `misc.php?action=updateOrganizerLastChecked` |
+| `POST /api/v1/organizers/{id}/stale` (`return=organizer`; default: the next organizer in the random queue) | `misc.php?action=markOrganizerStale` |
+| `POST /api/v1/organizers/{id}/banner` (multipart, file field `banner`; JSON gives `logoUrl`) | `misc.php?action=uploadOrganizerBanner` |
 | `POST /api/v1/organizers/{id}/favicon-fetch` | `misc.php?action=enqueueOrganizerFaviconFetch` |
 | `POST /api/v1/async-jobs/{id}/abandon` | `misc.php?action=abandonAsyncJob` |
 | `POST /api/v1/email-outbox/{id}/retry` | `misc.php?action=retryEmailOutbox` |

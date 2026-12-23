@@ -28,6 +28,8 @@ final class Routes
             $r->addRoute('DELETE', '/events/' . $id, $api('deleteEvent'));
 
             $r->addRoute('POST', '/organizers/' . $id . '/last-checked', $api('markOrganizerLastChecked'));
+            $r->addRoute('POST', '/organizers/' . $id . '/stale', $api('markOrganizerStale'));
+            $r->addRoute('POST', '/organizers/' . $id . '/banner', $api('uploadOrganizerBanner'));
             $r->addRoute('POST', '/organizers/' . $id . '/favicon-fetch', $api('enqueueOrganizerFaviconFetch'));
             $r->addRoute('DELETE', '/organizers/' . $id, $api('deleteOrganizer'));
 
@@ -71,7 +73,19 @@ final class Routes
     /** @param array<string, string> $vars */
     public static function markOrganizerLastChecked(array $vars, Request $request): Result
     {
-        return (new OrganizersController())->markLastChecked((int) $vars['id'], $request->param('return') === 'organizer');
+        return (new OrganizersController())->markLastChecked((int) $vars['id'], (string) $request->param('return'));
+    }
+
+    /** @param array<string, string> $vars */
+    public static function markOrganizerStale(array $vars, Request $request): Result
+    {
+        return (new OrganizersController())->markStale((int) $vars['id'], (string) ($request->param('return') ?? 'random'));
+    }
+
+    /** @param array<string, string> $vars */
+    public static function uploadOrganizerBanner(array $vars, Request $request): Result
+    {
+        return (new OrganizersController())->uploadBanner((int) $vars['id']);
     }
 
     /** @param array<string, string> $vars */

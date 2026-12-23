@@ -50,6 +50,11 @@ final class ApiV1Test extends AppTestCase
             ['DELETE', "/api/v1/organizers/$o", $guest, 401, $login],
             ['DELETE', "/api/v1/organizers/$o", $plain, 403, 'You dont have the DELETE_ORGANIZER permission.'],
             ['POST', "/api/v1/organizers/$o/last-checked", $plain, 403, 'You dont have the MODERATOR permission.'],
+            ['POST', "/api/v1/organizers/$o/stale", $guest, 401, $login],
+            ['POST', "/api/v1/organizers/$o/stale", $plain, 403, 'You dont have the MODERATOR permission.'],
+            ['POST', "/api/v1/organizers/$o/banner", $guest, 401, $login],
+            ['POST', "/api/v1/organizers/$o/banner", $plain, 403, 'You do not have permission to edit this organization.'],
+            ['POST', '/api/v1/organizers/' . self::OTHER_ORGANIZER_ID . '/banner', $orgUser, 400, 'No image was uploaded.'],
             ['POST', "/api/v1/organizers/$o/favicon-fetch", $plain, 403, 'You dont have the MODERATOR permission.'],
             ['POST', "/api/v1/async-jobs/$m/abandon", $plain, 403, 'You dont have the SCHEDULER_LIST permission.'],
             ['POST', "/api/v1/email-outbox/$m/retry", $guest, 401, $login],
@@ -89,6 +94,9 @@ final class ApiV1Test extends AppTestCase
     {
         if ($path === '/api/v1/inline-edit') {
             $this->markTestSkipped('inline-edit takes a JSON body only.');
+        }
+        if ($status === 400) {
+            $this->markTestSkipped('A bad request gets the generic error page from a form (Kernel::renderError()).');
         }
 
         $session = $this->csrfHeaders();

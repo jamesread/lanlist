@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Lanlist\Api\V1;
 
+use Lanlist\Api\ApiException;
 use Lanlist\Api\App;
 use Lanlist\Api\Auth;
 use Lanlist\Api\Result;
 use libAllure\Logger;
 use OliveTin\Api\OliveTinApiException;
 
-/** Organizer actions: delete, mark last checked, queue a favicon fetch (were misc.php actions). */
+/** Organizer actions: delete, mark last checked or stale, upload a banner, queue a favicon fetch. */
 final class OrganizersController
 {
     public function delete(int $id): Result
@@ -33,8 +34,23 @@ final class OrganizersController
         return Result::action('Organizer deleted', url('organizers'));
     }
 
-    /** @param bool $returnToOrganizer redirect to the organizer page (else the moderator control panel) */
-    public function markLastChecked(int $id, bool $returnToOrganizer): Result
+    /** Where an HTML caller goes after a moderation action: 'organizer', 'random' (the next organizer) or the control panel. */
+    private static function moderationReturn(string $return, int $organizerId): string
+    {
+        return match ($return) {
+            'organizer' => url('organizer', ['id' => $organizerId]),
+            'random' => url('moderation.random'),
+            default => url('moderation'),
+        };
+    }
+
+    /**
+     * Records that a moderator checked the organizer (no events to add). JSON callers also get the new
+     * lastChecked value, so the page can show it without reloading.
+     *
+     * @param string $return see moderationReturn()
+     */
+    public function markLastChecked(int $id, string $return = ''): Result
     {
         $user = Auth::requirePriv('MODERATOR');
 
@@ -52,9 +68,99 @@ final class OrganizersController
         );
 
         $organizerId = (int) $organizer['id'];
-        $redirectUrl = $returnToOrganizer ? url('organizer', ['id' => $organizerId]) : url('moderation');
+        $message = 'Updated last checked field for organizer: ' . $organizer['title'];
 
-        return Result::action('Updated last checked field for organizer: ' . $organizer['title'], $redirectUrl);
+        $stmt = App::db()->prepare('SELECT lastChecked FROM organizers WHERE id = :id');
+        $stmt->bindValue(':id', $organizerId);
+        $stmt->execute();
+        $row = $stmt->fetch();
+
+        return Result::action(
+            $message,
+            self::moderationReturn($return, $organizerId),
+            ['ok' => true, 'message' => $message, 'lastChecked' => is_array($row) ? $row['lastChecked'] : null]
+        );
+    }
+
+    /**
+     * Marks the whole organizer as stale (assumedStale), which takes it out of the random moderation queue.
+     *
+     * @param string $return see moderationReturn(); defaults to the next organizer in the queue
+     */
+    public function markStale(int $id, string $return = 'random'): Result
+    {
+        $user = Auth::requirePriv('MODERATOR');
+
+        $organizer = fetchOrganizer($id);
+        $organizerId = (int) $organizer['id'];
+
+        $stmt = App::db()->prepare('UPDATE organizers SET assumedStale = now() WHERE id = :id');
+        $stmt->bindValue(':id', $organizerId);
+        $stmt->execute();
+
+        Logger::messageNormal(
+            'Organizer ' . $organizer['title'] . ' (' . $organizerId . ') marked stale by ' . $user->getUsername(),
+            'MODERATION_MARK_STALE',
+            ['relatedOrganizer' => $organizerId]
+        );
+
+        return Result::action('Marked organizer as stale: ' . $organizer['title'], self::moderationReturn($return, $organizerId));
+    }
+
+    /**
+     * Replaces the organizer's banner with the uploaded image (form field "banner"), scaled and saved as the
+     * edit organizer form does, and tells the organizer's users as an edit would. JSON callers get the new
+     * image URL (cache-busted) to show it straight away.
+     */
+    public function uploadBanner(int $id): Result
+    {
+        $user = Auth::requireLogin();
+
+        App::load('inline_edit.php');
+        if (!lanlistUserCanEditOrganizer($id)) {
+            throw ApiException::forbidden('You do not have permission to edit this organization.');
+        }
+
+        $organizer = fetchOrganizer($id);
+        $organizerId = (int) $organizer['id'];
+
+        $banner = lanlistConfigureOrganizerBannerField(new \libAllure\ElementFile('banner', 'Banner image'), $organizerId);
+        if (!$banner->wasAnythingUploaded()) {
+            throw ApiException::badRequest('No image was uploaded.');
+        }
+
+        try {
+            $banner->validate();
+        } catch (\Throwable $e) {
+            throw ApiException::badRequest('Could not read the uploaded image.');
+        }
+        if (!empty($banner->getValidationError())) {
+            throw ApiException::badRequest('Banner not saved: ' . $banner->getValidationError());
+        }
+
+        $error = lanlistSaveOrganizerBanner($banner, $organizerId, $user->getUsername());
+        if ($error !== null) {
+            return Result::action('Banner not saved: ' . $error, url('organizer', ['id' => $organizerId]), null, 500);
+        }
+
+        App::load('edit_notifications.php');
+        lanlistSendOrganizerEditNotifications($organizerId, $user->getUsername(), [
+            ['label' => 'Banner image', 'old' => '(previous image)', 'new' => 'Updated'],
+        ]);
+
+        Logger::messageAudit(
+            'Organizer ' . $organizer['title'] . ' (' . $organizerId . ') banner updated by: ' . $user->getUsername(),
+            'EDIT_ORGANIZER',
+            ['relatedOrganizer' => $organizerId]
+        );
+
+        $message = 'Banner updated for organizer: ' . $organizer['title'];
+
+        return Result::action($message, url('organizer', ['id' => $organizerId]), [
+            'ok' => true,
+            'message' => $message,
+            'logoUrl' => getOrganizerLogoUrl($organizerId) . '?v=' . time(),
+        ]);
     }
 
     public function enqueueFaviconFetch(int $organizerId): Result

@@ -11,6 +11,7 @@ require_once __DIR__ . '/includes/functionality/moderation.php';
 requirePriv('MODERATOR');
 
 $tpl->assign('includeInlineEdit', true);
+$tpl->assign('includeQuickModeration', true);
 require_once 'includes/widgets/header.php';
 
 $moderatorUsername = Session::getUser()->getUsername();
@@ -103,11 +104,9 @@ startSidebar();
 <div class = "infobox">
 <ul>
 
-<li><a href = "<?php echo htmlspecialchars(url('moderation.random')); ?>" class = "button">SKIP</a></li>
+<li><a href = "<?php echo htmlspecialchars(url('moderation.random')); ?>" class = "button">Next organizer</a></li>
 <li><a href = "formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id=<?php echo (int) $selectedOrganizer['id']; ?>" class = "button">Edit organizer</a></li>
 <li><a href = "formHandler.php?formClazz=FormNewEvent&amp;formNewEvent-organizer=<?php echo (int) $selectedOrganizer['id']; ?>" class = "button">Create new event</a></li>
-<li><a href = "<?php echo htmlspecialchars(url('moderation.random', ['updateLastChecked' => (int) $selectedOrganizer['id']])); ?>" class = "button">NO EVENTS</a></li>
-<li><a href = "<?php echo htmlspecialchars(url('moderation.random', ['stale' => (int) $selectedOrganizer['id']])); ?>">MARK STALE</a></li>
 <li><a href = "<?php echo htmlspecialchars(url('moderation')); ?>">Moderator control panel</a></li>
 
 </ul>

@@ -13,7 +13,16 @@ li {
 	margin-bottom: 1em;
 }
 </style>
-<h2><a href = "{url to=organizer id=$organizer.id title=$organizer.title}">{$organizer.title}</a></h2>
+<div class = "quick-moderation-header">
+	<h2><a href = "{url to=organizer id=$organizer.id title=$organizer.title}">{$organizer.title}</a></h2>
+	{if !$organizer.assumedStale}
+	<form method = "post" action = "{url to="api.organizer.stale" id=$organizer.id}" class = "quick-moderation-stale" onsubmit = "return window.confirm('Mark {$organizer.title|escape:'javascript'|escape:'html'} as stale? It leaves the random queue until someone edits it.')">
+		{csrf}
+		<input type = "hidden" name = "return" value = "random" />
+		<button type = "submit">Mark organizer stale</button>
+	</form>
+	{/if}
+</div>
 
 {if $organizer.assumedStale}
 <p class = "bad">This organizer has been marked as stale. Please review its information.</p>
@@ -27,13 +36,7 @@ li {
 	<dd><a target = "_blank" href="{$organizer.websiteUrl}">{$organizer.websiteUrl}</a></dd>
 
 	<dt>Last Checked</dt>
-	<dd>
-		{if $organizer.lastChecked}
-			{$organizer.lastChecked}
-		{else}
-			Never
-		{/if}
-	</dd>
+	<dd data-quick-last-checked-value>{if $organizer.lastChecked}{$organizer.lastChecked}{else}Never{/if}</dd>
 
 	<dt>Steam group</dt>
 	<dd class = "{$organizer.steamGroupRowClass}">
@@ -53,12 +56,20 @@ li {
 	</dd>
 
 	<dt>Banner logo</dt>
-	<dd class = "{$organizer.logoRowClass}">
-	{if $organizer.logoFileExists}
-		<img src = "resources/images/organizer-logos/{$organizer.id}.jpg" alt = "Organizer banner" style = "max-height: 100px; max-width: 240px; border: 1px solid #ccc;" />
-	{else}
-		<em>Missing file (expected resources/images/organizer-logos/{$organizer.id}.jpg)</em>
-	{/if}
+	<dd class = "{$organizer.logoRowClass}" data-quick-banner-row>
+		<img src = "resources/images/organizer-logos/{$organizer.id}.jpg" alt = "Organizer banner" class = "quick-moderation-banner" data-quick-banner-image{if !$organizer.logoFileExists} hidden{/if} />
+		{if !$organizer.logoFileExists}
+		<em data-quick-banner-missing>Missing file (expected resources/images/organizer-logos/{$organizer.id}.jpg)</em>
+		{/if}
+		<form method = "post" enctype = "multipart/form-data" action = "{url to="api.organizer.banner" id=$organizer.id}" class = "quick-moderation-banner-form" data-quick-banner-form>
+			{csrf}
+			<div class = "organizer-banner-paste-zone" tabindex = "0" role = "region" aria-label = "Paste a new banner image from the clipboard" data-quick-banner-paste>
+				<span class = "organizer-banner-paste-hint">Click here and paste an image to replace the banner, or</span>
+				<label class = "quick-moderation-file">choose a file <input type = "file" name = "banner" accept = "image/png,image/jpeg,image/gif" /></label>
+				<noscript><button type = "submit">Upload</button></noscript>
+			</div>
+			<p class = "organizer-banner-paste-status" data-quick-banner-status hidden></p>
+		</form>
 	</dd>
 
 	<dt>Favicon</dt>
@@ -116,9 +127,16 @@ li {
 {if $organizer.futureEvents|@count == 0}
 	<p class = "bad">No future events found.</p>
 
-	<a href = "formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id={$organizer.id}">Edit organizer</a>
-	&nbsp;|&nbsp;
-	<a href = "formHandler.php?formClazz=FormNewEvent&formNewEvent-organizer={$organizer.id}">Create new event</a>
+	<div class = "quick-moderation-actions">
+		<form method = "post" action = "{url to="api.organizer.lastChecked" id=$organizer.id}" data-quick-last-checked-form>
+			{csrf}
+			<input type = "hidden" name = "return" value = "random" />
+			<button type = "submit">No events &mdash; mark as checked</button>
+		</form>
+		<a href = "formHandler.php?formClazz=FormNewEvent&amp;formNewEvent-organizer={$organizer.id}">Create new event</a>
+		<a href = "formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id={$organizer.id}">Edit organizer</a>
+	</div>
+	<p class = "quick-moderation-status" data-quick-last-checked-status hidden></p>
 {else}
 	<table>
 	<thead>
