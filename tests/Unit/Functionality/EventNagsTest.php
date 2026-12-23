@@ -61,6 +61,15 @@ final class EventNagsTest extends ActionTestCase
         $this->assertSame($reason, lanlistEventNagSkipReason(self::user($overrides), self::NOW));
     }
 
+    public function testAnEmailSavedWithATrailingSpaceIsStillValidAndIsSentTrimmed(): void
+    {
+        $this->assertNull(lanlistEventNagSkipReason(self::user(['email' => 'orgie@example.com ']), self::NOW));
+
+        sendEmail(' orgie@example.com ', '<p>Hi</p>', 'Test');
+
+        $this->assertSame(['orgie@example.com'], array_column($this->sentMail(), 'to'));
+    }
+
     public function testCooldownsEndAfter30Days(): void
     {
         $this->assertNull(lanlistEventNagSkipReason(self::user([

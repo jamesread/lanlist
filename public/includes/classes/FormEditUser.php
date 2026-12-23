@@ -184,7 +184,7 @@ class FormEditUser extends Form
 
         $stmt = $db->prepare($sql);
         $stmt->bindValue(':id', $this->getElementValue('uid'));
-        $stmt->bindValue(':email', $this->getElementValue('email'));
+        $stmt->bindValue(':email', trim((string) $this->getElementValue('email')));
         $stmt->bindValue(':usernameSteam', $this->getElementValue('usernameSteam'));
         $stmt->bindValue(':discordUser', $this->getElementValue('discordUser'));
 
@@ -238,7 +238,7 @@ class FormEditUser extends Form
             $stmt->execute();
 
             $userAfter = [
-                'email' => (string) $this->getElementValue('email'),
+                'email' => trim((string) $this->getElementValue('email')),
                 'usernameSteam' => (string) $this->getElementValue('usernameSteam'),
                 'discordUser' => (string) $this->getElementValue('discordUser'),
             ];

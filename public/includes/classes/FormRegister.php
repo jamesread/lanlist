@@ -66,7 +66,7 @@ class FormRegister extends Form
         global $db, $tpl;
 
         $username = $this->getElementValue('username');
-        $email = $this->getElementValue('email');
+        $email = trim((string) $this->getElementValue('email'));
 
         $sql = 'INSERT INTO users (username, password, registered, email) VALUES (:username, :password, now(), :email) ';
         $stmt = $db->prepare($sql);

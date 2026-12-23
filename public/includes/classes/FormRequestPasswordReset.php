@@ -32,7 +32,7 @@ class FormRequestPasswordReset extends Form
         $sql = 'SELECT * FROM users u WHERE u.email = :email';
         $stmt = DatabaseFactory::getInstance()->prepare($sql);
         $res = $stmt->execute([
-            'email' => $this->getElementValue('email'),
+            'email' => trim((string) $this->getElementValue('email')),
         ]);
         
         if ($stmt->numRows() == 0) {

@@ -86,6 +86,8 @@ function lanlistStandardEmailFooterHtml(): string
 function sendEmail($recipient, $content, $subject = 'Notification', $includeStandardFooter = true)
 {
     $subject = SITE_TITLE . ' - ' . $subject;
+    // Addresses saved with stray spaces (e.g. pasted with a trailing space) would fail the check below.
+    $recipient = trim((string) $recipient);
 
     if (empty($content)) {
         throw new Exception('Cannot send a blank email');

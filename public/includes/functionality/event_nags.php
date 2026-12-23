@@ -43,7 +43,7 @@ function lanlistEventNagSkipReason(array $user, ?int $now = null): ?string
 {
     $now ??= time();
 
-    if (empty($user['email']) || !filter_var((string) $user['email'], FILTER_VALIDATE_EMAIL)) {
+    if (empty($user['email']) || !filter_var(trim((string) $user['email']), FILTER_VALIDATE_EMAIL)) {
         return 'no_email';
     }
 
