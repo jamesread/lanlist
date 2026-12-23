@@ -2,7 +2,7 @@
 
 /*
  * The logs table: writing log messages (the Logger listener) and listing them.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 use libAllure\Session;

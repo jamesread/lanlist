@@ -2,7 +2,7 @@
 
 /*
  * Organizers' logo and favicon files and their URLs.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 function lanlistOrganizerFaviconPath(int $organizerId): string

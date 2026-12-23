@@ -2,7 +2,7 @@
 
 /*
  * Event rows for display, the next events, ratings, map markers and edit rights.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 use libAllure\Session;

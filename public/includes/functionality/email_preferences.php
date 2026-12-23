@@ -2,7 +2,7 @@
 
 /*
  * Users' email settings: the options, who receives what, and the profile change summary.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 function lanlistModeratorNewsletterFrequencyOptions(): array

@@ -2,7 +2,7 @@
 
 /*
  * Small formatting helpers for pages and templates.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 function htmlify($input)

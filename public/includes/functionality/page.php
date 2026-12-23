@@ -2,7 +2,7 @@
 
 /*
  * Page flow: permission checks, redirects, the sidebar, history, JSON output and header counts.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 use libAllure\Session;

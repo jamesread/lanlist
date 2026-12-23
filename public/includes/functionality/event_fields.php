@@ -2,7 +2,7 @@
 
 /*
  * Event fields with fixed choices (sleeping, showers, ...), currency and prices.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 use libAllure\ElementAutoSelect;

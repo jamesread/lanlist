@@ -2,7 +2,7 @@
 
 /*
  * Sending email: inline over SMTP, via the outbox, and to groups of users.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 use libAllure\Logger;

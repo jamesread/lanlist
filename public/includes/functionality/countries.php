@@ -2,7 +2,7 @@
 
 /*
  * Countries: flags, event counts per country, and the GeoIP guess.
- * Loaded for every page by misc.php.
+ * Loaded by misc.php.
  */
 
 function getCountryFlagHtml(string $country): string
