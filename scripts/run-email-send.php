@@ -48,7 +48,9 @@ if ($jobIdArg !== null && $jobIdArg <= 0) {
     $jobIdArg = null;
 }
 
-$batchSize = 50;
+// Claim a few rows at a time: a run killed at its OliveTin timeout leaves fewer claimed rows behind
+// (each waits 15 minutes to be reclaimed, and the one being sent at that moment could go out twice).
+$batchSize = 10;
 $maxPerRun = 500;
 
 $jobId = $jobIdArg !== null ? lanlistEmailSendJobBegin($jobIdArg, ['source' => 'scripts/run-email-send.php']) : null;
