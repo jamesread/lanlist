@@ -140,7 +140,7 @@ $cases = [
     ['path' => '/listUsefulRelatedSites.php', 'user' => $admin, 'title' => 'Related site links'],
     ['path' => '/listUsers.php', 'redirect' => $loginRedirect],
     ['path' => '/listUsers.php', 'user' => $plain, 'denied' => 'You dont have the USERLIST permission.'],
-    ['path' => '/listUsers.php', 'user' => $mod, 'contains' => ['Users']],
+    ['path' => '/listUsers.php', 'user' => $mod, 'contains' => ['Users', 'class = "sortable"', 'data-sort-default = "desc"', 'table-sort.js']],
     ['path' => '/siteChecks.php', 'redirect' => $loginRedirect],
     ['path' => '/siteChecks.php', 'user' => $plain, 'denied' => 'You dont have the MODERATOR permission.'],
     ['path' => '/siteChecks.php', 'user' => $mod, 'title' => 'Moderator control panel'],

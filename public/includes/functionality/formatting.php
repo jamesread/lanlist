@@ -100,3 +100,47 @@ function array_flatten($array)
 
     return $result;
 }
+
+/**
+ * A datetime as "Just now", "5 minutes ago", "3 hours ago", "Yesterday" or "4 days ago" when it is within
+ * the last 7 days; older (or future) dates as "2026-11-02 14:05". Empty or zero dates give $never.
+ * Smarty: {$user.lastLogin|relative_date:'Never'}.
+ */
+function lanlistRelativeDate(?string $datetime, string $never = 'Never', ?int $now = null): string
+{
+    if ($datetime === null || trim($datetime) === '' || str_starts_with($datetime, '0000')) {
+        return $never;
+    }
+
+    $ts = strtotime($datetime);
+    if ($ts === false) {
+        return $datetime;
+    }
+
+    $now ??= time();
+    $seconds = $now - $ts;
+
+    if ($seconds < 0 || $seconds >= 7 * 86400) {
+        return date('Y-m-d H:i', $ts);
+    }
+
+    if ($seconds < 60) {
+        return 'Just now';
+    }
+
+    if ($seconds < 3600) {
+        $minutes = intdiv($seconds, 60);
+        return $minutes . ' minute' . ($minutes === 1 ? '' : 's') . ' ago';
+    }
+
+    // Days by calendar date, so 23:00 last night is "Yesterday" even if it is under 24 hours ago.
+    $days = (int) (new DateTimeImmutable('@' . $now))->setTimezone(new DateTimeZone(date_default_timezone_get()))->setTime(0, 0)
+        ->diff((new DateTimeImmutable('@' . $ts))->setTimezone(new DateTimeZone(date_default_timezone_get()))->setTime(0, 0))->days;
+
+    if ($days === 0) {
+        $hours = intdiv($seconds, 3600);
+        return $hours . ' hour' . ($hours === 1 ? '' : 's') . ' ago';
+    }
+
+    return $days === 1 ? 'Yesterday' : $days . ' days ago';
+}

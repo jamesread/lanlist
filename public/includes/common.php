@@ -64,6 +64,7 @@ $tpl->registerPlugin('function', 'action_button', 'smartyFunctionActionButton');
 $tpl->registerModifier('count', 'count');
 $tpl->registerModifier('floatToMoney', 'floatToMoney');
 $tpl->registerModifier('stripslashes', 'stripslashes');
+$tpl->registerModifier('relative_date', 'lanlistRelativeDate');
 $tpl->registerModifier('boolToString', 'boolToString');
 $tpl->registerModifier('lookupField', 'lookupField');
 $tpl->registerModifier('oliveTinExecutionUrl', 'lanlistOliveTinExecutionUrl');

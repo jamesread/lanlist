@@ -170,6 +170,33 @@ form fieldset.organizer-banner-fieldset .organizer-banner-paste-wrap {
   color: #b00020;
 }
 
+/* Click-to-sort table headings (table-sort.js on table.sortable). */
+th.sortable-heading {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+th.sortable-heading::after {
+  content: " \2195";
+  opacity: 0.35;
+}
+
+th.sortable-heading[aria-sort="ascending"]::after {
+  content: " \25B2";
+  opacity: 0.8;
+}
+
+th.sortable-heading[aria-sort="descending"]::after {
+  content: " \25BC";
+  opacity: 0.8;
+}
+
+th.sortable-heading:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
 /* The moderator panel (organizerModeratorPanel.tpl) on the random queue and organizer pages; quick-moderation.js. */
 .organizer-moderator-panel dl {
   display: grid;
