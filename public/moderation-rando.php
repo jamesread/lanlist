@@ -11,7 +11,6 @@ require_once __DIR__ . '/includes/functionality/moderation.php';
 requirePriv('MODERATOR');
 
 $tpl->assign('includeInlineEdit', true);
-$tpl->assign('includeQuickModeration', true);
 require_once 'includes/widgets/header.php';
 
 $moderatorUsername = Session::getUser()->getUsername();
@@ -45,7 +44,7 @@ if ($updateLastChecked) {
 	);
 }
 
-$sql = 'SELECT o.id, o.title, o.websiteUrl, o.assumedStale, o.lastChecked, o.discordInviteUrl, o.steamGroupUrl, o.useFavicon FROM organizers o WHERE (o.lastChecked < (now() - INTERVAL 45 day) OR o.lastChecked is null) AND o.assumedStale is NULL AND NOT EXISTS (SELECT 1 FROM events e WHERE e.organizer = o.id AND e.dateStart > now()) ORDER BY rand() LIMIT 1';
+$sql = 'SELECT o.id FROM organizers o WHERE (o.lastChecked < (now() - INTERVAL 45 day) OR o.lastChecked is null) AND o.assumedStale is NULL AND NOT EXISTS (SELECT 1 FROM events e WHERE e.organizer = o.id AND e.dateStart > now()) ORDER BY rand() LIMIT 1';
 $stmt = $db->prepare($sql);
 $stmt->execute();
 
@@ -57,18 +56,8 @@ if (count($organizers) == 0) {
 	require_once 'includes/widgets/footer.php';
 	exit;
 }
-$selectedOrganizer = $organizers[0];
 
-applyOrganizerPlatformInviteHrefs($selectedOrganizer);
-
-require_once __DIR__ . '/includes/functionality/async_jobs.php';
-
-$oid = (int) $selectedOrganizer['id'];
-
-$latestFaviconAsyncJob = lanlistFetchLatestOrganizerFaviconAsyncJobForDisplay($oid);
-$hasActiveFaviconAsyncJob = lanlistSelectActiveOrganizerFaviconJob($oid) !== false;
-
-$selectedOrganizer = lanlistEnrichOrganizerForModeratorView($selectedOrganizer);
+$selectedOrganizer = lanlistPrepareOrganizerModeratorPanel(fetchOrganizer((int) $organizers[0]['id']), $tpl);
 
 $events = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, u.id as uid, u.username, v.id AS venueId, v.title AS venueTitle FROM events e LEFT JOIN venues v ON e.venue = v.id LEFT JOIN users u on e.createdBy = u.id WHERE e.organizer = :organizer ORDER BY e.dateStart DESC';
 $stmt = $db->prepare($events);
@@ -93,8 +82,6 @@ foreach ($events as $event) {
 $selectedOrganizer['pastEvents'] = $pastEvents;
 $selectedOrganizer['futureEvents'] = $futureEvents;
 
-$tpl->assign('latestFaviconAsyncJob', $latestFaviconAsyncJob);
-$tpl->assign('hasActiveFaviconAsyncJob', $hasActiveFaviconAsyncJob);
 $tpl->assign('organizer', $selectedOrganizer);
 $tpl->display('moderation.tpl');
 
@@ -105,8 +92,6 @@ startSidebar();
 <ul>
 
 <li><a href = "<?php echo htmlspecialchars(url('moderation.random')); ?>" class = "button">Next organizer</a></li>
-<li><a href = "formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id=<?php echo (int) $selectedOrganizer['id']; ?>" class = "button">Edit organizer</a></li>
-<li><a href = "formHandler.php?formClazz=FormNewEvent&amp;formNewEvent-organizer=<?php echo (int) $selectedOrganizer['id']; ?>" class = "button">Create new event</a></li>
 <li><a href = "<?php echo htmlspecialchars(url('moderation')); ?>">Moderator control panel</a></li>
 
 </ul>

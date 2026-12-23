@@ -170,17 +170,29 @@ form fieldset.organizer-banner-fieldset .organizer-banner-paste-wrap {
   color: #b00020;
 }
 
-/* Random organizer queue (moderation.tpl, quick-moderation.js). */
-.quick-moderation-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5em 1em;
+/* The moderator panel (organizerModeratorPanel.tpl) on the random queue and organizer pages; quick-moderation.js. */
+.organizer-moderator-panel dl {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: 1em;
+  margin-top: 0;
 }
 
-.quick-moderation-header h2 {
-  margin-right: auto;
+.organizer-moderator-panel dt {
+  font-weight: 600;
+}
+
+.organizer-moderator-panel__gap {
+  margin-top: 0.75em;
+}
+
+.quick-moderation-toolbar {
+  margin-bottom: 1em;
+}
+
+.quick-moderation-mark-checked {
+  display: inline-block;
+  margin-left: 0.75em;
 }
 
 .quick-moderation-stale button {

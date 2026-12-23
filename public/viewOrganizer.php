@@ -62,13 +62,8 @@ applyOrganizerPlatformInviteHrefs($organizer);
 
 if (Session::hasPriv('MODERATOR')) {
     require_once __DIR__ . '/includes/functionality/moderation.php';
-    require_once __DIR__ . '/includes/functionality/async_jobs.php';
 
-    $organizer = lanlistEnrichOrganizerForModeratorView($organizer);
-    $organizer['published'] = (int) ($organizer['published'] ?? 0);
-    $oid = (int) $organizer['id'];
-    $tpl->assign('latestFaviconAsyncJob', lanlistFetchLatestOrganizerFaviconAsyncJobForDisplay($oid));
-    $tpl->assign('hasActiveFaviconAsyncJob', lanlistSelectActiveOrganizerFaviconJob($oid) !== false);
+    $organizer = lanlistPrepareOrganizerModeratorPanel($organizer, $tpl);
 }
 
 $tpl->assign('organizer', $organizer);

@@ -92,7 +92,7 @@ $cases = [
     ['path' => '/viewOrganizer.php?id=' . $organizer, 'user' => $mod, 'title' => 'Organizer: '],
     ['path' => '/viewOrganizer.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Organizer not found'],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'status' => 404, 'title' => 'Organizer not found'],
-    ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $mod, 'title' => 'Organizer: Test Organizer'],
+    ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $mod, 'title' => 'Organizer: Test Organizer', 'contains' => ['class = "organizer-moderator-panel"', 'Mark as checked', 'data-quick-banner-form', 'quick-moderation.js']],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $admin, 'title' => 'Organizer: Test Organizer'],
     ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue, 'canonical' => 'https://lanlist.info/viewVenue.php?id=' . $venue],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'title' => 'Venue: '],
@@ -144,7 +144,7 @@ $cases = [
     ['path' => '/siteChecks.php', 'user' => $admin, 'title' => 'Moderator control panel'],
     ['path' => '/moderation-rando.php', 'redirect' => $loginRedirect],
     ['path' => '/moderation-rando.php', 'user' => $plain, 'denied' => 'You dont have the MODERATOR permission.'],
-    ['path' => '/moderation-rando.php', 'user' => $mod, 'contains' => ['Last Checked']],
+    ['path' => '/moderation-rando.php', 'user' => $mod, 'contains' => ['class = "organizer-moderator-panel"', 'Last checked', 'No events — mark as checked', 'data-quick-banner-form', 'quick-moderation.js']],
 
     // formHandler.php: rendering forms (GET never submits; a form only processes a POST of its submit button).
     ['path' => '/formHandler.php', 'denied' => 'Uh oh, form not specified!'],

@@ -72,3 +72,28 @@ function lanlistEnrichOrganizerForModeratorView(array $organizer): array
 
     return $organizer;
 }
+
+/**
+ * Everything the shared moderator panel (organizerModeratorPanel.tpl) needs, for the random queue and the
+ * organizer page alike: the enriched organizer (returned) plus the favicon job and script flags (assigned).
+ *
+ * @param array<string, mixed> $organizer a fetchOrganizer() row
+ * @return array<string, mixed>
+ */
+function lanlistPrepareOrganizerModeratorPanel(array $organizer, \libAllure\Template $tpl): array
+{
+    require_once __DIR__ . '/async_jobs.php';
+
+    applyOrganizerPlatformInviteHrefs($organizer);
+    $organizer = lanlistEnrichOrganizerForModeratorView($organizer);
+    $organizer['published'] = (int) ($organizer['published'] ?? 0);
+
+    $oid = (int) $organizer['id'];
+    $tpl->assign('latestFaviconAsyncJob', lanlistFetchLatestOrganizerFaviconAsyncJobForDisplay($oid));
+    $tpl->assign('hasActiveFaviconAsyncJob', lanlistSelectActiveOrganizerFaviconJob($oid) !== false);
+    $tpl->assign('includeInlineEdit', true);
+    $tpl->assign('includeQuickModeration', true);
+
+    return $organizer;
+}
+

@@ -25,8 +25,9 @@
 <div style = "clear:both;">&nbsp;</div>
 
 {if $isModerator}
-<div class = "paralellContainer organizer-moderator-fields">
-	{include file='organizerModeratorFields.tpl'}
+<div class = "paralellContainer">
+	<h3>Moderation</h3>
+	{include file='organizerModeratorPanel.tpl' moderationContext='organizer'}
 </div>
 {/if}
 

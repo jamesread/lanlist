@@ -1,6 +1,7 @@
 /*
- * Quick moderation on the random organizer page (moderation.tpl): "No events — mark as checked" and the
- * banner upload save in place, without reloading, so the whole organizer can be dealt with before moving on.
+ * Quick moderation in the shared moderator panel (organizerModeratorPanel.tpl, on the random queue and the
+ * organizer page): "mark as checked" and the banner upload save in place, without reloading, so the whole
+ * organizer can be dealt with before moving on.
  *
  * Both are ordinary forms that POST to /api/v1/ and work without JavaScript; this sends them with
  * Accept: application/json instead. If the answer is not JSON (the misc.php shim, when the page was
