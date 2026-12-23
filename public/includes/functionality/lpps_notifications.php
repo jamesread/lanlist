@@ -1,9 +1,10 @@
 <?php
 
 /**
- * Notifications for what the LPPS sync (scripts/lpps_import.py) changed, sent with the same senders,
- * templates and email preferences as edits made on the site. The Python crawler hands its changes to
- * scripts/send-lpps-notifications.php, which calls lanlistSendLppsNotifications().
+ * The PHP half of the LPPS sync (scripts/lpps_import.py): publishing through the site's publish path
+ * (lanlistSetEventPublished(): publish checks, audit log), and the notifications for what changed, sent
+ * with the same senders, templates and email preferences as edits made on the site. The Python crawler
+ * hands its results to scripts/send-lpps-notifications.php, which calls lanlistSendLppsNotifications().
  */
 
 declare(strict_types=1);
@@ -11,21 +12,25 @@ declare(strict_types=1);
 require_once __DIR__ . '/edit_notifications.php';
 require_once __DIR__ . '/event_publishing.php';
 
+use libAllure\Logger;
+
 /** How the sync is named in notification emails ("Created by ...", "edited by ..."). */
 const LANLIST_LPPS_EDITOR_NAME = 'the LPPS feed sync';
 
 /**
  * Payload, all keys optional:
  *   organizers: list of {organizerId, before, after}  (organizer fields the sync changed)
- *   eventsCreated: list of event ids
- *   eventsUpdated: list of {eventId, before, after}   (event fields the sync changed)
+ *   eventsCreated: list of {eventId, publish}         (new events, inserted unpublished; publish = the feed
+ *                                                      wants it published)
+ *   eventsUpdated: list of {eventId, before, after}   (event fields the sync changed; never "published")
+ *   publishRequests: list of {eventId, publish}       (e.g. unpublish an event the feed marks cancelled)
  *
  * @param array<string, mixed> $payload
- * @return array{organizerEdits: int, eventsCreated: int, eventEdits: int, publishChanges: int}
+ * @return array{organizerEdits: int, eventsCreated: int, eventEdits: int, publishChanges: int, publishBlocked: int}
  */
 function lanlistSendLppsNotifications(array $payload): array
 {
-    $summary = ['organizerEdits' => 0, 'eventsCreated' => 0, 'eventEdits' => 0, 'publishChanges' => 0];
+    $summary = ['organizerEdits' => 0, 'eventsCreated' => 0, 'eventEdits' => 0, 'publishChanges' => 0, 'publishBlocked' => 0];
 
     foreach ($payload['organizers'] ?? [] as $change) {
         $changes = lanlistCollectOrganizerEditChanges((array) ($change['before'] ?? []), (array) ($change['after'] ?? []));
@@ -35,9 +40,16 @@ function lanlistSendLppsNotifications(array $payload): array
         }
     }
 
-    foreach ($payload['eventsCreated'] ?? [] as $eventId) {
-        // One email per new event; it says whether the event is already published.
-        lanlistSendNewEventNotifications((int) $eventId, 0, LANLIST_LPPS_EDITOR_NAME, 0);
+    foreach ($payload['eventsCreated'] ?? [] as $created) {
+        $created = is_array($created) ? $created : ['eventId' => $created, 'publish' => false];
+        $eventId = (int) $created['eventId'];
+
+        // Publish first, without its own email: the one "New event" email says whether it is published.
+        if (!empty($created['publish'])) {
+            lanlistLppsSetEventPublished($eventId, true, false, $summary);
+        }
+
+        lanlistSendNewEventNotifications($eventId, 0, LANLIST_LPPS_EDITOR_NAME, 0);
         $summary['eventsCreated']++;
     }
 
@@ -51,12 +63,38 @@ function lanlistSendLppsNotifications(array $payload): array
             lanlistSendEventEditNotifications($eventId, LANLIST_LPPS_EDITOR_NAME, $changes);
             $summary['eventEdits']++;
         }
+    }
 
-        if (!lanlistEditValuesEqual($before['published'] ?? null, $after['published'] ?? null)) {
-            lanlistSendEventPublishedNotifications(fetchEvent($eventId), LANLIST_LPPS_EDITOR_NAME);
-            $summary['publishChanges']++;
-        }
+    foreach ($payload['publishRequests'] ?? [] as $request) {
+        lanlistLppsSetEventPublished((int) $request['eventId'], !empty($request['publish']), true, $summary);
     }
 
     return $summary;
+}
+
+/**
+ * Publishes or unpublishes through lanlistSetEventPublished(), so the publish checks apply; an event
+ * they block stays unpublished, and the reason is logged against the organizer.
+ *
+ * @param array<string, int> $summary
+ */
+function lanlistLppsSetEventPublished(int $eventId, bool $publish, bool $notify, array &$summary): void
+{
+    $wasPublished = !empty((int) (fetchEvent($eventId)['published'] ?? 0));
+    $result = lanlistSetEventPublished($eventId, $publish, LANLIST_LPPS_EDITOR_NAME, $notify);
+
+    if ($result['ok']) {
+        if ($wasPublished !== $result['published']) {
+            $summary['publishChanges']++;
+        }
+        return;
+    }
+
+    $summary['publishBlocked']++;
+    $event = fetchEvent($eventId);
+    Logger::messageWarning(
+        'LPPS sync: event ' . $event['eventTitle'] . ' (#' . $eventId . ') left unpublished: ' . $result['message'],
+        'LPPS_CRAWL',
+        ['relatedOrganizer' => (int) ($event['organizerId'] ?? 0)]
+    );
 }

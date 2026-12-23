@@ -183,7 +183,7 @@ def fetch_lpps_json(url: str) -> tuple[bool, Any, str]:
 def send_lpps_notifications(notifications: dict[str, Any] | None) -> str:
     """Emails the organizer's users about what the sync changed, through the web app's own senders
     (scripts/send-lpps-notifications.php). Returns a short result for the crawl log."""
-    if not notifications or not any(notifications.get(k) for k in ("organizers", "eventsCreated", "eventsUpdated")):
+    if not notifications or not any(notifications.get(k) for k in ("organizers", "eventsCreated", "eventsUpdated", "publishRequests")):
         return "notifications: none"
     php = os.environ.get("LANLIST_PHP_BINARY") or shutil.which("php") or "php"
     script = Path(__file__).resolve().parent / "send-lpps-notifications.php"

@@ -12,7 +12,7 @@ For each organizer with a non-empty **`lppsUrl`** and **`lppsAdminDisabled = 0`*
 4. Updates **`lppsLastCrawl`**, **`lppsCrawlSuccess`**, **`lppsCrawlResult`**
 5. Writes one row to **`logs`** (`eventType` **`LPPS_CRAWL`**, `relatedOrganizer` set)
 6. Writes one row to **`logs`** per field it creates or changes (`eventType` **`LPPS_FIELD_CHANGE`**, `relatedOrganizer` set), e.g. `LPPS sync: event 'SX32' (#812): dateStart '2027-11-05 18:00:00' -> '2027-11-05 17:00:00'`. This covers the organizer's details, new and updated events, new venues, and feed venues linked to existing ones. An event whose fields all match the feed is not updated and logs nothing (counted as `unchanged`).
-7. Emails the organizer's users about what changed, exactly as if the change were made on the site (same templates and email preferences, sent as "the LPPS feed sync"): an "Organizer updated" email for organizer details, one "New event" email per new event (saying whether it is published), "Event updated" emails for changed events, and the published/unpublished email when an event's published state changes. The crawler passes its changes to `scripts/send-lpps-notifications.php` as JSON; the outcome is added to the `LPPS_CRAWL` summary row (`notifications: ...`).
+7. Emails the organizer's users about what changed, exactly as if the change were made on the site (same templates and email preferences, sent as "the LPPS feed sync"): an "Organizer updated" email for organizer details, one "New event" email per new event (saying whether it is published), "Event updated" emails for changed events, and the unpublished email when a cancelled event is unpublished. The crawler passes its changes to `scripts/send-lpps-notifications.php` as JSON; the outcome is added to the `LPPS_CRAWL` summary row (`notifications: ...`).
 
 Organizers **without** an LPPS URL or with **admin crawl disabled** are not selected and produce **no** log lines (silent skip).
 
@@ -22,9 +22,10 @@ Organizers **without** an LPPS URL or with **admin crawl disabled** are not sele
 - Events require **`publisherUniqueId`**, **`name`**, **`startDate`**, and **`endDate`**; invalid rows are skipped (each skip logged as **`LPPS_CRAWL`** / WARN with the reason).
 - Venues require **`publisherUniqueId`**, **`name`**, **`gpsLatitude`**, **`gpsLongitude`**, and optional **`countryCode`** (ISO 3166-1 alpha-2); mapped via **`organizer_lpps_venues`**.
 - Organisation **`websiteUrl`**, **`steamGroupUrl`**, **`discordInviteUrl`**, and **`description`** are synced to the lanlist organizer row. A field the feed leaves out or empties keeps its current value.
-- **`eventStatus`** `EventCancelled` imports with **`published`** = 0. Policy fields use v2 bitsets (`sleeping`, `alcoholPolicy`, etc.). Tickets come from **`event.tickets[]`**.
+- Policy fields use v2 bitsets (`sleeping`, `alcoholPolicy`, etc.). Tickets come from **`event.tickets[]`**.
 - Text fields are stripped to plain text; only **http/https** URLs are stored.
-- New events are **`published`** only when the organizer is already published; updates do not change **`published`**.
+- New events are inserted unpublished, then published through the site's publish path (`lanlistSetEventPublished()`: the publish checks in `lanlistEventPublishBlockers()`, a `TOGGLE_EVENT_PUBLISHED` audit entry by "the LPPS feed sync") when the organizer is published and the event isn't cancelled. An event the checks block stays unpublished, with an `LPPS_CRAWL` warning saying why.
+- Updates never publish or unpublish, so a moderator's choice sticks, except that an event the feed marks **`EventCancelled`** is unpublished (through the same path, with the unpublished email).
 - Events missing from the feed are left unchanged (no auto-delete).
 - Optional **`LANLIST_LPPS_IMPORT_USER_ID`** in config sets **`events.createdBy`** (defaults to the lowest user id).
 

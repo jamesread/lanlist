@@ -493,8 +493,10 @@ def fetch_existing_lpps_event(cursor, organizer_id: int, publisher_id: str) -> i
 
 
 # The event columns the sync writes (besides organizer and lppsSiteUniqueId, which identify it).
+# Not "published": events are inserted unpublished and published through the site's publish path
+# (lanlistSetEventPublished(), with its checks) by scripts/send-lpps-notifications.php.
 EVENT_SYNC_FIELDS = [
-    "title", "venue", "dateStart", "dateFinish", "published", "website", "blurb",
+    "title", "venue", "dateStart", "dateFinish", "website", "blurb",
     "showers", "sleeping", "alcohol", "smoking", "ageRestrictions", "numberOfSeats",
     "networkMbps", "internetMbps", "priceOnDoor", "priceInAdv", "currency",
     "ticketsNotReleasedUntil",
@@ -502,6 +504,7 @@ EVENT_SYNC_FIELDS = [
 
 
 def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> int:
+    """Inserts the event unpublished; the caller asks the PHP side to publish it if the feed wants that."""
     cursor.execute(
         """INSERT INTO events (
                title, organizer, venue, dateStart, dateFinish, published, website, blurb,
@@ -515,7 +518,7 @@ def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> int:
                %(priceOnDoor)s, %(priceInAdv)s, %(currency)s, %(ticketsNotReleasedUntil)s,
                %(lppsSiteUniqueId)s, NOW(), %(createdBy)s
            )""",
-        {**row, "createdBy": created_by},
+        {**row, "published": 0, "createdBy": created_by},
     )
     conn.commit()
     event_id = int(cursor.lastrowid)
@@ -554,7 +557,6 @@ def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> dict[str, 
                venue = %(venue)s,
                dateStart = %(dateStart)s,
                dateFinish = %(dateFinish)s,
-               published = %(published)s,
                website = %(website)s,
                blurb = %(blurb)s,
                showers = %(showers)s,
@@ -637,7 +639,9 @@ def import_organisation_feed(
         "venues_created": 0,
     }
     # What changed, for scripts/send-lpps-notifications.php (see lpps_notifications.php for the shape).
-    notifications: dict[str, list[Any]] = {"organizers": [], "eventsCreated": [], "eventsUpdated": []}
+    notifications: dict[str, list[Any]] = {
+        "organizers": [], "eventsCreated": [], "eventsUpdated": [], "publishRequests": [],
+    }
     stats["notifications"] = notifications  # type: ignore[assignment]
 
     err = assert_lpps_v2_typed(organisation, "Organisation")
@@ -732,13 +736,26 @@ def import_organisation_feed(
             existing_id = fetch_existing_lpps_event(cursor, organizer_id, publisher_id)
             try:
                 if existing_id is None:
-                    notifications["eventsCreated"].append(insert_event(cursor, conn, row, created_by))
+                    new_id = insert_event(cursor, conn, row, created_by)
+                    notifications["eventsCreated"].append(
+                        {"eventId": new_id, "publish": bool(row["published"])}
+                    )
                     stats["events_inserted"] += 1
-                elif (event_change := update_event(cursor, conn, existing_id, row)) is not None:
-                    notifications["eventsUpdated"].append(event_change)
-                    stats["events_updated"] += 1
                 else:
-                    stats["events_unchanged"] += 1
+                    event_change = update_event(cursor, conn, existing_id, row)
+                    if event_change is not None:
+                        notifications["eventsUpdated"].append(event_change)
+                        stats["events_updated"] += 1
+                    else:
+                        stats["events_unchanged"] += 1
+                    # Updates never publish (a moderator may have unpublished it on purpose); a feed
+                    # that marks the event cancelled unpublishes it.
+                    if event_is_cancelled(event):
+                        current = fetch_row(cursor, "events", existing_id, ["published"]) or {}
+                        if int(current.get("published") or 0) == 1:
+                            notifications["publishRequests"].append(
+                                {"eventId": existing_id, "publish": False}
+                            )
             except Exception as ex:
                 record_event_skip(
                     cursor,

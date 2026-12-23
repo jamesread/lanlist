@@ -7,7 +7,8 @@ declare(strict_types=1);
  *
  * Every path that sets events.published = 1 must respect lanlistEventPublishBlockers():
  * misc.php?action=toggleEvent (viewEvent.php admin sidebar), json/setEventPublished.php
- * (moderator control panel button), FormNewEvent and FormEditEvent.
+ * (moderator control panel button), FormNewEvent, FormEditEvent, and the LPPS sync (which publishes
+ * through lanlistSetEventPublished(), see lpps_notifications.php).
  */
 
 use libAllure\Logger;
@@ -47,11 +48,16 @@ function lanlistEventPublishBlockers(array $event): array
  * Set an event's published state, enforcing publish blockers, logging, and emailing the
  * organizer's users (as toggleEvent always has).
  *
+ * $actorUsername names who did it in the audit log and email; null means the logged-in user. The LPPS
+ * sync passes its own name, and $notify = false for a new event, whose "New event" email covers it.
+ *
  * @return array{ok: bool, published: bool, message: string}
  */
-function lanlistSetEventPublished(int $eventId, bool $publish): array
+function lanlistSetEventPublished(int $eventId, bool $publish, ?string $actorUsername = null, bool $notify = true): array
 {
-    global $db, $tpl;
+    global $db;
+
+    $actorUsername ??= Session::getUser()->getUsername();
 
     $eventBefore = fetchEvent($eventId);
     $wasPublished = !empty((int) ($eventBefore['published'] ?? 0));
@@ -81,12 +87,16 @@ function lanlistSetEventPublished(int $eventId, bool $publish): array
 
     Logger::messageAudit(
         'Event ' . $event['eventTitle'] . ' (' . $eventId . ') publish toggled by '
-        . Session::getUser()->getUsername() . ': published ' . (int) $wasPublished . ' → ' . $nowPublished,
+        . $actorUsername . ': published ' . (int) $wasPublished . ' → ' . $nowPublished,
         'TOGGLE_EVENT_PUBLISHED',
         ['relatedOrganizer' => (int) $event['organizerId']]
     );
 
-    lanlistSendEventPublishedNotifications($event, Session::getUser()->getUsername());
+    if (!$notify) {
+        return ['ok' => true, 'published' => (bool) $nowPublished, 'message' => $nowPublished ? 'Event published.' : 'Event unpublished.'];
+    }
+
+    lanlistSendEventPublishedNotifications($event, $actorUsername);
 
     return [
         'ok' => true,
