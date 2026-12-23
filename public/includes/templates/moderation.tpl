@@ -9,16 +9,6 @@ dl {
 	gap: 1em;
 }
 
-.bad {
-	background-color: salmon;
-}
-
-.warn {
-	background-color: #fff8dc;
-	border-left: 3px solid goldenrod;
-	padding: 0.35em 0.5em;
-}
-
 li {
 	margin-bottom: 1em;
 }

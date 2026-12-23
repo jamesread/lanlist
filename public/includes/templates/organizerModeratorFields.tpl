@@ -1,14 +1,4 @@
 <style type="text/css">
-.organizer-moderator-fields .bad {
-	background-color: salmon;
-}
-
-.organizer-moderator-fields .warn {
-	background-color: #fff8dc;
-	border-left: 3px solid goldenrod;
-	padding: 0.35em 0.5em;
-}
-
 .organizer-moderator-fields dl {
 	display: grid;
 	grid-template-columns: max-content auto;

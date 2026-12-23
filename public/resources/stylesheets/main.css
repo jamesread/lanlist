@@ -779,8 +779,40 @@ img.favicon:hover {
   cursor: pointer;
 }
 
-td.warn {
-  background-color: #f7f7ae !important;
+/*
+ * Attention states for moderation and admin pages: .bad (a problem to fix) and .warn (worth a look).
+ * Blocks (a paragraph, a <dd> or <td>, a list item) get a tinted callout with a coloured left edge;
+ * a single word or number (<span>, <strong>) gets a small tinted pill. Colours are set below and in
+ * the dark-mode block.
+ */
+.bad,
+.warn {
+  --attention-text: #991b1b;
+  --attention-tint: #fef2f2;
+  --attention-edge: #dc2626;
+  color: var(--attention-text);
+}
+
+.warn {
+  --attention-text: #92400e;
+  --attention-tint: #fffbeb;
+  --attention-edge: #d97706;
+}
+
+p.bad, dd.bad, td.bad, li.bad, div.bad,
+p.warn, dd.warn, td.warn, li.warn, div.warn {
+  background-color: var(--attention-tint);
+  border-left: 3px solid var(--attention-edge);
+  border-radius: 4px;
+  padding: 0.4em 0.65em;
+}
+
+span.bad, strong.bad,
+span.warn:not(.moderator-impact-stat-note), strong.warn {
+  background-color: var(--attention-tint);
+  border-radius: 999px;
+  padding: 0.05em 0.5em;
+  font-weight: 600;
 }
 
 .moderator-newsletter-status {
@@ -1436,4 +1468,18 @@ button.link-button {
 
 button.link-button:hover {
 	text-decoration: underline;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bad {
+    --attention-text: #fca5a5;
+    --attention-tint: rgba(239, 68, 68, 0.14);
+    --attention-edge: #ef4444;
+  }
+
+  .warn {
+    --attention-text: #fcd34d;
+    --attention-tint: rgba(245, 158, 11, 0.14);
+    --attention-edge: #f59e0b;
+  }
 }
