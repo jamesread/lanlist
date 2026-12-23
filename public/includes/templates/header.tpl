@@ -65,7 +65,7 @@
 				<li><a href = "{url to=map}">Map</a></li>
 				<li><a href = "{url to=events}">List</a></li>
 			{if $isModerator}
-				<li><a href = "siteChecks.php">Moderation</a></li>
+				<li><a href = "{url to="moderation"}">Moderation</a></li>
 			{/if}
 			{if $isLoggedIn}
 				<li><strong><a href = "account.php">{$username}</a></strong></li>

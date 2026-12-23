@@ -13,8 +13,6 @@ use OliveTin\Api\OliveTinApiException;
 /** Organizer actions: delete, mark last checked, queue a favicon fetch (were misc.php actions). */
 final class OrganizersController
 {
-    private const FAVICON_RETURN = 'moderation-rando.php';
-
     public function delete(int $id): Result
     {
         $user = Auth::requirePriv('DELETE_ORGANIZER');
@@ -54,7 +52,7 @@ final class OrganizersController
         );
 
         $organizerId = (int) $organizer['id'];
-        $redirectUrl = $returnToOrganizer ? url('organizer', ['id' => $organizerId]) : 'siteChecks.php';
+        $redirectUrl = $returnToOrganizer ? url('organizer', ['id' => $organizerId]) : url('moderation');
 
         return Result::action('Updated last checked field for organizer: ' . $organizer['title'], $redirectUrl);
     }
@@ -187,7 +185,7 @@ final class OrganizersController
     {
         return Result::action(
             $message,
-            self::FAVICON_RETURN,
+            url('moderation.random'),
             $status < 400 ? ['ok' => true, 'message' => $message] : ['ok' => false, 'error' => $message],
             $status
         );

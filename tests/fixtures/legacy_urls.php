@@ -142,9 +142,8 @@ $cases = [
     ['path' => '/siteChecks.php', 'user' => $plain, 'denied' => 'You dont have the MODERATOR permission.'],
     ['path' => '/siteChecks.php', 'user' => $mod, 'title' => 'Moderator control panel'],
     ['path' => '/siteChecks.php', 'user' => $admin, 'title' => 'Moderator control panel'],
-    // moderation-rando.php uses Session::requirePriv, which throws a bare Exception (no login redirect).
-    ['path' => '/moderation-rando.php', 'error' => ''],
-    ['path' => '/moderation-rando.php', 'user' => $plain, 'error' => ''],
+    ['path' => '/moderation-rando.php', 'redirect' => $loginRedirect],
+    ['path' => '/moderation-rando.php', 'user' => $plain, 'denied' => 'You dont have the MODERATOR permission.'],
     ['path' => '/moderation-rando.php', 'user' => $mod, 'contains' => ['Last Checked']],
 
     // formHandler.php: rendering forms (GET never submits; a form only processes a POST of its submit button).

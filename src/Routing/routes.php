@@ -26,6 +26,8 @@ return static function (RouteCollector $r): void {
     $page('/venues/{id:[0-9]+}', 'viewVenue.php');
     $page('/users/{id:[0-9]+}', 'viewUser.php');
     $page('/login', 'login.php');
+    $page('/moderation', 'siteChecks.php');
+    $page('/moderation/random', 'moderation-rando.php');
 
     \Lanlist\Api\V1\Routes::register($r);
 };

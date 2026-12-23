@@ -131,7 +131,7 @@ final class EventsController
             throw ApiException::serverError('Could not mark tickets not yet released.', $e);
         }
 
-        $redirect = $returnToEvent ? url('event', ['id' => $id]) : 'siteChecks.php';
+        $redirect = $returnToEvent ? url('event', ['id' => $id]) : url('moderation');
 
         if (!$result['ok']) {
             return Result::action($result['message'], $redirect, ['ok' => false, 'error' => $result['message']], 409);

@@ -28,6 +28,8 @@ final class UrlsTest extends TestCase
         yield 'venue ignores title' => ['venue', ['id' => 277, 'title' => 'Hall'], 'viewVenue.php?id=277', '/venues/277'];
         yield 'user' => ['user', ['id' => 562], 'viewUser.php?id=562', '/users/562'];
         yield 'login' => ['login', ['formLogin-username' => 'a b&c'], 'login.php?formLogin-username=a%20b%26c', '/login?formLogin-username=a%20b%26c'];
+        yield 'moderation' => ['moderation', [], 'siteChecks.php', '/moderation'];
+        yield 'moderation random, action param' => ['moderation.random', ['stale' => 5], 'moderation-rando.php?stale=5', '/moderation/random?stale=5'];
         yield 'null and empty params dropped' => ['events', ['mode' => null, 'country' => ''], 'eventsList.php', '/events'];
 
         // API actions: the /api/v1/ path, or the shim that serves the same action.
@@ -128,6 +130,8 @@ final class UrlsTest extends TestCase
         yield 'event, array id' => ['/viewEvent.php', ['id' => ['1']], null];
         yield 'array param dropped' => ['/eventsList.php', ['mode' => ['x']], '/events'];
         yield 'login' => ['login.php', ['formLogin-username' => 'pleb'], '/login?formLogin-username=pleb'];
+        yield 'moderation' => ['siteChecks.php', [], '/moderation'];
+        yield 'moderation random' => ['/moderation-rando.php', ['updateLastChecked' => '9'], '/moderation/random?updateLastChecked=9'];
         yield 'page without one' => ['/contact.php', [], null];
         yield 'json endpoint' => ['/json/inlineEdit.php', [], null];
     }

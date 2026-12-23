@@ -24,6 +24,8 @@ All PHP requests go through one front controller, `public/router.php`, which use
 | venue | `/venues/277` | `/viewVenue.php?id=277` |
 | user | `/users/562` | `/viewUser.php?id=562` |
 | login | `/login` | `/login.php` |
+| moderator control panel | `/moderation` | `/siteChecks.php` |
+| random organizer queue | `/moderation/random` | `/moderation-rando.php?...` |
 
 The routes are in `src/Routing/routes.php`; each one runs the old script, with the id from the
 path in `$_GET`. Link to these pages with `url('event', ['id' => $id, 'title' => $title])` in PHP

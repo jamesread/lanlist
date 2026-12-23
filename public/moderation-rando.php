@@ -7,10 +7,11 @@ use libAllure\Logger;
 
 require_once __DIR__ . '/includes/functionality/moderation.php';
 
+// Before the header: guests get the login redirect, other users the "no permission" page.
+requirePriv('MODERATOR');
+
 $tpl->assign('includeInlineEdit', true);
 require_once 'includes/widgets/header.php';
-
-Session::requirePriv('MODERATOR');
 
 $moderatorUsername = Session::getUser()->getUsername();
 
@@ -102,12 +103,12 @@ startSidebar();
 <div class = "infobox">
 <ul>
 
-<li><a href = "moderation-rando.php" class = "button">SKIP</a></li>
+<li><a href = "<?php echo htmlspecialchars(url('moderation.random')); ?>" class = "button">SKIP</a></li>
 <li><a href = "formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id=<?php echo (int) $selectedOrganizer['id']; ?>" class = "button">Edit organizer</a></li>
 <li><a href = "formHandler.php?formClazz=FormNewEvent&amp;formNewEvent-organizer=<?php echo (int) $selectedOrganizer['id']; ?>" class = "button">Create new event</a></li>
-<li><a href = "moderation-rando.php?updateLastChecked=<?php echo $selectedOrganizer['id']; ?>" class = "button">NO EVENTS</a></li>
-<li><a href = "moderation-rando.php?stale=<?php echo $selectedOrganizer['id']; ?>">MARK STALE</a></li>
-<li><a href = "siteChecks.php">Moderator control panel</a></li>
+<li><a href = "<?php echo htmlspecialchars(url('moderation.random', ['updateLastChecked' => (int) $selectedOrganizer['id']])); ?>" class = "button">NO EVENTS</a></li>
+<li><a href = "<?php echo htmlspecialchars(url('moderation.random', ['stale' => (int) $selectedOrganizer['id']])); ?>">MARK STALE</a></li>
+<li><a href = "<?php echo htmlspecialchars(url('moderation')); ?>">Moderator control panel</a></li>
 
 </ul>
 

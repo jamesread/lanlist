@@ -49,7 +49,7 @@ $issuesChecker = new EventsChecker();
 $issuesChecker->checkAllEvents();
 $eventIssuesNotification = $issuesChecker->getCount();
 $eventIssuesNotification = empty($eventIssuesNotification) ? null : '<strong>(' . $eventIssuesNotification . ')</strong>';
-$menuSystem->addIfPriv('MODERATOR', 'siteChecks.php', 'Moderation ' . $eventIssuesNotification, 'edit-find.png');
+$menuSystem->addIfPriv('MODERATOR', url('moderation'), 'Moderation ' . $eventIssuesNotification, 'edit-find.png');
 $menuSystem->addIfPriv('SCHEDULER_LIST', 'listSchedulerTasks.php', 'Jobs', 'time.png');
 $menuSystem->addIfPriv('USERLIST', 'listUsers.php', 'Users', 'system-users.png');
 $menuSystem->addIfPriv('GROUPLIST', 'listGroups.php', 'Groups', 'system-users.png');

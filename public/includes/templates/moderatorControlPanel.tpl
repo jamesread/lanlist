@@ -12,7 +12,7 @@
 </p>
 
 <ul>
-	<li><a href="moderation-rando.php">Random organizer queue</a></li>
+	<li><a href="{url to="moderation.random"}">Random organizer queue</a></li>
 	<li><a href="joinRequests.php">Join requests</a></li>
 	<li><a href="listSchedulerTasks.php">Background jobs</a></li>
 </ul>

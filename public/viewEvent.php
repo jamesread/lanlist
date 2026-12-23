@@ -148,7 +148,7 @@ if ($canEditEvent) {
             if (!empty($checkedEvent['canPublish'])) {
                 echo '<p class = "subtle">Passes every other check, ready to publish.</p>';
             }
-            echo '<p class = "subtle"><a href = "siteChecks.php#events-with-issues">Moderator control panel</a></p>';
+            echo '<p class = "subtle"><a href = "' . htmlspecialchars(url('moderation')) . '#events-with-issues">Moderator control panel</a></p>';
         }
     }
 

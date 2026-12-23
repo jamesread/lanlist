@@ -140,7 +140,7 @@ final class UrlInventoryTest extends TestCase
                 if (preg_match('#^\s*(\*|//|/\*)#', $line) || preg_match('#\b(require|include)(_once)?\b|basename\(#', $line)) {
                     continue;
                 }
-                if (preg_match('#(?<![\w/.-])(viewEvent|viewOrganizer|viewVenue|viewUser|eventsList|eventsMap|listOrganizers|listVenues|login)\.php(\?|[\'"])#', $line)) {
+                if (preg_match('#(?<![\w/.-])(viewEvent|viewOrganizer|viewVenue|viewUser|eventsList|eventsMap|listOrganizers|listVenues|login|siteChecks|moderation-rando)\.php(\?|[\'"])#', $line)) {
                     $found[] = $rel . ':' . ($n + 1) . '  ' . trim($line);
                 }
             }

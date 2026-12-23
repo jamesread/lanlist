@@ -20,7 +20,7 @@ ul {
 
 <p>Hey.</p>
 
-<p>This is a {$siteTitle} <strong>moderator newsletter</strong> — the same site-check snapshot as the <a href="{$siteBaseUrl}/siteChecks.php">moderator control panel</a>, as of {$newsletterFinishDate}.</p>
+<p>This is a {$siteTitle} <strong>moderator newsletter</strong> — the same site-check snapshot as the <a href="{url to="moderation" absolute=true}">moderator control panel</a>, as of {$newsletterFinishDate}.</p>
 
 {if $moderatorImpact}
 {include file='moderatorImpactSummary.tpl'}
