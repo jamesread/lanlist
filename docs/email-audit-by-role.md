@@ -90,10 +90,13 @@ Moderators linked to an organizer (`users.organization` set) can **also** receiv
 | Password reset | `FormRequestPasswordReset.php` | Guest submits email on reset form (must not be logged in) | `Password Reset Requested` | Plain text reset code |
 | Event published / unpublished | `misc.php?action=toggleEvent` | Moderator toggles publish state | `Event: {title} has been published!` / `…unpublished.` | HTML from `email.eventToggled.tpl` |
 | Post-event reminder | `scripts/run-post-event-reminders.php` (OliveTin daily) | Published event finished ~2 days ago; organizer has no other upcoming events | `How did {title} go?` | HTML from `email.postEventReminder.tpl` |
+| Add upcoming events nag | `scripts/run-event-nags.php` (OliveTin daily; sends only when `EVENT_NAGS` is true) | Organizer not stale, no upcoming events | `Any upcoming events for {organizer}?` | HTML from `email.addUpcomingEvents.tpl` |
 
 **Event toggle recipients:** every user where `users.organization = event.organizer`, **regardless of primary group**. In practice mostly gid 2 Users; also includes organizer-linked moderators/admins.
 
 **Post-event reminder recipients:** organizer-linked users with email where `organizerUpdateEmails != 'never'`. Skipped when the organizer still has any published event with `dateFinish > NOW()`. Throttled to one email per user per rolling 30 days (`lastPostEventReminderEmailDate`).
+
+**Nag recipients:** organizer-linked users with a valid email where `organizerUpdateEmails != 'never'`, who are not dormant (logged in within 3 years), and were neither nagged (`organizer_event_nags`) nor sent a post-event reminder in the last 30 days. Never the organizer's generic email. At most 25 organizers per run, least recently nagged first.
 
 **Not sent to regular users:**
 
@@ -107,7 +110,7 @@ Moderators linked to an organizer (`users.organization` set) can **also** receiv
 
 | Trigger | File / entrypoint | When | Who can send | Content |
 |---|---|---|---|---|
-| Send email to user | `FormSendEmailToUser.php` | Staff submits form from user management | Requires `SEND_EMAIL` priv | Custom HTML; templates: `default`, `eventToggled`, `addYourRecentEvents` |
+| Send email to user | `FormSendEmailToUser.php` | Staff submits form from user management | Requires `SEND_EMAIL` priv | Custom HTML; templates: `default`, `eventToggled` |
 
 **Recipient:** whatever address is entered — usually the target user’s profile email, not strictly enforced.
 
@@ -117,7 +120,6 @@ Moderators linked to an organizer (`users.organization` set) can **also** receiv
 |---|---|
 | `email.default.tpl` | Generic message |
 | `email.eventToggled.tpl` | Publish/unpublish notification |
-| `email.addYourRecentEvents.tpl` | “Nag to add recent events” (linked from `viewUser.php`) |
 
 Uses custom HTML footer; calls `sendEmail(..., false)` to skip the standard footer.
 
@@ -131,6 +133,7 @@ Uses custom HTML footer; calls `sendEmail(..., false)` to skip the standard foot
 | Password reset code | Any registered user (matched by email) | User self-service (logged out) | Yes |
 | Event publish / unpublish | Organizer-linked users | Moderator (`TOGGLE_EVENT_PUBLISHED`) | Yes |
 | Post-event reminder | Organizer-linked users (`organizerUpdateEmails`) | OliveTin / `run-post-event-reminders.php` | Yes |
+| Add upcoming events nag | Organizer-linked users (`organizerUpdateEmails`) | OliveTin / `run-event-nags.php` | Yes |
 | Moderator newsletter | Admins and moderators (gid 102, 103) | OliveTin / `run-newsletter.php` | Yes |
 | Manual staff email | Any address | Staff with `SEND_EMAIL` (see gaps) | No |
 

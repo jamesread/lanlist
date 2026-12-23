@@ -22,6 +22,7 @@ $user = $stmt->fetchRow();
 define('TITLE', 'User: ' . $user['username']);
 require_once 'includes/widgets/header.php';
 
+$user['dormant'] = Session::hasPriv('MODERATOR') && lanlistUserIsDormant($user['lastLogin'] ?? null);
 $tpl->assign('viewUser', $user);
 
 if (Session::getUser()->hasPriv('USER_EMAIL_LOG')) {
@@ -52,10 +53,6 @@ if (Session::getUser()->hasPriv('EDIT_USER')) {
         $menu->add(null, 'Send email - no email address for this user');
     } else {
         $menu->add('formHandler.php?formClazz=FormSendEmailToUser&formSendEmailToUser-uid=' . $user['id'], 'Send email');
-
-		$menuEmail = new HtmlLinksCollection('Send email');
-        $menuEmail = $menu->addChildCollection('Send email', $menuEmail);
-        $menuEmail->add('formHandler.php?formClazz=FormSendEmailToUser&formSendEmailToUser-uid=' . $user['id'] . '&template=addYourRecentEvents', 'Template: Nag to add recent events');
     }
 
     $tpl->assign('linkCollection', $menu);

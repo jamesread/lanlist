@@ -90,7 +90,7 @@ SQL;
 /**
  * Users linked to an organizer (users.organization), for its "Associated users" list.
  *
- * @return list<array{id: int|string, username: string, lastLogin: ?string}>
+ * @return list<array{id: int|string, username: string, lastLogin: ?string, dormant: bool}>
  */
 function fetchOrganizerAssociatedUsers(int $organizerId): array
 {
@@ -100,7 +100,27 @@ function fetchOrganizerAssociatedUsers(int $organizerId): array
     $stmt->bindValue(':organizer', $organizerId);
     $stmt->execute();
 
-    return $stmt->fetchAll();
+    $users = $stmt->fetchAll();
+    foreach ($users as &$user) {
+        $user['dormant'] = lanlistUserIsDormant($user['lastLogin'] ?? null);
+    }
+
+    return $users;
+}
+
+/** Years without a login after which a user is "dormant": never nagged, and labelled for moderators. */
+const LANLIST_DORMANT_USER_YEARS = 3;
+
+/** A user who hasn't logged in for LANLIST_DORMANT_USER_YEARS years, or never has. */
+function lanlistUserIsDormant(?string $lastLogin, ?int $now = null): bool
+{
+    if ($lastLogin === null || $lastLogin === '' || str_starts_with($lastLogin, '0000')) {
+        return true;
+    }
+
+    $ts = strtotime($lastLogin);
+
+    return $ts === false || $ts < strtotime('-' . LANLIST_DORMANT_USER_YEARS . ' years', $now ?? time());
 }
 
 function fetchVenue($id)

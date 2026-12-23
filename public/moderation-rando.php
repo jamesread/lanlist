@@ -61,6 +61,7 @@ $selectedOrganizer = lanlistPrepareOrganizerModeratorPanel(fetchOrganizer((int) 
 $selectedOrganizer = lanlistAddOrganizerImageUrls($selectedOrganizer);
 $tpl->assign('associatedUsers', fetchOrganizerAssociatedUsers((int) $selectedOrganizer['id']));
 $tpl->assign('userlist', Session::hasPriv('USERLIST'));
+$tpl->assign('showDormant', true);
 
 $events = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, u.id as uid, u.username, v.id AS venueId, v.title AS venueTitle FROM events e LEFT JOIN venues v ON e.venue = v.id LEFT JOIN users u on e.createdBy = u.id WHERE e.organizer = :organizer ORDER BY e.dateStart DESC';
 $stmt = $db->prepare($events);

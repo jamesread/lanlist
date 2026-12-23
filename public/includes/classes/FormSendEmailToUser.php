@@ -81,7 +81,7 @@ EOF;
 
     private function loadTemplate()
     {
-        $allowedTemplates = ['default', 'eventToggled', 'addYourRecentEvents'];
+        $allowedTemplates = ['default', 'eventToggled'];
         $template = 'default';
 
         if (isset($_REQUEST['template']) && in_array((string)$_REQUEST['template'], $allowedTemplates, true)) {

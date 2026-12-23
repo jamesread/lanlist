@@ -18,6 +18,10 @@ if (!defined('LANLIST_JOB_TYPE_ORGANIZER_LPPS_CRAWL')) {
     define('LANLIST_JOB_TYPE_ORGANIZER_LPPS_CRAWL', 'organizer_lpps_crawl');
 }
 
+if (!defined('LANLIST_JOB_TYPE_EVENT_NAGS')) {
+    define('LANLIST_JOB_TYPE_EVENT_NAGS', 'event_nags');
+}
+
 if (!defined('LANLIST_JOB_TYPE_EMAIL_SEND')) {
     define('LANLIST_JOB_TYPE_EMAIL_SEND', 'email_send');
 }
@@ -37,6 +41,7 @@ function lanlistAsyncJobTypeLabels(): array
         LANLIST_JOB_TYPE_POST_EVENT_REMINDERS => 'Post-event reminders',
         LANLIST_JOB_TYPE_ORGANIZER_LPPS_CRAWL => 'Organizer LPPS crawl',
         LANLIST_JOB_TYPE_EMAIL_SEND => 'Send queued emails',
+        LANLIST_JOB_TYPE_EVENT_NAGS => 'Nag organizers to add events',
     ];
 }
 
@@ -448,4 +453,77 @@ function lanlistAbandonAsyncJob(int $jobId)
     }
 
     return $row;
+}
+
+/**
+ * Starts a site-wide (not per-organizer) job row: the given --job-id when OliveTin created one, else a new row.
+ *
+ * @param array<string, mixed> $metadata
+ */
+function lanlistStartAsyncJob(string $jobType, ?int $jobId, array $metadata): int
+{
+    global $db;
+
+    $metadataJson = json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+
+    if ($jobId === null || $jobId <= 0) {
+        $ins = $db->prepare(
+            'INSERT INTO async_jobs (job_type, organizer_id, status, metadata, started_at) VALUES (:jt, NULL, \'processing\', :meta, NOW())'
+        );
+        $ins->bindValue(':jt', $jobType);
+        $ins->bindValue(':meta', $metadataJson);
+        $ins->execute();
+
+        return (int) $db->lastInsertId();
+    }
+
+    $sel = $db->prepare('SELECT job_type FROM async_jobs WHERE id = :id LIMIT 1');
+    $sel->bindValue(':id', $jobId, \PDO::PARAM_INT);
+    $sel->execute();
+    $row = $sel->fetchRow();
+    if ($row === false || $row === null) {
+        throw new InvalidArgumentException('async_jobs row not found id=' . $jobId);
+    }
+    if ((string) $row['job_type'] !== $jobType) {
+        throw new InvalidArgumentException('job #' . $jobId . ' is not a ' . $jobType . ' job');
+    }
+
+    $up = $db->prepare(
+        'UPDATE async_jobs SET status = \'processing\', started_at = NOW(), metadata = :meta, error_message = NULL WHERE id = :id AND job_type = :jt LIMIT 1'
+    );
+    $up->bindValue(':meta', $metadataJson);
+    $up->bindValue(':id', $jobId, \PDO::PARAM_INT);
+    $up->bindValue(':jt', $jobType);
+    $up->execute();
+
+    return $jobId;
+}
+
+/**
+ * @param array<string, mixed> $metadata saved with the job, e.g. the run's summary
+ */
+function lanlistFinishAsyncJob(int $jobId, string $jobType, array $metadata): void
+{
+    global $db;
+
+    $up = $db->prepare(
+        'UPDATE async_jobs SET status = \'completed\', finished_at = NOW(), error_message = NULL, metadata = :meta WHERE id = :id AND job_type = :jt LIMIT 1'
+    );
+    $up->bindValue(':meta', json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+    $up->bindValue(':id', $jobId, \PDO::PARAM_INT);
+    $up->bindValue(':jt', $jobType);
+    $up->execute();
+}
+
+function lanlistFailAsyncJob(int $jobId, string $jobType, string $message): void
+{
+    global $db;
+
+    $up = $db->prepare(
+        'UPDATE async_jobs SET status = \'failed\', finished_at = NOW(), error_message = :em WHERE id = :id AND job_type = :jt LIMIT 1'
+    );
+    $up->bindValue(':em', substr(trim($message), 0, 62000));
+    $up->bindValue(':id', $jobId, \PDO::PARAM_INT);
+    $up->bindValue(':jt', $jobType);
+    $up->execute();
 }

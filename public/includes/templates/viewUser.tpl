@@ -11,7 +11,7 @@
 		{/if}
 		</li>
 		<li><strong>Primary group:</strong> <a href = "viewGroup.php?id={$viewUser.groupId}">{$viewUser.groupTitle}</a></li>
-		<li><strong>Last login:</strong> {$viewUser.lastLogin}</li>
+		<li><strong>Last login:</strong> {$viewUser.lastLogin}{if !empty($viewUser.dormant)} <span class = "warn" title = "No login for 3+ years: not sent nag emails">dormant</span>{/if}</li>
 		<li><strong>Registered:</strong> {$viewUser.registered}</li>
 		<li><strong>Email:</strong> {$viewUser.email}</li>
 

@@ -38,6 +38,21 @@
 		{/if}
 	</dd>
 
+	{if isset($eventNagStatus) && $eventNagStatus}
+	<dt>Nag emails</dt>
+	<dd>
+		<p>{if $eventNagStatus.lastNaggedAt}Last nagged {$eventNagStatus.lastNaggedAt|escape:'html'}: {$eventNagStatus.lastNaggedCount} user(s).{else}Never nagged.{/if}
+		{$eventNagStatus.message|escape:'html'}</p>
+		{if !empty($eventNagStatus.users)}
+		<ul class = "event-nag-users">
+			{foreach from = $eventNagStatus.users item = nagUser}
+			<li>{$nagUser.username|escape:'html'}: {if $nagUser.reason}<span class = "warn">{$nagUser.reason|escape:'html'}</span>{else}will be emailed{/if}</li>
+			{/foreach}
+		</ul>
+		{/if}
+	</dd>
+	{/if}
+
 	{if !empty($organizer.genericEmail)}
 	<dt>Generic email</dt>
 	<dd><a href = "formHandler.php?formClazz=FormSendEmailToUser&amp;formSendEmailToUser-email={$organizer.genericEmail|escape:'url'}">{$organizer.genericEmail|escape:'html'}</a></dd>

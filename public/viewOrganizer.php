@@ -72,6 +72,7 @@ if ($canSeeOrganizerInternals) {
 }
 
 $tpl->assign('userlist', Session::hasPriv('USERLIST'));
+$tpl->assign('showDormant', Session::hasPriv('MODERATOR'));
 $tpl->display('viewOrganizer.tpl');
 
 startSidebar();

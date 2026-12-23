@@ -83,6 +83,7 @@ function lanlistEnrichOrganizerForModeratorView(array $organizer): array
 function lanlistPrepareOrganizerModeratorPanel(array $organizer, \libAllure\Template $tpl): array
 {
     require_once __DIR__ . '/async_jobs.php';
+    require_once __DIR__ . '/event_nags.php';
 
     applyOrganizerPlatformInviteHrefs($organizer);
     $organizer = lanlistEnrichOrganizerForModeratorView($organizer);
@@ -91,6 +92,7 @@ function lanlistPrepareOrganizerModeratorPanel(array $organizer, \libAllure\Temp
     $oid = (int) $organizer['id'];
     $tpl->assign('latestFaviconAsyncJob', lanlistFetchLatestOrganizerFaviconAsyncJobForDisplay($oid));
     $tpl->assign('hasActiveFaviconAsyncJob', lanlistSelectActiveOrganizerFaviconJob($oid) !== false);
+    $tpl->assign('eventNagStatus', lanlistEventNagPanelStatus($organizer));
     $tpl->assign('includeInlineEdit', true);
     $tpl->assign('includeQuickModeration', true);
 
