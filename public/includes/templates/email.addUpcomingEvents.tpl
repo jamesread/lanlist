@@ -33,7 +33,8 @@ If your events are listed on your own website, you can also publish a <a href="{
 </p>
 
 <p>
-Not planning another event for a while? No problem: thanks for listing with us, and we hope to see you back when the next one is on the calendar.
+Not planning another event for a while? No problem: thanks for listing with us.
+<a href="{$inactiveUrl|escape:'html'}">Mark {$organizer.title|escape:'html'} as inactive</a> on its page and we'll stop reminding you until it's active again.
 </p>
 
 </body>

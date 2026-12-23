@@ -42,6 +42,8 @@ $actions = [
         fromRequestRequireInt('id'),
         (string) ($_REQUEST['return'] ?? 'random')
     ),
+    'markOrganizerInactive' => static fn () => (new OrganizersController())->markInactive(fromRequestRequireInt('id')),
+    'markOrganizerActive' => static fn () => (new OrganizersController())->markActive(fromRequestRequireInt('id')),
     'uploadOrganizerBanner' => static fn () => (new OrganizersController())->uploadBanner(fromRequestRequireInt('id')),
     'enqueueOrganizerFaviconFetch' => static fn () => (new OrganizersController())->enqueueFaviconFetch(
         fromRequestRequireInt(isset($_REQUEST['organizerId']) ? 'organizerId' : 'id')

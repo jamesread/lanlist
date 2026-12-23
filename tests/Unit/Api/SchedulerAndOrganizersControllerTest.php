@@ -159,6 +159,95 @@ final class SchedulerAndOrganizersControllerTest extends ActionTestCase
         $this->assertSame([], $this->db->writes());
     }
 
+    /** @param array<string, mixed> $overrides */
+    private function scriptOrganizer322(array $overrides = [], int $upcoming = 0): void
+    {
+        $this->db->on('/FROM\s+organizers o/', [array_merge(['id' => 322, 'title' => 'Their Organizer', 'assumedStale' => null], $overrides)]);
+        $this->db->on('/AS upcoming FROM events/', [['upcoming' => $upcoming]]);
+    }
+
+    public function testAnOrganizersOwnUserCanMarkItInactive(): void
+    {
+        $this->loginAs('orgie', [], 42, 322);
+        $this->scriptOrganizer322();
+
+        $result = (new OrganizersController())->markInactive(322);
+
+        $this->assertSame('UPDATE organizers SET assumedStale = NOW() WHERE id = :id LIMIT 1', $this->db->writes()[0]['sql']);
+        $this->assertSame([':id' => 322], $this->db->writes()[0]['params']);
+        $this->assertStringContainsString('as inactive', $result->message);
+        $this->assertSame('viewOrganizer.php?id=322', $result->redirect);
+        $log = $this->appLog();
+        $this->assertSame(['ORGANIZER_MARK_INACTIVE', 'Organizer Their Organizer (322) marked inactive by orgie', 322], [$log[0]['eventType'], $log[0]['content'], $log[0]['metadata']['relatedOrganizer']]);
+    }
+
+    public function testAnOrganizerWithUpcomingEventsCannotBeMarkedInactive(): void
+    {
+        $this->loginAs('orgie', [], 42, 322);
+        $this->scriptOrganizer322([], 1);
+
+        try {
+            (new OrganizersController())->markInactive(322);
+            $this->fail('expected a refusal');
+        } catch (ApiException $e) {
+            $this->assertSame(ApiException::CONFLICT, $e->kind);
+            $this->assertStringContainsString('has upcoming events', $e->getMessage());
+        }
+
+        $this->assertSame([], $this->db->writes());
+    }
+
+    public function testMarkingActiveClearsInactive(): void
+    {
+        $this->loginAs('orgie', [], 42, 322);
+        $this->scriptOrganizer322(['assumedStale' => '2026-12-01 10:00:00']);
+
+        $result = (new OrganizersController())->markActive(322);
+
+        $this->assertSame('UPDATE organizers SET assumedStale = NULL WHERE id = :id LIMIT 1', $this->db->writes()[0]['sql']);
+        $this->assertSame('Marked Their Organizer as active again.', $result->message);
+        $this->assertSame('ORGANIZER_MARK_ACTIVE', $this->appLog()[0]['eventType']);
+    }
+
+    public function testMarkingInactiveOrActiveTwiceChangesNothing(): void
+    {
+        $this->loginAs('orgie', [], 42, 322);
+        $this->scriptOrganizer322(['assumedStale' => '2026-12-01 10:00:00']);
+        $this->assertSame('Their Organizer is already marked as inactive.', (new OrganizersController())->markInactive(322)->message);
+
+        $this->scriptOrganizer322();
+        $this->assertSame('Their Organizer is already active.', (new OrganizersController())->markActive(322)->message);
+
+        $this->assertSame([], $this->db->writes());
+    }
+
+    public function testInactiveRefusals(): void
+    {
+        $this->scriptOrganizer322();
+        $cases = [
+            'guest' => [null, ApiException::NOT_LOGGED_IN],
+            'not their organizer' => [['orgie', [], 42, 319], ApiException::FORBIDDEN],
+        ];
+
+        foreach ($cases as $name => [$login, $kind]) {
+            foreach (['markInactive', 'markActive'] as $method) {
+                unset($_SESSION['user'], $_SESSION['username']);
+                if ($login !== null) {
+                    $this->loginAs(...$login);
+                }
+
+                try {
+                    (new OrganizersController())->$method(322);
+                    $this->fail('expected a refusal: ' . $name . ' ' . $method);
+                } catch (ApiException $e) {
+                    $this->assertSame($kind, $e->kind, $name . ' ' . $method);
+                }
+            }
+        }
+
+        $this->assertSame([], $this->db->writes());
+    }
+
     public function testBannerUploadRefusals(): void
     {
         $cases = [

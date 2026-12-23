@@ -73,6 +73,17 @@ if ($canSeeOrganizerInternals) {
 
 $tpl->assign('userlist', Session::hasPriv('USERLIST'));
 $tpl->assign('showDormant', Session::hasPriv('MODERATOR'));
+
+// The organizer's own users can mark it inactive (no upcoming events) or active again; moderators use their panel.
+$organizerInactiveControl = null;
+if (Session::isLoggedIn() && (int) Session::getUser()->getData('organization') === (int) $organizer['id']) {
+    if (!empty($organizer['assumedStale'])) {
+        $organizerInactiveControl = 'active';
+    } elseif (fetchOrganizerUpcomingEventCount((int) $organizer['id']) === 0) {
+        $organizerInactiveControl = 'inactive';
+    }
+}
+$tpl->assign('organizerInactiveControl', $organizerInactiveControl);
 $tpl->display('viewOrganizer.tpl');
 
 startSidebar();

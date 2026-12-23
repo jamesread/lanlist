@@ -37,7 +37,10 @@ class FormEditOrganizer extends Form
         $this->addElement(new ElementHidden('id', null, $organizer['id']));
         $this->addElement(new ElementInput('websiteUrl', 'Website', $organizer['websiteUrl']));
         $this->getElement('websiteUrl')->setMinMaxLengths(0, 255);
-        $this->addElement(new ElementDate('assumedStale', 'Assumed stale since', $organizer['assumedStale']));
+        // Moderators only: organizers mark themselves inactive with the button on their page.
+        if (Session::getUser()->hasPriv('MODERATOR')) {
+            $this->addElement(new ElementDate('assumedStale', 'Assumed stale since', $organizer['assumedStale']));
+        }
         $this->addElement(new ElementInput('genericEmail', 'Generic email', $organizer['genericEmail']));
         $this->addElement(new ElementInput('steamGroupUrl', 'Steam group URL', htmlify($organizer['steamGroupUrl'])));
         $this->getElement('steamGroupUrl')->setMinMaxLengths(0, 255);
@@ -258,7 +261,10 @@ JS);
         $stmt->bindValue(':id', $this->getElementValue('id'));
         $stmt->bindValue(':title', $this->getElementValue('title'));
         $stmt->bindValue(':websiteUrl', $this->getElementValue('websiteUrl'));
-        $stmt->bindValue(':assumedStale', $this->getElementValue('assumedStale'));
+        $stmt->bindValue(
+            ':assumedStale',
+            Session::getUser()->hasPriv('MODERATOR') ? $this->getElementValue('assumedStale') : $before['assumedStale']
+        );
         $stmt->bindValue(':genericEmail', $this->getElementValue('genericEmail'));
         $stmt->bindValue(':steamGroupUrl', $this->getElementValue('steamGroupUrl'));
         $stmt->bindValue(':discordInviteUrl', $this->getElementValue('discordInviteUrl'));

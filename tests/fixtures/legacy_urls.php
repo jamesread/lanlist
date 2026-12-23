@@ -93,7 +93,10 @@ $cases = [
     ['path' => '/viewOrganizer.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Organizer not found'],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'status' => 404, 'title' => 'Organizer not found'],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $mod, 'title' => 'Organizer: Test Organizer', 'contains' => ['class = "organizer-moderator-panel"', 'Mark as checked', 'data-quick-banner-form', 'quick-moderation.js']],
-    ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $admin, 'title' => 'Organizer: Test Organizer'],
+    // Test Organizer is stale and James belongs to it: he is offered "mark as active".
+    ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $admin, 'title' => 'Organizer: Test Organizer', 'contains' => ['This organizer is marked as inactive', 'mark as active']],
+    // ShinyLAN has no upcoming events and Stool belongs to it: he is offered "mark as inactive".
+    ['path' => '/viewOrganizer.php?id=' . T::OTHER_ORGANIZER_ID, 'user' => $orgUser, 'title' => 'Organizer: ', 'contains' => ['id = "inactive"', 'mark as inactive']],
     ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue, 'canonical' => 'https://lanlist.info/viewVenue.php?id=' . $venue],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'title' => 'Venue: '],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'user' => $admin, 'title' => 'Venue: '],

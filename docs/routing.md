@@ -66,6 +66,8 @@ its own routes and controllers; v1 keeps working.
 | `DELETE /api/v1/organizers/{id}` | `misc.php?action=deleteOrganizer` |
 | `POST /api/v1/organizers/{id}/last-checked` (`return=organizer\|random`; JSON also gives `lastChecked`) | `misc.php?action=updateOrganizerLastChecked` |
 | `POST /api/v1/organizers/{id}/stale` (`return=organizer`; default: the next organizer in the random queue) | `misc.php?action=markOrganizerStale` |
+| `POST /api/v1/organizers/{id}/inactive` (the organizer's own users; refused with upcoming events) | `misc.php?action=markOrganizerInactive` |
+| `POST /api/v1/organizers/{id}/active` | `misc.php?action=markOrganizerActive` |
 | `POST /api/v1/organizers/{id}/banner` (multipart, file field `banner`; JSON gives `logoUrl`) | `misc.php?action=uploadOrganizerBanner` |
 | `POST /api/v1/organizers/{id}/favicon-fetch` | `misc.php?action=enqueueOrganizerFaviconFetch` |
 | `POST /api/v1/async-jobs/{id}/abandon` | `misc.php?action=abandonAsyncJob` |

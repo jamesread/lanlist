@@ -6,8 +6,10 @@
 	{include file = 'organizerSteamDiscordRow.tpl' orgTitle = $organizer.title steamGroupUrl = $organizer.steamGroupUrl steamGroupHref = $organizer.steamGroupHref discordInviteUrl = $organizer.discordInviteUrl discordInviteHref = $organizer.discordInviteHref showOrganizerSteamNone = 1}
 
 	{if not empty($organizer.assumedStale)}
-	<p class = "alert">This organizer seems stale, or has gone out of business or something. We've been ignoring them since <strong>{$organizer.assumedStale}</strong></p>
+	<p class = "warn">This organizer is marked as inactive (since <strong>{$organizer.assumedStale|truncate:10:'':true}</strong>): it doesn't seem to be running events at the moment.</p>
 	{/if}
+
+	{include file='organizerInactiveControls.tpl'}
 </div>
 
 <div class = "paralellContainer">

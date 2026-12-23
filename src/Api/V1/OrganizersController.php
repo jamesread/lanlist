@@ -108,6 +108,84 @@ final class OrganizersController
     }
 
     /**
+     * The organizer's own users (or moderators) say it isn't planning any more events: sets assumedStale, which
+     * stops nag emails and takes it out of the moderation queue. Refused while it has upcoming events.
+     */
+    public function markInactive(int $id): Result
+    {
+        $user = $this->requireCanEditOrganizer($id);
+        $organizer = fetchOrganizer($id);
+        $organizerId = (int) $organizer['id'];
+        $url = url('organizer', ['id' => $organizerId, 'title' => $organizer['title']]);
+
+        if (!empty($organizer['assumedStale'])) {
+            return Result::action($organizer['title'] . ' is already marked as inactive.', $url);
+        }
+
+        if (fetchOrganizerUpcomingEventCount($organizerId) > 0) {
+            throw ApiException::conflict(
+                $organizer['title'] . ' has upcoming events, so it can\'t be marked as inactive. Delete or move them first.'
+            );
+        }
+
+        return $this->setInactive($organizer, true, $user->getUsername(), $url);
+    }
+
+    /** Undoes markInactive() (or a moderator's "stale"): the organizer is active again. */
+    public function markActive(int $id): Result
+    {
+        $user = $this->requireCanEditOrganizer($id);
+        $organizer = fetchOrganizer($id);
+        $url = url('organizer', ['id' => (int) $organizer['id'], 'title' => $organizer['title']]);
+
+        if (empty($organizer['assumedStale'])) {
+            return Result::action($organizer['title'] . ' is already active.', $url);
+        }
+
+        return $this->setInactive($organizer, false, $user->getUsername(), $url);
+    }
+
+    private function requireCanEditOrganizer(int $id): \libAllure\User
+    {
+        $user = Auth::requireLogin();
+
+        App::load('inline_edit.php');
+        if (!lanlistUserCanEditOrganizer($id)) {
+            throw ApiException::forbidden('You do not have permission to edit this organization.');
+        }
+
+        return $user;
+    }
+
+    /** @param array<string, mixed> $organizer */
+    private function setInactive(array $organizer, bool $inactive, string $username, string $url): Result
+    {
+        $organizerId = (int) $organizer['id'];
+        $before = $organizer['assumedStale'];
+
+        $stmt = App::db()->prepare('UPDATE organizers SET assumedStale = ' . ($inactive ? 'NOW()' : 'NULL') . ' WHERE id = :id LIMIT 1');
+        $stmt->bindValue(':id', $organizerId);
+        $stmt->execute();
+
+        Logger::messageNormal(
+            'Organizer ' . $organizer['title'] . ' (' . $organizerId . ') marked ' . ($inactive ? 'inactive' : 'active again') . ' by ' . $username,
+            $inactive ? 'ORGANIZER_MARK_INACTIVE' : 'ORGANIZER_MARK_ACTIVE',
+            ['relatedOrganizer' => $organizerId]
+        );
+
+        $after = fetchOrganizer($organizerId)['assumedStale'];
+        App::load('edit_notifications.php');
+        lanlistSendInlineOrganizerEditNotification($organizerId, 'Inactive since', $before, $after, null, $username);
+
+        return Result::action(
+            $inactive
+                ? 'Marked ' . $organizer['title'] . ' as inactive. We won\'t remind you to add events until it is active again.'
+                : 'Marked ' . $organizer['title'] . ' as active again.',
+            $url
+        );
+    }
+
+    /**
      * Replaces the organizer's banner with the uploaded image (form field "banner"), scaled and saved as the
      * edit organizer form does, and tells the organizer's users as an edit would. JSON callers get the new
      * image URL (cache-busted) to show it straight away.

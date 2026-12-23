@@ -108,6 +108,19 @@ function fetchOrganizerAssociatedUsers(int $organizerId): array
     return $users;
 }
 
+/** Events starting in the future, published or not: the "has upcoming events" test used for nags and inactivity. */
+function fetchOrganizerUpcomingEventCount(int $organizerId): int
+{
+    global $db;
+
+    $stmt = $db->prepare('SELECT COUNT(*) AS upcoming FROM events e WHERE e.organizer = :organizer AND e.dateStart > NOW()');
+    $stmt->bindValue(':organizer', $organizerId);
+    $stmt->execute();
+    $row = $stmt->fetchRow();
+
+    return (int) (is_array($row) ? ($row['upcoming'] ?? 0) : 0);
+}
+
 /** Years without a login after which a user is "dormant": never nagged, and labelled for moderators. */
 const LANLIST_DORMANT_USER_YEARS = 3;
 

@@ -48,6 +48,8 @@ final class Urls
         'api.organizer.delete' => ['/api/v1/organizers/{id}', 'misc.php', ['id'], ['action' => 'deleteOrganizer']],
         'api.organizer.lastChecked' => ['/api/v1/organizers/{id}/last-checked', 'misc.php', ['id'], ['action' => 'updateOrganizerLastChecked']],
         'api.organizer.stale' => ['/api/v1/organizers/{id}/stale', 'misc.php', ['id'], ['action' => 'markOrganizerStale']],
+        'api.organizer.inactive' => ['/api/v1/organizers/{id}/inactive', 'misc.php', ['id'], ['action' => 'markOrganizerInactive']],
+        'api.organizer.active' => ['/api/v1/organizers/{id}/active', 'misc.php', ['id'], ['action' => 'markOrganizerActive']],
         'api.organizer.banner' => ['/api/v1/organizers/{id}/banner', 'misc.php', ['id'], ['action' => 'uploadOrganizerBanner']],
         'api.organizer.faviconFetch' => ['/api/v1/organizers/{id}/favicon-fetch', 'misc.php', ['id'], ['action' => 'enqueueOrganizerFaviconFetch']],
         'api.asyncJob.abandon' => ['/api/v1/async-jobs/{id}/abandon', 'misc.php', ['id'], ['action' => 'abandonAsyncJob']],

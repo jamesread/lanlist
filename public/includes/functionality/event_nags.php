@@ -197,6 +197,7 @@ function lanlistRenderEventNagEmail(array $organizer, array $user, ?array $lastE
     $tpl->assign('editOrganizerUrl', SITE_BASE_URL . '/formHandler.php?formClazz=FormEditOrganizer&formEditOrganizer-id=' . $organizerId);
     $tpl->assign('passwordResetUrl', SITE_BASE_URL . '/formHandler.php?formClazz=FormRequestPasswordReset');
     $tpl->assign('lppsUrl', SITE_BASE_URL . '/lpps.php');
+    $tpl->assign('inactiveUrl', urlAbsolute('organizer', ['id' => $organizerId, 'title' => (string) $organizer['title']]) . '#inactive');
 
     return $tpl->fetch('email.addUpcomingEvents.tpl');
 }
@@ -319,7 +320,7 @@ function lanlistEventNagPanelStatus(array $organizer): ?array
     }
 
     if (!empty($organizer['assumedStale'])) {
-        $message = 'Not nagged: the organizer is marked stale.';
+        $message = 'Not nagged: the organizer is marked stale (inactive).';
         $userRows = [];
     } elseif ($upcoming > 0) {
         $message = 'Not needed: it has upcoming events.';
