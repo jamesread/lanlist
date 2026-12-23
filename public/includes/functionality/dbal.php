@@ -87,6 +87,22 @@ SQL;
     }
 }
 
+/**
+ * Users linked to an organizer (users.organization), for its "Associated users" list.
+ *
+ * @return list<array{id: int|string, username: string, lastLogin: ?string}>
+ */
+function fetchOrganizerAssociatedUsers(int $organizerId): array
+{
+    global $db;
+
+    $stmt = $db->prepare('SELECT u.id, u.username, u.lastLogin FROM users u WHERE u.organization = :organizer');
+    $stmt->bindValue(':organizer', $organizerId);
+    $stmt->execute();
+
+    return $stmt->fetchAll();
+}
+
 function fetchVenue($id)
 {
     global $db;

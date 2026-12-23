@@ -1,7 +1,4 @@
-<h2>Organizer: <img class = "imageIcon favicon" src = "{$organizer.faviconUrl|escape:'html'}" width = "16" height = "16" alt = "" decoding = "async" />{$organizer.title}</h2>
-{if !empty($organizer.logoUrl)}
-<img class = "banner bannerFit" alt = "Organizer logo" title = "Organizer logo for {$organizer.title}" src = "{$organizer.logoUrl}" /><br />
-{/if}
+{include file='organizerHeading.tpl' titlePrefix='Organizer: '}
 
 <div class = "paralellContainer">
 	<strong>Website: </strong> {$organizer.websiteUrl|externUrlOr:"None"}<br />
@@ -48,23 +45,7 @@
 
 {if isset($associatedUsers)}
 <div class = "paralellContainer">
-	<h3>Associated users</h3>
-
-	<p>There are {$associatedUsers|@count} associated user(s).</p>
-
-	<ul>
-		{foreach from = $associatedUsers item = user} 
-			{if $userlist}
-		<li><a href = "{url to=user id=$user.id}">{$user.username}</a>, Last login: {$user.lastLogin}</li>
-			{else}
-		<li>{$user.username}</li>
-			{/if}
-		{/foreach}
-	</ul>
-
-	{if !empty($organizer.genericEmail)}
-		<a href = "formHandler.php?formClazz=FormSendEmailToUser&amp;formSendEmailToUser-email={$organizer.genericEmail|escape:'url'}">{$organizer.genericEmail|escape:'html'}</a>
-	{/if}
+	{include file='organizerAssociatedUsers.tpl'}
 	<p><a href="lpps.php">Lan Party Publishing Standard (LPPS)</a> — optional JSON feed to sync from your website; you can always add events manually on lanlist.</p>
 </div>
 {/if}

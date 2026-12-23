@@ -152,3 +152,23 @@ function lanlistSaveOrganizerBanner(ElementFile $banner, int $organizerId, strin
 
     return null;
 }
+
+/**
+ * Adds logoUrl (the banner, or null when there is none) and faviconUrl (the collected favicon when
+ * enabled, falling back if the fetch failed, else the default icon) for the organizer heading.
+ *
+ * @param array<string, mixed> $organizer a fetchOrganizer() row
+ * @return array<string, mixed>
+ */
+function lanlistAddOrganizerImageUrls(array $organizer): array
+{
+    $organizer['logoUrl'] = !empty((int) ($organizer['validBanner'] ?? 0))
+        ? getOrganizerLogoUrl($organizer['id'])
+        : null;
+    $organizer['faviconUrl'] = !empty((int) ($organizer['useFavicon'] ?? 0))
+        ? lanlistOrganizerFaviconUrl($organizer['id'])
+        : 'resources/images/icons/lanparty.png';
+
+    return $organizer;
+}
+

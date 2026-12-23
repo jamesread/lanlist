@@ -144,7 +144,7 @@ $cases = [
     ['path' => '/siteChecks.php', 'user' => $admin, 'title' => 'Moderator control panel'],
     ['path' => '/moderation-rando.php', 'redirect' => $loginRedirect],
     ['path' => '/moderation-rando.php', 'user' => $plain, 'denied' => 'You dont have the MODERATOR permission.'],
-    ['path' => '/moderation-rando.php', 'user' => $mod, 'contains' => ['class = "organizer-moderator-panel"', 'Last checked', 'No events — mark as checked', 'data-quick-banner-form', 'quick-moderation.js']],
+    ['path' => '/moderation-rando.php', 'user' => $mod, 'contains' => ['class = "imageIcon favicon"', 'class = "organizer-moderator-panel"', 'Last checked', 'Associated users', 'No events — mark as checked', 'data-quick-banner-form', 'quick-moderation.js']],
 
     // formHandler.php: rendering forms (GET never submits; a form only processes a POST of its submit button).
     ['path' => '/formHandler.php', 'denied' => 'Uh oh, form not specified!'],

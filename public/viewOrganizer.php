@@ -51,13 +51,7 @@ $tpl->assign('includeInlineEdit', Session::hasPriv('MODERATOR'));
 
 require_once 'includes/widgets/header.php';
 
-$organizer['logoUrl'] = !empty((int) ($organizer['validBanner'] ?? 0))
-    ? getOrganizerLogoUrl($organizer['id'])
-    : null;
-// Collected favicon when enabled (lanlistOrganizerFaviconUrl() falls back if the fetch failed), else the default icon.
-$organizer['faviconUrl'] = !empty((int) ($organizer['useFavicon'] ?? 0))
-    ? lanlistOrganizerFaviconUrl($organizer['id'])
-    : 'resources/images/icons/lanparty.png';
+$organizer = lanlistAddOrganizerImageUrls($organizer);
 applyOrganizerPlatformInviteHrefs($organizer);
 
 if (Session::hasPriv('MODERATOR')) {
@@ -72,12 +66,7 @@ $events = fetchEventsFromOrganizerId($organizer['id']);
 $tpl->assign('events', $events);
 
 if ($canSeeOrganizerInternals) {
-    $sql = 'SELECT u.id, u.username, u.lastLogin FROM users u WHERE u.organization = :organizer';
-    $stmt = $db->prepare($sql);
-    $stmt->bindValue(':organizer', $organizer['id']);
-    $stmt->execute();
-
-    $tpl->assign('associatedUsers', $stmt->fetchAll());
+    $tpl->assign('associatedUsers', fetchOrganizerAssociatedUsers((int) $organizer['id']));
 } else {
     $organizer['genericEmail'] = null;
 }

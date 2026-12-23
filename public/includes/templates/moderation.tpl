@@ -1,11 +1,13 @@
 {* The random organizer queue (moderation-rando.php): the shared moderator panel, then the organizer's events. *}
-<h2><a href = "{url to=organizer id=$organizer.id title=$organizer.title}">{$organizer.title}</a></h2>
+{include file='organizerHeading.tpl' linkTitle=true}
 
 {if $organizer.assumedStale}
 <p class = "bad">This organizer has been marked as stale. Please review its information.</p>
 {/if}
 
 {include file='organizerModeratorPanel.tpl' moderationContext='queue'}
+
+{include file='organizerAssociatedUsers.tpl'}
 
 <h3>Upcoming events</h3>
 

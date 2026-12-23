@@ -132,6 +132,12 @@
                     image.src = data.logoUrl;
                     image.hidden = false;
                 }
+                if (data.logoUrl) {
+                    // The banner in the page heading (organizerHeading.tpl), when there is one.
+                    document.querySelectorAll('[data-quick-banner-mirror]').forEach(function (img) {
+                        img.src = data.logoUrl;
+                    });
+                }
                 if (missing) {
                     missing.hidden = true;
                 }
