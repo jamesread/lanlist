@@ -152,7 +152,8 @@ function jsMapMarker($event, $focus = false)
     return "addMarkerEvent({$event}, {$focus});";
 }
 
-function canEditEvent($eventOrganizerId) {
+function canEditEvent($eventOrganizerId)
+{
     if (!Session::isLoggedIn()) {
         return false;
     }

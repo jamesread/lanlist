@@ -19,14 +19,15 @@ function floatToMoney($value, $currency = '£')
 
     switch ($currency) {
         case '':
-        case 'GBP': return '<span class = "currency">&pound;' . $value . '</span>';
+        case 'GBP':
+            return '<span class = "currency">&pound;' . $value . '</span>';
         case 'SEK':
         default:
             return $value . ' ' . $currency;
     }
 }
 
-function dataShowers() 
+function dataShowers()
 {
     return [
         '' => 'Unknown',
@@ -36,7 +37,7 @@ function dataShowers()
     ];
 }
 
-function dataSmoking() 
+function dataSmoking()
 {
     return [
         '' => 'Unknown',
@@ -45,7 +46,8 @@ function dataSmoking()
     ];
 }
 
-function dataAlcohol() {
+function dataAlcohol()
+{
     return [
         '' => 'Unknown',
         0 => 'Not allowed at the event',
@@ -55,7 +57,8 @@ function dataAlcohol() {
     ];
 }
 
-function dataSleeping() {
+function dataSleeping()
+{
     return [
         '' => 'Unknown',
         0 => 'Not arranged by organizer',
@@ -68,33 +71,39 @@ function dataSleeping() {
     ];
 }
 
-function lookupField($key, $type) {
+function lookupField($key, $type)
+{
     // PHP 8.1+ deprecates null array offsets; treat null as the "Unknown" key.
     if ($key === null) {
         $key = '';
     }
 
     switch ($type) {
-    case 'sleeping': return dataSleeping()[$key];
-    case 'showers': return dataShowers()[$key];
-    case 'alcohol': return dataAlcohol()[$key];
-    case 'smoking': return dataSmoking()[$key];
+        case 'sleeping':
+            return dataSleeping()[$key];
+        case 'showers':
+            return dataShowers()[$key];
+        case 'alcohol':
+            return dataAlcohol()[$key];
+        case 'smoking':
+            return dataSmoking()[$key];
     }
 
     return 'Unknown field type: ' . $type;
-    var_dump($a, $b); exit;
+    var_dump($a, $b);
+    exit;
 }
 
 function getElementCurrency($val)
 {
-	$el = new ElementAutoSelect('currency', 'Currency', $val, 'GBP, USD, EUR, etc');
-	$el->addOption('GBP (&pound; - UK, etc)', 'GBP');
-	$el->addOption('USD ($ - America, etc)', 'USD');
-	$el->addOption('AUD ($ - Austrialia, etc)', 'AUD');
-	$el->addOption('SEK (Sweden)', 'SEK');
-	$el->addOption('ISK (Iceland)', 'ISK');
-	$el->addOption('EUR (&euro; - Europe, etc)', 'EUR');
-	$el->addOption('CHF (Swiss franc)', 'CHF');
+    $el = new ElementAutoSelect('currency', 'Currency', $val, 'GBP, USD, EUR, etc');
+    $el->addOption('GBP (&pound; - UK, etc)', 'GBP');
+    $el->addOption('USD ($ - America, etc)', 'USD');
+    $el->addOption('AUD ($ - Austrialia, etc)', 'AUD');
+    $el->addOption('SEK (Sweden)', 'SEK');
+    $el->addOption('ISK (Iceland)', 'ISK');
+    $el->addOption('EUR (&euro; - Europe, etc)', 'EUR');
+    $el->addOption('CHF (Swiss franc)', 'CHF');
 
-	return $el;
+    return $el;
 }

@@ -67,7 +67,8 @@ function addHistoryLink($url, $title)
     );
 }
 
-function outputJson($v) {
+function outputJson($v)
+{
     header('Content-Type: application/json');
 
     echo json_encode($v);
