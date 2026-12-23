@@ -1,5 +1,11 @@
 # Laravel migration plan (strangler, raw SQL, schema-frozen)
 
+> **Superseded (December 2026).** This plan is not being followed. Instead, the existing app is
+> being improved in place, without Laravel: a characterization test suite (`make test`), a FastRoute
+> front controller with friendly URLs and 301s from the old `.php` URLs, versioned `/api/v1/`
+> endpoints with CSRF-protected POSTs replacing `misc.php`'s GET actions, and `misc.php` split into
+> per-area files. See [`routing.md`](routing.md). This document is kept for reference only.
+
 Migration plan for moving lanlist from libAllure/page-per-file PHP to Laravel.
 
 **Decisions locked in:**
