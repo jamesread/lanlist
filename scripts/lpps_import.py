@@ -10,6 +10,8 @@ import html
 import os
 import re
 import sys
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from lpps_v2 import (
@@ -32,6 +34,8 @@ ALCOHOL_ALLOWED = {None, 0, 1, 2, 3}
 SMOKING_ALLOWED = {None, 0, 1}
 
 LOG_EVENT_TYPE_LPPS = "LPPS_CRAWL"
+# One log row per field the sync creates or changes (organizers, events, venues).
+LOG_EVENT_TYPE_LPPS_CHANGE = "LPPS_FIELD_CHANGE"
 
 _skip_db_logs = False
 
@@ -47,6 +51,7 @@ def emit_lpps_log(
     priority: str,
     organizer_id: int,
     content: str,
+    event_type: str = LOG_EVENT_TYPE_LPPS,
 ) -> None:
     content = (content or "").strip()[:2048]
     if not content:
@@ -58,9 +63,82 @@ def emit_lpps_log(
     cursor.execute(
         """INSERT INTO logs (priority, content, eventType, relatedOrganizer, timestamp)
            VALUES (%s, %s, %s, %s, NOW())""",
-        (priority, content, LOG_EVENT_TYPE_LPPS, int(organizer_id)),
+        (priority, content, event_type, int(organizer_id)),
     )
     conn.commit()
+
+
+def _log_value(value: Any) -> Any:
+    """A DB or feed value in a comparable form: None for empty, fixed formats for dates and numbers."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(value, date):
+        return value.strftime("%Y-%m-%d")
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, (int, float, Decimal)):
+        number = float(value)
+        return int(number) if number.is_integer() else round(number, 6)
+    text = str(value)
+    if text.strip() == "":
+        return None
+    try:
+        number = float(text)
+    except ValueError:
+        return text
+    if re.fullmatch(r"-?\d+(\.\d+)?", text.strip()):
+        return int(number) if number.is_integer() else round(number, 6)
+    return text
+
+
+def _log_display(value: Any) -> str:
+    shown = _log_value(value)
+    if shown is None:
+        return "(empty)"
+    text = repr(shown) if isinstance(shown, str) else str(shown)
+    return text if len(text) <= 300 else text[:297] + "..."
+
+
+def log_field_changes(
+    cursor,
+    conn,
+    organizer_id: int,
+    entity: str,
+    before: dict[str, Any] | None,
+    after: dict[str, Any],
+    fields: list[str],
+) -> list[str]:
+    """Log one LPPS_FIELD_CHANGE row per field whose value differs; before=None means a new record.
+
+    Returns the changed field names.
+    """
+    changed = []
+    for field in fields:
+        old = None if before is None else before.get(field)
+        new = after.get(field)
+        if _log_value(old) == _log_value(new):
+            continue
+        changed.append(field)
+        emit_lpps_log(
+            cursor,
+            conn,
+            "INFO",
+            organizer_id,
+            f"LPPS sync: {entity}: {field} {_log_display(old)} -> {_log_display(new)}",
+            LOG_EVENT_TYPE_LPPS_CHANGE,
+        )
+    return changed
+
+
+def fetch_row(cursor, table: str, row_id: int, fields: list[str]) -> dict[str, Any] | None:
+    cursor.execute(
+        f"SELECT {', '.join(fields)} FROM {table} WHERE id = %s LIMIT 1",
+        (row_id,),
+    )
+    row = cursor.fetchone()
+    return None if row is None else dict(zip(fields, row))
 
 
 def normalize_name_key(value: str | None) -> str:
@@ -243,6 +321,9 @@ def fetch_venue_mapping(cursor, organizer_id: int, publisher_venue_id: str) -> i
     return int(row[0]) if row else None
 
 
+VENUE_FIELDS = ["title", "lat", "lng", "country"]
+
+
 def store_venue_mapping(
     cursor, conn, organizer_id: int, publisher_venue_id: str, venue_id: int
 ) -> None:
@@ -302,6 +383,14 @@ def resolve_or_create_venue(
     existing = find_venue_by_coords_title(cursor, title, lat, lng)
     if existing is not None:
         store_venue_mapping(cursor, conn, organizer_id, publisher_venue_id, existing)
+        emit_lpps_log(
+            cursor,
+            conn,
+            "INFO",
+            organizer_id,
+            f"LPPS sync: feed venue {publisher_venue_id!r} linked to existing venue {title!r} (#{existing})",
+            LOG_EVENT_TYPE_LPPS_CHANGE,
+        )
         return existing, None
 
     cursor.execute(
@@ -311,6 +400,15 @@ def resolve_or_create_venue(
     conn.commit()
     venue_id = int(cursor.lastrowid)
     store_venue_mapping(cursor, conn, organizer_id, publisher_venue_id, venue_id)
+    log_field_changes(
+        cursor,
+        conn,
+        organizer_id,
+        f"new venue {title!r} (#{venue_id})",
+        None,
+        {"title": title, "lat": lat, "lng": lng, "country": country},
+        VENUE_FIELDS,
+    )
     stats["venues_created"] += 1
     return venue_id, None
 
@@ -394,7 +492,16 @@ def fetch_existing_lpps_event(cursor, organizer_id: int, publisher_id: str) -> i
     return int(row[0]) if row else None
 
 
-def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> None:
+# The event columns the sync writes (besides organizer and lppsSiteUniqueId, which identify it).
+EVENT_SYNC_FIELDS = [
+    "title", "venue", "dateStart", "dateFinish", "published", "website", "blurb",
+    "showers", "sleeping", "alcohol", "smoking", "ageRestrictions", "numberOfSeats",
+    "networkMbps", "internetMbps", "priceOnDoor", "priceInAdv", "currency",
+    "ticketsNotReleasedUntil",
+]
+
+
+def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> int:
     cursor.execute(
         """INSERT INTO events (
                title, organizer, venue, dateStart, dateFinish, published, website, blurb,
@@ -411,9 +518,33 @@ def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> None:
         {**row, "createdBy": created_by},
     )
     conn.commit()
+    event_id = int(cursor.lastrowid)
+    log_field_changes(
+        cursor,
+        conn,
+        int(row["organizer"]),
+        f"new event {row['title']!r} (#{event_id})",
+        None,
+        row,
+        EVENT_SYNC_FIELDS,
+    )
+    return event_id
 
 
-def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> None:
+def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> bool:
+    """Updates the event only if a field changed, logging each change. Returns whether it changed."""
+    before = fetch_row(cursor, "events", event_id, EVENT_SYNC_FIELDS)
+    changed = log_field_changes(
+        cursor,
+        conn,
+        int(row["organizer"]),
+        f"event {row['title']!r} (#{event_id})",
+        before or {},
+        row,
+        EVENT_SYNC_FIELDS,
+    )
+    if not changed:
+        return False
     cursor.execute(
         """UPDATE events SET
                title = %(title)s,
@@ -440,6 +571,7 @@ def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> None:
         {**row, "event_id": event_id},
     )
     conn.commit()
+    return True
 
 
 def sync_organisation_profile(
@@ -454,6 +586,13 @@ def sync_organisation_profile(
     steam = sanitize_http_url(organisation.get("steamGroupUrl"), 256)
     discord = sanitize_http_url(organisation.get("discordInviteUrl"), 256)
     blurb = sanitize_plain_text(organisation.get("description"), 1024)
+
+    fields = ["websiteUrl", "steamGroupUrl", "discordInviteUrl", "blurb"]
+    before = fetch_row(cursor, "organizers", organizer_id, fields) or {}
+    feed = {"websiteUrl": website, "steamGroupUrl": steam, "discordInviteUrl": discord, "blurb": blurb}
+    after = {f: feed[f] if feed[f] is not None else before.get(f) for f in fields}
+    if not log_field_changes(cursor, conn, organizer_id, "organizer", before, after, fields):
+        return
 
     cursor.execute(
         """UPDATE organizers SET
@@ -481,6 +620,7 @@ def import_organisation_feed(
     stats = {
         "events_inserted": 0,
         "events_updated": 0,
+        "events_unchanged": 0,
         "events_skipped": 0,
         "venues_created": 0,
     }
@@ -577,9 +717,10 @@ def import_organisation_feed(
                 if existing_id is None:
                     insert_event(cursor, conn, row, created_by)
                     stats["events_inserted"] += 1
-                else:
-                    update_event(cursor, conn, existing_id, row)
+                elif update_event(cursor, conn, existing_id, row):
                     stats["events_updated"] += 1
+                else:
+                    stats["events_unchanged"] += 1
             except Exception as ex:
                 record_event_skip(
                     cursor,
@@ -592,6 +733,7 @@ def import_organisation_feed(
 
     stats["summary_suffix"] = (
         f"imported inserted={stats['events_inserted']} updated={stats['events_updated']} "
+        f"unchanged={stats['events_unchanged']} "
         f"skipped={stats['events_skipped']} venues_created={stats['venues_created']}"
         f"{name_warn}"
     )
