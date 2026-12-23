@@ -1,7 +1,40 @@
-# https://editorconfig.org: keep source files UTF-8 (see tests/Inventory/SourceEncodingTest.php).
+# https://editorconfig.org
+# Source files are UTF-8 with LF line endings (checked by tests/Inventory/SourceEncodingTest.php).
+# Indentation follows what the code already uses; PHP is PSR-12, checked by `make phpcs`.
 root = true
 
 [*]
 charset = utf-8
 end_of_line = lf
 insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# Smarty templates are indented with tabs.
+[*.tpl]
+indent_style = tab
+indent_size = 4
+
+[*.{css,sql,yml,yaml}]
+indent_size = 2
+
+[*.neon]
+indent_style = tab
+
+# make needs tabs.
+[Makefile]
+indent_style = tab
+
+# Two trailing spaces are a line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false
+
+# Third-party and generated code is left as it is.
+[{vendor,node_modules,public/includes/templates_c}/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+indent_style = unset
+indent_size = unset
