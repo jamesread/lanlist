@@ -90,8 +90,6 @@ function lookupField($key, $type)
     }
 
     return 'Unknown field type: ' . $type;
-    var_dump($a, $b);
-    exit;
 }
 
 function getElementCurrency($val)
