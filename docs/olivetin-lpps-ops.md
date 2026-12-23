@@ -19,31 +19,35 @@ Organizers **without** an LPPS URL or with **admin crawl disabled** are not sele
 - Feeds must have **`organisation.apiVersion`** = **2** (version 1 is rejected).
 - Events require **`publisherUniqueId`**, **`name`**, **`startDate`**, and **`endDate`**; invalid rows are skipped (each skip logged as **`LPPS_CRAWL`** / WARN with the reason).
 - Venues require **`publisherUniqueId`**, **`name`**, **`gpsLatitude`**, **`gpsLongitude`**, and optional **`countryCode`** (ISO 3166-1 alpha-2); mapped via **`organizer_lpps_venues`**.
-- Organisation **`websiteUrl`**, **`steamGroupUrl`**, **`discordInviteUrl`**, and **`description`** are synced to the lanlist organizer row.
+- Organisation **`websiteUrl`**, **`steamGroupUrl`**, **`discordInviteUrl`**, and **`description`** are synced to the lanlist organizer row. A field the feed leaves out or empties keeps its current value.
 - **`eventStatus`** `EventCancelled` imports with **`published`** = 0. Policy fields use v2 bitsets (`sleeping`, `alcoholPolicy`, etc.). Tickets come from **`event.tickets[]`**.
 - Text fields are stripped to plain text; only **http/https** URLs are stored.
 - New events are **`published`** only when the organizer is already published; updates do not change **`published`**.
 - Events missing from the feed are left unchanged (no auto-delete).
 - Optional **`LANLIST_LPPS_IMPORT_USER_ID`** in config sets **`events.createdBy`** (defaults to the lowest user id).
 
-## Example OliveTin action (illustrative)
+## OliveTin action (add to `30-lanlist-actions.yaml` in the GitOps repo)
 
 ```yaml
-# Example only — align with your OliveTin version.
-actions:
-  - title: "Lanlist: LPPS crawl"
+  # Scheduled: crawl organizers' LPPS feeds and import their venues and events. At 03:00, before
+  # the 10:00 nag emails, so organizers whose feed lists upcoming events aren't nagged.
+  # Reads MYSQL_* from /etc/lanlist/config.env. Can also be started by hand.
+  - title: Crawl lanlist LPPS feeds
     id: lanlist-lpps-crawl
-    # exec: |
-    #   cd /path/to/lanlist/scripts && ./run-lpps-crawl.py
+    shell: /var/www/html/lanlist-prod/scripts/run-lpps-crawl.py
+    timeout: 900
+    maxConcurrent: 1
+    execOnCron:
+      - "0 3 * * *"
 ```
 
-Suggested schedule: once per day (e.g. after favicon jobs).
+There is no dry run: every run imports. `--skip-db-logs` only sends the log lines to the console.
 
 Optional arguments:
 
 - **`--job-id N`** — resume a pre-created `async_jobs` row
 - **`--org-id N`** — crawl one organizer only (still requires eligible LPPS fields)
-- **`--skip-db-logs`** — print crawl/skip log lines to the console instead of the `logs` table (useful for dry runs)
+- **`--skip-db-logs`** — print crawl/skip log lines to the console instead of the `logs` table (it still imports)
 
 ## Runtime
 

@@ -445,7 +445,11 @@ def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> None:
 def sync_organisation_profile(
     cursor, conn, organizer_id: int, organisation: dict[str, Any]
 ) -> None:
-    """Apply v2 organisation fields to the lanlist organizer row."""
+    """Apply v2 organisation fields to the lanlist organizer row.
+
+    A field the feed leaves out (or empties) keeps its current value: feeds often omit the
+    description or social links, and that shouldn't wipe what is already on lanlist.
+    """
     website = sanitize_http_url(organisation.get("websiteUrl"), 256)
     steam = sanitize_http_url(organisation.get("steamGroupUrl"), 256)
     discord = sanitize_http_url(organisation.get("discordInviteUrl"), 256)
@@ -453,10 +457,10 @@ def sync_organisation_profile(
 
     cursor.execute(
         """UPDATE organizers SET
-               websiteUrl = %s,
-               steamGroupUrl = %s,
-               discordInviteUrl = %s,
-               blurb = %s
+               websiteUrl = COALESCE(%s, websiteUrl),
+               steamGroupUrl = COALESCE(%s, steamGroupUrl),
+               discordInviteUrl = COALESCE(%s, discordInviteUrl),
+               blurb = COALESCE(%s, blurb)
            WHERE id = %s
            LIMIT 1""",
         (website, steam, discord, blurb, organizer_id),
