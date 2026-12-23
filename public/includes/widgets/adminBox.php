@@ -14,10 +14,8 @@ $ll->add('#', 'History');
 $menuHistory = new HtmlLinksCollection();
 $menuHistory = $ll->addChildCollection('History', $menuHistory);
 
-if (isset($_SESSION['history']) && is_array($_SESSION['history'])) {
-    foreach (array_reverse($_SESSION['history']) as $link) {
-        $menuHistory->add($link['url'], $link['title']);
-    }
+foreach (array_reverse(lanlistHistoryLinks()) as $link) {
+    $menuHistory->add($link['url'], $link['title']);
 }
 
 $ll->addIfPriv('MODERATE_VENUES', url('venues'), 'Venues', 'go-home.png');

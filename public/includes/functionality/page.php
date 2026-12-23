@@ -49,22 +49,50 @@ function redirect($url, $reason)
     require_once 'includes/widgets/footer.minimal.php';
 }
 
+/** How many pages the "History" menu remembers. */
+const LANLIST_HISTORY_LENGTH = 8;
+
+/**
+ * Remember a page in the logged-in user's "History" menu. Visiting a page that is already there
+ * moves it to the end (most recent) instead of adding it again.
+ */
 function addHistoryLink($url, $title)
 {
     if (!Session::isLoggedIn()) {
         return;
     }
 
-    if (!isset($_SESSION['history'])) {
-        $_SESSION['history'] = array();
+    $history = lanlistHistoryLinks();
+    $history = array_values(array_filter($history, static fn (array $link): bool => $link['url'] !== (string) $url));
+    $history[] = ['url' => (string) $url, 'title' => (string) $title];
+
+    $_SESSION['history'] = array_slice($history, -LANLIST_HISTORY_LENGTH);
+}
+
+/**
+ * The session's history links, oldest first, with each URL once (its latest visit). Also cleans up
+ * sessions saved before addHistoryLink() removed repeats.
+ *
+ * @return list<array{url: string, title: string}>
+ */
+function lanlistHistoryLinks(): array
+{
+    if (!isset($_SESSION['history']) || !is_array($_SESSION['history'])) {
+        return [];
     }
 
-    $_SESSION['history'] = array_slice($_SESSION['history'], -7, 7);
+    $byUrl = [];
+    foreach ($_SESSION['history'] as $link) {
+        if (!is_array($link) || !isset($link['url'], $link['title'])) {
+            continue;
+        }
 
-    $_SESSION['history'][] = array(
-        "url" => $url,
-        "title" => $title
-    );
+        $url = (string) $link['url'];
+        unset($byUrl[$url]); // re-adding puts it last, so the latest visit decides the order
+        $byUrl[$url] = ['url' => $url, 'title' => (string) $link['title']];
+    }
+
+    return array_values($byUrl);
 }
 
 function outputJson($v)
