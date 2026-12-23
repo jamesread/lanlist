@@ -1,4 +1,4 @@
-{include file='organizerHeading.tpl' titlePrefix='Organizer: '}
+{include file='organizerHeading.tpl'}
 
 <div class = "paralellContainer">
 	<strong>Website: </strong> {$organizer.websiteUrl|externUrlOr:"None"}<br />
@@ -12,7 +12,7 @@
 
 <div class = "paralellContainer">
 
-	{if empty($organizer.blurb)}	
+	{if empty($organizer.blurb)}
 	<p>Not much is known about this organizer. If you are the organizer of this event, <a href = "register.php">register a user account</a> and request to <a href = "formHandler.php?formClazz=FormJoinOrganizer">join an existing organizer</a> to edit this page.</p>
 	{else}
 	<p>{$organizer.blurb|stripslashes|htmlify}</p>
@@ -31,7 +31,7 @@
 <div class = "paralellContainer">
 	<h3>Events ({$events|@count})</h3>
 
-{if $events|@count == 0} 
+{if $events|@count == 0}
 	<p>We don't know of any events from this organizer. </p>
 	<p>Events can be added from the <a href = "account.php">account</a> page, or optionally synced via <a href = "lpps.php">LPPS</a>.</p>
 {else}
