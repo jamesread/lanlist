@@ -531,8 +531,11 @@ def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> int:
     return event_id
 
 
-def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> bool:
-    """Updates the event only if a field changed, logging each change. Returns whether it changed."""
+def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> dict[str, Any] | None:
+    """Updates the event only if a field changed, logging each change.
+
+    Returns the change for notifications ({eventId, before, after}), or None when nothing changed.
+    """
     before = fetch_row(cursor, "events", event_id, EVENT_SYNC_FIELDS)
     changed = log_field_changes(
         cursor,
@@ -544,7 +547,7 @@ def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> bool:
         EVENT_SYNC_FIELDS,
     )
     if not changed:
-        return False
+        return None
     cursor.execute(
         """UPDATE events SET
                title = %(title)s,
@@ -571,12 +574,16 @@ def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> bool:
         {**row, "event_id": event_id},
     )
     conn.commit()
-    return True
+    return {
+        "eventId": event_id,
+        "before": {f: _log_value((before or {}).get(f)) for f in EVENT_SYNC_FIELDS},
+        "after": {f: _log_value(row.get(f)) for f in EVENT_SYNC_FIELDS},
+    }
 
 
 def sync_organisation_profile(
     cursor, conn, organizer_id: int, organisation: dict[str, Any]
-) -> None:
+) -> dict[str, Any] | None:
     """Apply v2 organisation fields to the lanlist organizer row.
 
     A field the feed leaves out (or empties) keeps its current value: feeds often omit the
@@ -592,7 +599,7 @@ def sync_organisation_profile(
     feed = {"websiteUrl": website, "steamGroupUrl": steam, "discordInviteUrl": discord, "blurb": blurb}
     after = {f: feed[f] if feed[f] is not None else before.get(f) for f in fields}
     if not log_field_changes(cursor, conn, organizer_id, "organizer", before, after, fields):
-        return
+        return None
 
     cursor.execute(
         """UPDATE organizers SET
@@ -605,6 +612,11 @@ def sync_organisation_profile(
         (website, steam, discord, blurb, organizer_id),
     )
     conn.commit()
+    return {
+        "organizerId": organizer_id,
+        "before": {f: _log_value(before.get(f)) for f in fields},
+        "after": {f: _log_value(after.get(f)) for f in fields},
+    }
 
 
 def import_organisation_feed(
@@ -624,12 +636,17 @@ def import_organisation_feed(
         "events_skipped": 0,
         "venues_created": 0,
     }
+    # What changed, for scripts/send-lpps-notifications.php (see lpps_notifications.php for the shape).
+    notifications: dict[str, list[Any]] = {"organizers": [], "eventsCreated": [], "eventsUpdated": []}
+    stats["notifications"] = notifications  # type: ignore[assignment]
 
     err = assert_lpps_v2_typed(organisation, "Organisation")
     if err:
         return stats, err
 
-    sync_organisation_profile(cursor, conn, organizer_id, organisation)
+    organizer_change = sync_organisation_profile(cursor, conn, organizer_id, organisation)
+    if organizer_change is not None:
+        notifications["organizers"].append(organizer_change)
 
     org_name = sanitize_plain_text(organisation.get("name"), 128)
     name_warn = ""
@@ -715,9 +732,10 @@ def import_organisation_feed(
             existing_id = fetch_existing_lpps_event(cursor, organizer_id, publisher_id)
             try:
                 if existing_id is None:
-                    insert_event(cursor, conn, row, created_by)
+                    notifications["eventsCreated"].append(insert_event(cursor, conn, row, created_by))
                     stats["events_inserted"] += 1
-                elif update_event(cursor, conn, existing_id, row):
+                elif (event_change := update_event(cursor, conn, existing_id, row)) is not None:
+                    notifications["eventsUpdated"].append(event_change)
                     stats["events_updated"] += 1
                 else:
                     stats["events_unchanged"] += 1

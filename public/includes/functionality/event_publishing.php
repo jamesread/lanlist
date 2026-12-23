@@ -86,27 +86,42 @@ function lanlistSetEventPublished(int $eventId, bool $publish): array
         ['relatedOrganizer' => (int) $event['organizerId']]
     );
 
-    if (lanlistEventHasOrganizer($event)) {
-        $stmt = $db->prepare('SELECT u.id, u.username, u.email FROM users u WHERE u.organization = :organization');
-        $stmt->bindValue(':organization', $event['organizerId']);
-        $stmt->execute();
-
-        $title = $nowPublished
-            ? 'Event: ' . $event['eventTitle'] . ' has been published!'
-            : 'Event: ' . $event['eventTitle'] . ' has been unpublished.';
-
-        foreach ($stmt->fetchAll() as $orgieUser) {
-            $tpl->assign('siteBaseUrl', SITE_BASE_URL);
-            $tpl->assign('event', $event);
-            $tpl->assign('publisherUsername', Session::getUser()->getUsername());
-            $tpl->assign('user', $orgieUser);
-            sendEmail($orgieUser['email'], $tpl->fetch('email.eventToggled.tpl'), $title);
-        }
-    }
+    lanlistSendEventPublishedNotifications($event, Session::getUser()->getUsername());
 
     return [
         'ok' => true,
         'published' => (bool) $nowPublished,
         'message' => $nowPublished ? 'Event published. Email sent to organizers.' : 'Event unpublished. Email sent to organizers.',
     ];
+}
+
+/**
+ * Emails the organizer's users that the event was published or unpublished (its current state).
+ * Used by moderator publish toggles and by the LPPS sync.
+ *
+ * @param array<string, mixed> $event a fetchEvent() row
+ */
+function lanlistSendEventPublishedNotifications(array $event, string $publisherUsername): void
+{
+    global $db, $tpl;
+
+    if (!lanlistEventHasOrganizer($event)) {
+        return;
+    }
+
+    $stmt = $db->prepare('SELECT u.id, u.username, u.email FROM users u WHERE u.organization = :organization');
+    $stmt->bindValue(':organization', $event['organizerId']);
+    $stmt->execute();
+
+    $title = (int) ($event['published'] ?? 0)
+        ? 'Event: ' . $event['eventTitle'] . ' has been published!'
+        : 'Event: ' . $event['eventTitle'] . ' has been unpublished.';
+
+    foreach ($stmt->fetchAll() as $orgieUser) {
+        $tpl->assign('siteBaseUrl', SITE_BASE_URL);
+        $tpl->assign('event', $event);
+        $tpl->assign('publisherUsername', $publisherUsername);
+        $tpl->assign('user', $orgieUser);
+        sendEmail($orgieUser['email'], $tpl->fetch('email.eventToggled.tpl'), $title);
+    }
 }

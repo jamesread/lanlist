@@ -24,6 +24,8 @@ import argparse
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -178,6 +180,30 @@ def fetch_lpps_json(url: str) -> tuple[bool, Any, str]:
     return True, data, "fetched JSON"
 
 
+def send_lpps_notifications(notifications: dict[str, Any] | None) -> str:
+    """Emails the organizer's users about what the sync changed, through the web app's own senders
+    (scripts/send-lpps-notifications.php). Returns a short result for the crawl log."""
+    if not notifications or not any(notifications.get(k) for k in ("organizers", "eventsCreated", "eventsUpdated")):
+        return "notifications: none"
+    php = os.environ.get("LANLIST_PHP_BINARY") or shutil.which("php") or "php"
+    script = Path(__file__).resolve().parent / "send-lpps-notifications.php"
+    try:
+        result = subprocess.run(
+            [php, str(script)],
+            input=json.dumps(notifications),
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+    except Exception as ex:
+        return f"notifications failed: {ex}"
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip().splitlines()
+        return "notifications failed: " + (detail[-1] if detail else f"exit {result.returncode}")
+    lines = result.stdout.strip().splitlines()
+    return "notifications: " + (lines[-1].removeprefix("OK lpps-notifications ") if lines else "sent")
+
+
 def process_organizer(cursor, conn, row: tuple, created_by: int) -> str:
     org_id = int(row[0])
     title = row[1]
@@ -217,7 +243,9 @@ def process_organizer(cursor, conn, row: tuple, created_by: int) -> str:
             return "failed"
 
         import_suffix = import_stats.get("summary_suffix", "")
-        summary = f"ok ({fetch_detail}; {valid_detail}; {import_suffix})"
+        notify_result = send_lpps_notifications(import_stats.get("notifications"))
+        print(f"\t{notify_result}")
+        summary = f"ok ({fetch_detail}; {valid_detail}; {import_suffix}; {notify_result})"
         record_crawl_result(cursor, conn, org_id, True, summary)
         write_lpps_log(cursor, conn, "INFO", org_id, lpps_url, summary)
         return "ok"

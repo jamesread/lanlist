@@ -12,6 +12,7 @@ For each organizer with a non-empty **`lppsUrl`** and **`lppsAdminDisabled = 0`*
 4. Updates **`lppsLastCrawl`**, **`lppsCrawlSuccess`**, **`lppsCrawlResult`**
 5. Writes one row to **`logs`** (`eventType` **`LPPS_CRAWL`**, `relatedOrganizer` set)
 6. Writes one row to **`logs`** per field it creates or changes (`eventType` **`LPPS_FIELD_CHANGE`**, `relatedOrganizer` set), e.g. `LPPS sync: event 'SX32' (#812): dateStart '2027-11-05 18:00:00' -> '2027-11-05 17:00:00'`. This covers the organizer's details, new and updated events, new venues, and feed venues linked to existing ones. An event whose fields all match the feed is not updated and logs nothing (counted as `unchanged`).
+7. Emails the organizer's users about what changed, exactly as if the change were made on the site (same templates and email preferences, sent as "the LPPS feed sync"): an "Organizer updated" email for organizer details, one "New event" email per new event (saying whether it is published), "Event updated" emails for changed events, and the published/unpublished email when an event's published state changes. The crawler passes its changes to `scripts/send-lpps-notifications.php` as JSON; the outcome is added to the `LPPS_CRAWL` summary row (`notifications: ...`).
 
 Organizers **without** an LPPS URL or with **admin crawl disabled** are not selected and produce **no** log lines (silent skip).
 
