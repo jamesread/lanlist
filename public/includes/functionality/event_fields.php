@@ -7,7 +7,7 @@
 
 use libAllure\ElementAutoSelect;
 
-function floatToMoney($value, $currency = '£')
+function floatToMoney($value, $currency = 'GBP')
 {
     if (empty($value) || $value == 0) {
         return '?';

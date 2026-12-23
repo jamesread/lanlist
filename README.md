@@ -11,7 +11,7 @@ This code was first created in approx 2013, the site grew to a few hundred LANs 
 ```php
 <?php
 
-define('DB_DSN', 'mysql:host=localhost;dbname=lanlist');
+define('DB_DSN', 'mysql:host=localhost;dbname=lanlist;charset=utf8mb4');
 define('DB_USER', 'lanlist');
 define('DB_PASS', 'sekrit');
 

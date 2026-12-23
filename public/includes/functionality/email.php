@@ -156,8 +156,11 @@ function lanlistDeliverEmail(string $recipient, string $content, string $subject
             'From' => '"' . SITE_TITLE . '" <' . EMAIL_ADDRESS . '>',
             'To' => '<' . $recipient . '>',
             'Reply-To' => '"' . EMAIL_REPLY_TO_NAME . '" <' . EMAIL_REPLY_TO_ADDRESS . '>',
-            'Subject' => $subject,
-            'Content-Type' => 'text/html'
+            // RFC 2047 encoding, so subjects with event names like "Kadıköy" arrive intact.
+            'Subject' => mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n"),
+            'MIME-Version' => '1.0',
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Transfer-Encoding' => '8bit',
         );
 
         $smtpResult = $smtp->send('<' . $recipient . '>', $headers, $content);

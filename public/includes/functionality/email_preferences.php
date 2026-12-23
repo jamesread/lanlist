@@ -92,7 +92,7 @@ function lanlistFormatUserProfileChangeSummary(array $before, array $after): str
 
         $oldLabel = $config['options'][$old] ?? $old;
         $newLabel = $config['options'][$new] ?? $new;
-        $changes[] = $config['label'] . ' ' . $oldLabel . ' ? ' . $newLabel;
+        $changes[] = $config['label'] . ' ' . $oldLabel . ' → ' . $newLabel;
     }
 
     return implode('; ', $changes);

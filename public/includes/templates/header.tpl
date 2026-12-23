@@ -3,6 +3,7 @@
 <html lang = "en"{if $friendlyUrls} data-friendly-urls = "1"{/if}>
 
 <head>
+	<meta charset = "utf-8" />
 	{if $baseHref}<base href = "/" />{/if}<title>{$title|default:"A List of LAN Parties"} &bull; {$siteTitle}</title>
 
 	<meta name = "author" content = "UKLans Community" />

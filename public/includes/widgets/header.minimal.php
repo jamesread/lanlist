@@ -3,6 +3,7 @@
 <html lang = "en">
 
 <head>
+    <meta charset = "utf-8" />
 <?php if (\Lanlist\Routing\Urls::needsBaseHref((string) ($_SERVER['REQUEST_URI'] ?? '/'))) { ?>
     <base href = "/" />
 <?php } ?>
