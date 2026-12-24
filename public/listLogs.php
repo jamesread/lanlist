@@ -67,7 +67,7 @@ $tpl->assign('logListUrlClearFilters', lanlistLogListUrl($fullView, []));
 $tpl->assign('logListConfigJson', json_encode([
     'fullView' => $fullView,
     'excludedEventTypes' => $excludedEventTypes,
-], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP));
 $tpl->assign('includeLogListFilters', true);
 $tpl->display('listLogs.tpl');
 

@@ -137,7 +137,7 @@ function jsForEvents()
     $events = normalizeEvents($stmt->fetchAll());
 
     foreach ($events as $event) {
-        $json = json_encode($event);
+        $json = json_encode($event, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
         echo "addMarkerEvent({$json});\n";
     }
@@ -147,7 +147,7 @@ function jsMapMarker($event, $focus = false)
 {
     $focus = intval($focus);
 
-    $event = json_encode($event);
+    $event = json_encode($event, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
     return "addMarkerEvent({$event}, {$focus});";
 }

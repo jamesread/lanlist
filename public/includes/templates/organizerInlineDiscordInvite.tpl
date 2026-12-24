@@ -2,11 +2,11 @@
 	data-inline-entity="organizer"
 	data-inline-id="{$organizer.id}"
 	data-inline-field="discordInviteUrl"
-	data-inline-value="{$organizer.discordInviteUrl|default:''|escape:'html'}">
+	data-inline-value="{$organizer.discordInviteUrl|default:''}">
 	<div class="inline-edit__read">
 		<span class="inline-edit__value">
 			{if not empty($organizer.discordInviteUrl)}
-				<a class="inline-edit__link" target="_blank" rel="noopener noreferrer" href="{$organizer.discordInviteHref}">{$organizer.discordInviteUrl|escape:'html'}</a>
+				<a class="inline-edit__link" target="_blank" rel="noopener noreferrer" href="{$organizer.discordInviteHref}">{$organizer.discordInviteUrl}</a>
 			{else}
 				<em class="inline-edit__empty">Not set</em>
 			{/if}
@@ -17,7 +17,7 @@
 		{/if}
 	</div>
 	<div class="inline-edit__form" hidden>
-		<input type="url" class="inline-edit__input" value="{$organizer.discordInviteUrl|default:''|escape:'html'}" maxlength="255" placeholder="https://discord.gg/…" />
+		<input type="url" class="inline-edit__input" value="{$organizer.discordInviteUrl|default:''}" maxlength="255" placeholder="https://discord.gg/…" />
 		<button type="button" class="inline-edit__save">Save</button>
 		<button type="button" class="inline-edit__cancel">Cancel</button>
 	</div>

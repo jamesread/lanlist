@@ -7,18 +7,18 @@
 <section class="usefulRelatedSites-group">
 	<h3>
 		{if $group.isGlobal}
-		{$group.label|escape}
+		{$group.label}
 		{elseif $group.eventsListUrl}
-		<a href="{$group.eventsListUrl|escape:'html'}" title="LAN Parties in {$group.country|escape}">{if $group.flagHtml != ''}<span class="usefulRelatedSites-groupFlag" aria-hidden="true">{$group.flagHtml nofilter}</span> {/if}{$group.label|escape}</a>
+		<a href="{$group.eventsListUrl}" title="LAN Parties in {$group.country}">{if $group.flagHtml != ''}<span class="usefulRelatedSites-groupFlag" aria-hidden="true">{$group.flagHtml nofilter}</span> {/if}{$group.label}</a>
 		{else}
-		{if $group.flagHtml != ''}<span class="usefulRelatedSites-groupFlag" aria-hidden="true">{$group.flagHtml nofilter}</span> {/if}{$group.label|escape}
+		{if $group.flagHtml != ''}<span class="usefulRelatedSites-groupFlag" aria-hidden="true">{$group.flagHtml nofilter}</span> {/if}{$group.label}
 		{/if}
 	</h3>
 	<ul>
 	{foreach from=$group.sites item="site"}
 		<li>
-			<a href="{$site.url|escape:'html'}" target="_blank" rel="noopener noreferrer">{$site.title|escape:'html'}</a>
-			{if $site.description != ''} &mdash; {$site.description|escape:'html'}{/if}
+			<a href="{$site.url}" target="_blank" rel="noopener noreferrer">{$site.title}</a>
+			{if $site.description != ''} &mdash; {$site.description}{/if}
 		</li>
 	{/foreach}
 	</ul>

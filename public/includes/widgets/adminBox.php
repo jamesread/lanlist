@@ -31,7 +31,7 @@ $menuOrganizer->add(url('organizers'), 'List Organizers', 'edit-find.png');
 $menuOrganizer->addIfPriv('CREATE_ORGANIZER', 'formHandler.php?formClazz=FormNewOrganizer', 'Create organizer', 'create.png');
 
 $countJoinRequests = getCountJoinRequests();
-$joinRequestsNotification = ($countJoinRequests == 0) ? null : '<strong>(' . $countJoinRequests . ')</strong>';
+$joinRequestsNotification = ($countJoinRequests == 0) ? null : '(' . $countJoinRequests . ')';
 $menuOrganizer->addIfPriv('JOIN_REQUESTS', 'joinRequests.php', 'Join requests ' . $joinRequestsNotification, 'system-users.png');
 
 $ll->addIfPriv('MODERATE_EVENTS', url('events'), 'Events', 'office-calendar.png');
@@ -48,7 +48,7 @@ $menuSystem = $ll->addChildCollection('System', $menuSystem);
 $issuesChecker = new EventsChecker();
 $issuesChecker->checkAllEvents();
 $eventIssuesNotification = $issuesChecker->getCount();
-$eventIssuesNotification = empty($eventIssuesNotification) ? null : '<strong>(' . $eventIssuesNotification . ')</strong>';
+$eventIssuesNotification = empty($eventIssuesNotification) ? null : '(' . $eventIssuesNotification . ')';
 $menuSystem->addIfPriv('MODERATOR', url('moderation'), 'Moderation ' . $eventIssuesNotification, 'edit-find.png');
 $menuSystem->addIfPriv('SCHEDULER_LIST', 'listSchedulerTasks.php', 'Jobs', 'time.png');
 $menuSystem->addIfPriv('USERLIST', 'listUsers.php', 'Users', 'system-users.png');
@@ -58,7 +58,7 @@ $menuSystem->addIfPriv('NEWSLIST', 'listNews.php', 'News', 'news.png');
 $menuSystem->addIfPriv('MANAGE_LINKS', 'listUsefulRelatedSites.php', 'Related links', 'edit-find.png');
 
 $newLogNotification = getCountUnreadLogs();
-$newLogNotification = empty($newLogNotification) ? null : '<strong>(' . $newLogNotification . ')</strong>';
+$newLogNotification = empty($newLogNotification) ? null : '(' . $newLogNotification . ')';
 $menuSystem->addIfPriv('VIEW_LOGS', 'listLogs.php', 'Logs ' . $newLogNotification, 'log.png');
 
 $ll->addIfPriv('ADMIN_GOOGLE_ACCOUNTS', null, 'External');

@@ -2,22 +2,22 @@
 
 <body>
 
-<p>Hey {$user.username|escape:'html'},</p>
+<p>Hey {$user.username},</p>
 
 <p>
-We hope your <strong>{$event.title|escape:'html'}</strong> LAN party went well!
+We hope your <strong>{$event.title}</strong> LAN party went well!
 </p>
 
 <p>
-We noticed that <strong>{$organizer.title|escape:'html'}</strong> does not have any other upcoming events listed on
-<a href="{$siteBaseUrl|escape:'html'}/">{$siteTitle|escape:'html'}</a> at the moment.
+We noticed that <strong>{$organizer.title}</strong> does not have any other upcoming events listed on
+<a href="{$siteBaseUrl}/">{$siteTitle}</a> at the moment.
 If you already have dates for your next event, it only takes a minute to add them — players use lanlist to find LAN parties in their area.
 </p>
 
 <p>
-<a href="{$addEventUrl|escape:'html'}">Add your next event</a>
+<a href="{$addEventUrl}">Add your next event</a>
 &nbsp;·&nbsp;
-<a href="{$organizerUrl|escape:'html'}">View your organizer page</a>
+<a href="{$organizerUrl}">View your organizer page</a>
 </p>
 
 <p>

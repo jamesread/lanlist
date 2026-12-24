@@ -7,8 +7,8 @@
 <div class = "paralellContainer">
 	<h3>Basics</h3>
 
-	<strong>Organizer: </strong> {if empty($event.organizerId)}???{else}{if $event.useFavicon}<img class = "imageIcon favicon" src = "{$event.organizerFaviconUrl|escape:'html'}" width = "16" height = "16" alt = "" decoding = "async" /> {/if}<a href = "{url to=organizer id=$event.organizerId title=$event.organizerTitle}">{$event.organizerTitle|default:"???"}</a>{/if}<br />
-	<strong>Event website: </strong> {$event.website|externUrlOr:"None"}	<br /><br />
+	<strong>Organizer: </strong> {if empty($event.organizerId)}???{else}{if $event.useFavicon}<img class = "imageIcon favicon" src = "{$event.organizerFaviconUrl}" width = "16" height = "16" alt = "" decoding = "async" /> {/if}<a href = "{url to=organizer id=$event.organizerId title=$event.organizerTitle}">{$event.organizerTitle|default:"???"}</a>{/if}<br />
+	<strong>Event website: </strong> {$event.website|externUrlOr:"None" nofilter}	<br /><br />
 
 	{include file = 'organizerSteamDiscordRow.tpl' orgTitle = $event.organizerTitle steamGroupUrl = $event.steamGroupUrl steamGroupHref = $event.steamGroupHref discordInviteUrl = $event.discordInviteUrl discordInviteHref = $event.discordInviteHref showOrganizerSteamNone = 0}
 
@@ -29,8 +29,8 @@
 
 	{if empty($event.tickets)}
 	{if $hasTicketInformation}
-	<strong>On door: </strong> {if $event.priceOnDoor == 0}Not Applicable{else}{$event.priceOnDoor|floatToMoney:$event.currency}{/if} <br />
-	<strong>In advance: </strong> {$event.priceInAdv|floatToMoney:$event.currency} <br /><br />
+	<strong>On door: </strong> {if $event.priceOnDoor == 0}Not Applicable{else}{$event.priceOnDoor|floatToMoney:$event.currency nofilter}{/if} <br />
+	<strong>In advance: </strong> {$event.priceInAdv|floatToMoney:$event.currency nofilter} <br /><br />
 	{else}
 	<p>No information about tickets yet, check the event website or check back here soon!</p>
 	{/if}
@@ -55,7 +55,7 @@
 	{if $isModerator && ($canSilenceTicketWarning || $ticketWarningSilenced)}
 	<p>
 		{if $ticketWarningSilenced}
-			Ticket warning silenced for {$ticketWarningSilencedDaysRemaining} more day{if $ticketWarningSilencedDaysRemaining != 1}s{/if} (until {$ticketWarningSilencedUntil|escape:'html'}).
+			Ticket warning silenced for {$ticketWarningSilencedDaysRemaining} more day{if $ticketWarningSilencedDaysRemaining != 1}s{/if} (until {$ticketWarningSilencedUntil}).
 		{else}
 			{action_button to="api.event.ticketsNotReleased" id=$event.id return=event label="Mark tickets not yet released"}
 		{/if}
@@ -64,7 +64,7 @@
 
 	{if $event.blurb}
 	<h3>Additional details</h3>
-	{$event.blurb|default:"Nothing"|stripslashes|htmlify} 
+	{$event.blurb|default:"Nothing"|stripslashes|htmlify nofilter} 
 	{/if}
 </div>
 
@@ -72,7 +72,7 @@
 	<h3>Venue</h3>
 	<a href = "{url to=venue id=$event.venueId}">{$event.venueTitle|default:"???"}</a> <br />
 	{if $event.country != ''}
-	<strong>Country: </strong><a href = "{url to=events mode=country country=$event.country}" title = "LAN Parties in {$event.country|escape}">{if $event.countryFlagHtml != ''}{$event.countryFlagHtml nofilter} {/if}{$event.country|escape}</a><br />
+	<strong>Country: </strong><a href = "{url to=events mode=country country=$event.country}" title = "LAN Parties in {$event.country}">{if $event.countryFlagHtml != ''}{$event.countryFlagHtml nofilter} {/if}{$event.country}</a><br />
 	{/if}
 
 	<br />
@@ -114,7 +114,7 @@
 		renderMap();
 
 		{foreach from = $markers item = "marker"} 
-			{$marker}
+			{$marker nofilter}
 		{/foreach}
 
 	</script>

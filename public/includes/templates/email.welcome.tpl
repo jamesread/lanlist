@@ -2,9 +2,9 @@
 
 <body>
 
-<p>Hey {$username|escape:'html'},</p>
+<p>Hey {$username},</p>
 
-<p>Welcome to <a href="{$siteBaseUrl}/">{$siteTitle|escape:'html'}</a> — thanks for registering.</p>
+<p>Welcome to <a href="{$siteBaseUrl}/">{$siteTitle}</a> — thanks for registering.</p>
 
 <p>With your account you can:</p>
 
@@ -16,7 +16,7 @@
 
 <p>If you run or help run an organizer that is already listed, you can <a href="{$siteBaseUrl}/formHandler.php?formClazz=FormJoinOrganizer">request to join that organizer</a> after you log in.</p>
 
-<p><a href="{$loginUrl|escape:'html'}">Log in now</a> to get started.</p>
+<p><a href="{$loginUrl}">Log in now</a> to get started.</p>
 
 </body>
 

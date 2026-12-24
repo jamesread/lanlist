@@ -45,7 +45,7 @@ $tpl->display('viewUser.tpl');
 if (Session::getUser()->hasPriv('EDIT_USER')) {
     $menu = new HtmlLinksCollection('User management');
     $menu->add('listUsers.php', 'List Users');
-    $menu->add('formHandler.php?formClazz=FormEditUser&amp;formEditUser-uid=' . $user['id'], 'Edit user');
+    $menu->add('formHandler.php?formClazz=FormEditUser&formEditUser-uid=' . $user['id'], 'Edit user');
     $menu->add('formHandler.php?formClazz=FormDeleteUser&formDeleteUser-uid=' . $user['id'], 'Delete user');
     $menu->add('formHandler.php?formClazz=FormPrivsUser&formPrivsUser-uid=' . $user['id'], 'User privileges');
 

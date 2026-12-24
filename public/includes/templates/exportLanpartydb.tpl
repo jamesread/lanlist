@@ -1,10 +1,10 @@
 <h2>Export to OrgaTalk LAN Party Database</h2>
 
 <p>
-	For <strong>{$organizer.title|escape}</strong>. This page generates
-	<a href="{$lanpartydbRepoUrl|escape}" rel="noopener noreferrer">OrgaTalk LAN Party Database</a>
+	For <strong>{$organizer.title}</strong>. This page generates
+	<a href="{$lanpartydbRepoUrl}" rel="noopener noreferrer">OrgaTalk LAN Party Database</a>
 	(<code>lanpartydb/data</code>) TOML you can paste into a GitHub pull request.
-	See the <a href="{$lanpartydbFormatUrl|escape}" rel="noopener noreferrer">format specification</a>
+	See the <a href="{$lanpartydbFormatUrl}" rel="noopener noreferrer">format specification</a>
 	for field details.
 </p>
 
@@ -19,7 +19,7 @@
 
 <h3>How to contribute</h3>
 <ol>
-	<li>Fork <a href="{$lanpartydbRepoUrl|escape}" rel="noopener noreferrer">github.com/lanpartydb/data</a>.</li>
+	<li>Fork <a href="{$lanpartydbRepoUrl}" rel="noopener noreferrer">github.com/lanpartydb/data</a>.</li>
 	<li>Create the files below at the suggested paths (one file per section).</li>
 	<li>Review slugs, <code>city</code> (shown as <code>TBC</code> when lanlist has no city), and URLs before you submit.</li>
 	<li>Open a pull request from your fork — commits should be on your account, not a shared bot.</li>
@@ -39,29 +39,29 @@
 <ul>
 	{foreach from=$export.not_eligible item=row}
 	<li>
-		{if $row.id gt 0}<a href="{url to=event id=$row.id title=$row.title}">{$row.title|escape}</a>{else}{$row.title|escape}{/if}
-		— {$row.reason|escape}
+		{if $row.id gt 0}<a href="{url to=event id=$row.id title=$row.title}">{$row.title}</a>{else}{$row.title}{/if}
+		— {$row.reason}
 	</li>
 	{/foreach}
 </ul>
 {/if}
 
-<h3>Series — <code>{$export.series_filename|escape}</code></h3>
+<h3>Series — <code>{$export.series_filename}</code></h3>
 <p><button type="button" class="lanpartydb-copy-btn" data-target="lanpartydb-series-toml">Copy series TOML</button></p>
-<textarea id="lanpartydb-series-toml" class="lanpartydb-export-toml" readonly rows="12">{$export.series_toml|escape}</textarea>
+<textarea id="lanpartydb-series-toml" class="lanpartydb-export-toml" readonly rows="12">{$export.series_toml}</textarea>
 
 {if $export.parties|@count gt 0}
 <h3>Parties</h3>
 {foreach from=$export.parties item=party}
-<h4><code>{$party.filename|escape}</code> — {$party.title|escape}</h4>
+<h4><code>{$party.filename}</code> — {$party.title}</h4>
 <p><button type="button" class="lanpartydb-copy-btn" data-target="lanpartydb-party-{$party.id}">Copy party TOML</button></p>
-<textarea id="lanpartydb-party-{$party.id}" class="lanpartydb-export-toml" readonly rows="18">{$party.toml|escape}</textarea>
+<textarea id="lanpartydb-party-{$party.id}" class="lanpartydb-export-toml" readonly rows="18">{$party.toml}</textarea>
 {/foreach}
 {/if}
 
 <h3>All files (for one-shot copy)</h3>
 <p><button type="button" class="lanpartydb-copy-btn" data-target="lanpartydb-all-toml">Copy everything</button></p>
-<textarea id="lanpartydb-all-toml" class="lanpartydb-export-toml lanpartydb-export-toml--all" readonly rows="28">{$export.all_toml|escape}</textarea>
+<textarea id="lanpartydb-all-toml" class="lanpartydb-export-toml lanpartydb-export-toml--all" readonly rows="28">{$export.all_toml}</textarea>
 
 <p><a href="account.php">&larr; Back to account</a></p>
 

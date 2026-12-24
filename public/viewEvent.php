@@ -55,7 +55,7 @@ if (
 }
 
 $jsonLdPayload = buildEventJsonLdArray($event, $eventCoords);
-$jsonEncodeFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+$jsonEncodeFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP;
 
 if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
     $jsonEncodeFlags |= JSON_INVALID_UTF8_SUBSTITUTE;
@@ -119,12 +119,12 @@ require_once 'includes/widgets/infoboxOtherEvents.php';
 if ($canEditEvent) {
     echo '<div class = "infobox"><h2>Admin</h2>';
     echo '<p>With great power, comes great responsibility...</p><p>';
-    echo '<strong>Created on:</strong> ' . $event['createdDate'] . '<br />';
+    echo '<strong>Created on:</strong> ' . htmlspecialchars((string) $event['createdDate'], ENT_QUOTES, 'UTF-8') . '<br />';
 
     if (Session::hasPriv('USERLIST')) {
-        echo '<strong>Created by:</strong> <a href = "' . url('user', ['id' => $event['createdBy']]) . '">' . $event['createdByUsername'] . '</a><br />';
+        echo '<strong>Created by:</strong> <a href = "' . url('user', ['id' => $event['createdBy']]) . '">' . htmlspecialchars((string) $event['createdByUsername'], ENT_QUOTES, 'UTF-8') . '</a><br />';
     } else {
-        echo '<strong>Created by:</strong> ' . $event['createdByUsername'] . '<br />';
+        echo '<strong>Created by:</strong> ' . htmlspecialchars((string) $event['createdByUsername'], ENT_QUOTES, 'UTF-8') . '<br />';
     }
 
     echo '</p>';

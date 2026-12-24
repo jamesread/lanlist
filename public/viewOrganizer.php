@@ -90,11 +90,11 @@ startSidebar();
 
 $nextEvent = getNextEvent($organizer['id']);
 
-echo '<div class = "infobox"><h2>Next event for ' . $organizer['title'] . '</h2>';
+echo '<div class = "infobox"><h2>Next event for ' . htmlspecialchars((string) $organizer['title'], ENT_QUOTES, 'UTF-8') . '</h2>';
 if (empty($nextEvent)) {
-    echo '<p style = "color:red">To the best of our knowledge, ' . $organizer['title'] . ' has nothing planned... :(</p>';
+    echo '<p style = "color:red">To the best of our knowledge, ' . htmlspecialchars((string) $organizer['title'], ENT_QUOTES, 'UTF-8') . ' has nothing planned... :(</p>';
 } else {
-    echo '<p>Next event is <a href = "' . htmlspecialchars(url('event', ['id' => $nextEvent['id'], 'title' => $nextEvent['title']])) . '">' . $nextEvent['title'] . '</a></p>';
+    echo '<p>Next event is <a href = "' . htmlspecialchars(url('event', ['id' => $nextEvent['id'], 'title' => $nextEvent['title']])) . '">' . htmlspecialchars((string) $nextEvent['title'], ENT_QUOTES, 'UTF-8') . '</a></p>';
 }
 
 echo '<p>You may find another organizer near you on the <a href = "' . url('map') . '">map</a> or from the <a href = "' . url('organizers') . '">list of organizers</a>.</p>';

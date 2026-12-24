@@ -20,10 +20,10 @@
 		{foreach from=$listUnpublishedOrganizers item="itemOrganizer"}
 			<tr{if not empty($itemOrganizer.assumedStale)} class="stale"{/if}>
 				<td>{$itemOrganizer.id}</td>
-				<td><a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title}">{$itemOrganizer.title|escape:'html'}</a></td>
-				<td>{if $itemOrganizer.websiteUrl}<a href="{$itemOrganizer.websiteUrl|escape:'html'}" target="_blank" rel="noopener noreferrer">{$itemOrganizer.websiteUrl|escape:'html'}</a>{else}<span class="subtle">&mdash;</span>{/if}</td>
+				<td><a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title}">{$itemOrganizer.title}</a></td>
+				<td>{if $itemOrganizer.websiteUrl}<a href="{$itemOrganizer.websiteUrl}" target="_blank" rel="noopener noreferrer">{$itemOrganizer.websiteUrl}</a>{else}<span class="subtle">&mdash;</span>{/if}</td>
 				<td>{$itemOrganizer.assUserCount}</td>
-				<td>{$itemOrganizer.lastChecked|default:'Never'|escape:'html'}</td>
+				<td>{$itemOrganizer.lastChecked|default:'Never'}</td>
 				{if $canPublishOrganizer}
 				<td>
 					{include file='organizerInlinePublished.tpl' organizer=$itemOrganizer canPublishOrganizer=$canPublishOrganizer compact=1}

@@ -59,10 +59,10 @@ if (Session::isLoggedIn()) {
     if (Session::hasPriv('EDIT_VENUE') || Session::hasPriv('SUPERUSER')) {
         $menu = new HtmlLinksCollection('Venue admin');
         if (Session::hasPriv('EDIT_VENUE')) {
-            $menu->add('formHandler.php?formClazz=FormEditVenue&amp;formEditVenue-id=' . $venue['id'], 'Edit');
+            $menu->add('formHandler.php?formClazz=FormEditVenue&formEditVenue-id=' . $venue['id'], 'Edit');
         }
         if (Session::hasPriv('SUPERUSER')) {
-            $menu->add('formHandler.php?formClazz=FormDeleteVenue&amp;formDeleteVenue-id=' . $venue['id'], 'Delete');
+            $menu->add('formHandler.php?formClazz=FormDeleteVenue&formDeleteVenue-id=' . $venue['id'], 'Delete');
         }
         $tpl->assign('linkCollection', $menu);
         $tpl->display('linkCollection.tpl');

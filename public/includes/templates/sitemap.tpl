@@ -15,7 +15,7 @@
 	<dd>
 		<ul>
 		{foreach from = $eventsListCountries item = "country"}
-			<li><a href = "{url to=events mode=country country=$country}">{$country|escape}</a></li>
+			<li><a href = "{url to=events mode=country country=$country}">{$country}</a></li>
 		{/foreach}
 		</ul>
 	</dd>

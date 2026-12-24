@@ -154,9 +154,12 @@ def sanitize_plain_text(value: Any, max_len: int) -> str | None:
     text = str(value).strip()
     if not text:
         return None
+    # Decode entities first, then strip tags: the other way round, "&lt;img onerror=...&gt;" would
+    # be decoded into a live tag after the strip. Any < or > left over is dropped too.
+    text = html.unescape(text)
     text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
     text = re.sub(r"<[^>]*>", "", text)
-    text = html.unescape(text)
+    text = text.replace("<", "").replace(">", "")
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
         return None
@@ -174,7 +177,8 @@ def sanitize_http_url(value: Any, max_len: int = 1024) -> str | None:
     lower = text.lower()
     if not (lower.startswith("http://") or lower.startswith("https://")):
         return None
-    if any(ch in text for ch in ("\r", "\n", "\0")):
+    # No whitespace, quotes or angle brackets: a URL never needs them, and they break out of href="...".
+    if any(ch in text for ch in ("\r", "\n", "\0", " ", "\t", '"', "'", "<", ">", "`")):
         return None
     return text
 

@@ -31,6 +31,7 @@ require_once 'includes/functionality/csrf.php';
 require_once 'includes/functionality/registration_guard.php';
 require_once 'includes/functionality/email_verification.php';
 require_once 'includes/functionality/password_reset.php';
+require_once 'includes/functionality/form_rendering.php';
 require_once 'includes/functionality/dbal.php';
 require_once 'includes/functionality/useful_related_sites.php';
 require_once 'includes/functionality/olivetin.php';
@@ -71,6 +72,8 @@ if (lanlistIsTestMode()) {
 }
 
 $tpl = new Template($smartyCompileDir);
+// Escape every {$variable} for HTML. Templates mark the few that are deliberately HTML with nofilter.
+$tpl->escape_html = true;
 $tpl->registerPlugin('function', 'url', 'smartyFunctionUrl');
 $tpl->registerPlugin('function', 'csrf', 'smartyFunctionCsrf');
 $tpl->registerPlugin('function', 'csrf_token', 'lanlistCsrfToken');
@@ -83,3 +86,5 @@ $tpl->registerModifier('boolToString', 'boolToString');
 $tpl->registerModifier('lookupField', 'lookupField');
 $tpl->registerModifier('oliveTinExecutionUrl', 'lanlistOliveTinExecutionUrl');
 $tpl->registerModifier('var_dump', 'var_dump');
+$tpl->registerModifier('render_element', 'lanlistRenderFormElement');
+$tpl->registerModifier('json', 'lanlistJsonForScript');

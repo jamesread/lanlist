@@ -34,7 +34,7 @@ class FormNewEvent extends Form
         }
 
         if (isset($_REQUEST['formNewEvent-venue'])) {
-            $this->addElementReadOnly('venue', $_REQUEST['formNewEvent-venue'], 'venue');
+            $this->addElementReadOnly('venue', (string) (int) $_REQUEST['formNewEvent-venue'], 'venue');
         } else {
             $venueEl = FormHelpers::getVenueListElement();
             $this->addElement($venueEl);
@@ -101,10 +101,8 @@ EOF;
 
         $this->addElement(new ElementHidden('organizer', 'Organizer', $organizerId));
 
-        $organizerEl = $this->addElementReadOnly(
-            'Organizer',
-            htmlspecialchars((string) $organizer['title'], ENT_QUOTES, 'UTF-8')
-        );
+        // Read-only values are escaped by formElements.tpl.
+        $organizerEl = $this->addElementReadOnly('Organizer', (string) $organizer['title']);
 
         if (!empty($organizer['websiteUrl'])) {
             $websiteUrl = htmlspecialchars((string) $organizer['websiteUrl'], ENT_QUOTES, 'UTF-8');

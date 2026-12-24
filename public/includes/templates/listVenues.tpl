@@ -15,7 +15,7 @@
 		<tr>
 			<td><a href = "{url to=venue id=$itemVenue.id}">{$itemVenue.title}</a></td>
 			<td>{$itemVenue.upcommingEvents}</td>
-			<td><a href = "{url to=events mode=country country=$itemVenue.country}" title = "LAN Parties in {$itemVenue.country|escape}">{if $itemVenue.countryFlagHtml != ''}{$itemVenue.countryFlagHtml nofilter} {/if}{$itemVenue.country|escape}</a></td>
+			<td><a href = "{url to=events mode=country country=$itemVenue.country}" title = "LAN Parties in {$itemVenue.country}">{if $itemVenue.countryFlagHtml != ''}{$itemVenue.countryFlagHtml nofilter} {/if}{$itemVenue.country}</a></td>
 		</tr>
 	{/foreach}
 	</tbody>

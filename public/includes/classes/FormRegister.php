@@ -12,6 +12,9 @@ use libAllure\Logger;
  * account is created unverified and only gets the welcome email once its email is confirmed
  * (email_verification.php).
  */
+/** Letters, digits, space and . _ - @, starting with a letter or digit: nothing that means anything in HTML. */
+const LANLIST_USERNAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9 ._@-]*$/';
+
 class FormRegister extends Form
 {
     /** Set when a check decides this is a bot that should be told nothing (the honeypot). */
@@ -134,6 +137,12 @@ class FormRegister extends Form
 
         if (strlen($username) > 32) {
             $this->setElementError('username', 'Username should be at most 32 chars.');
+
+            return;
+        }
+
+        if (!preg_match(LANLIST_USERNAME_PATTERN, $username)) {
+            $this->setElementError('username', 'Usernames can use letters, numbers, spaces and . _ - @ only, and must start with a letter or number.');
 
             return;
         }

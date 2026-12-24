@@ -20,7 +20,7 @@
 				<span class="moderator-impact-stat-value">{$moderatorImpact.siteHealth.issueCount7DaysAgo} → {$moderatorImpact.siteHealth.currentIssueCount}</span>
 				<span class="moderator-impact-stat-note {if $moderatorImpact.siteHealth.trend7Days == 'improved'}good{elseif $moderatorImpact.siteHealth.trend7Days == 'increased'}warn{/if}">
 					{if $moderatorImpact.siteHealth.trend7Days == 'improved' || $moderatorImpact.siteHealth.trend7Days == 'increased'}
-						{$moderatorImpact.siteHealth.delta7DaysLabel|escape:'html'}
+						{$moderatorImpact.siteHealth.delta7DaysLabel}
 					{else}
 						No change
 					{/if}
@@ -33,7 +33,7 @@
 				<span class="moderator-impact-stat-value">{$moderatorImpact.siteHealth.issueCount30DaysAgo} → {$moderatorImpact.siteHealth.currentIssueCount}</span>
 				<span class="moderator-impact-stat-note {if $moderatorImpact.siteHealth.trend30Days == 'improved'}good{elseif $moderatorImpact.siteHealth.trend30Days == 'increased'}warn{/if}">
 					{if $moderatorImpact.siteHealth.trend30Days == 'improved' || $moderatorImpact.siteHealth.trend30Days == 'increased'}
-						{$moderatorImpact.siteHealth.delta30DaysLabel|escape:'html'}
+						{$moderatorImpact.siteHealth.delta30DaysLabel}
 					{else}
 						No change
 					{/if}
@@ -101,9 +101,9 @@
 				<tbody>
 				{foreach from=$moderatorImpact.personal.recentActions item="action"}
 					<tr>
-						<td class="moderator-impact-table-when">{$action.timestamp|escape:'html'}</td>
-						<td>{$action.label|escape:'html'}</td>
-						<td class="moderator-impact-table-detail">{$action.content|escape:'html'}</td>
+						<td class="moderator-impact-table-when">{$action.timestamp}</td>
+						<td>{$action.label}</td>
+						<td class="moderator-impact-table-detail">{$action.content}</td>
 					</tr>
 				{/foreach}
 				</tbody>
@@ -130,7 +130,7 @@
 				{foreach from=$moderatorImpact.team.byModerator item="row"}
 					{if $row.total gt 0}
 					<tr>
-						<td><strong>{$row.username|escape:'html'}</strong></td>
+						<td><strong>{$row.username}</strong></td>
 						<td>{$row.total}</td>
 						<td>{$row.organizersChecked}</td>
 						<td>{$row.issuesAddressed}</td>
@@ -143,5 +143,5 @@
 	</section>
 	{/if}
 
-	<p class="moderator-impact-footnote">Figures as of {$moderatorImpact.generatedAt|escape:'html'}. Counts come from audit logs; issue trends from past newsletter runs.</p>
+	<p class="moderator-impact-footnote">Figures as of {$moderatorImpact.generatedAt}. Counts come from audit logs; issue trends from past newsletter runs.</p>
 </div>

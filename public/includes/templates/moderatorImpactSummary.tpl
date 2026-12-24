@@ -3,7 +3,7 @@
 <ul>
 {foreach from=$moderatorImpact.team.byModerator item="mod"}
 	{if $mod.total > 0}
-	<li>{$mod.username|escape:'html'}</li>
+	<li>{$mod.username}</li>
 	{/if}
 {/foreach}
 </ul>
@@ -29,7 +29,7 @@
 
 <p><em>Thank you for helping keep event listings accurate for the community.</em></p>
 
-<p><strong>Site health snapshot</strong> (as of {$moderatorImpact.generatedAt|escape:'html'})</p>
+<p><strong>Site health snapshot</strong> (as of {$moderatorImpact.generatedAt})</p>
 <ul>
 	<li>Open issues: {$moderatorImpact.siteHealth.currentIssueCount}{if $moderatorImpact.siteHealth.currentIssueCount == 0} — all clear{/if}</li>
 	{if $moderatorImpact.siteHealth.issueCount7DaysAgo !== null}

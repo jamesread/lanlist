@@ -18,10 +18,10 @@
 	<tbody>
 	{foreach from=$relatedSites item="site"}
 		<tr>
-			<td>{$site.title|escape:'html'}</td>
-			<td><a href="{$site.url|escape:'html'}" target="_blank" rel="noopener noreferrer">{$site.url|escape:'html'}</a></td>
+			<td>{$site.title}</td>
+			<td><a href="{$site.url}" target="_blank" rel="noopener noreferrer">{$site.url}</a></td>
 			<td>{$site.countrySummary nofilter}</td>
-			<td>{$site.sortOrder|escape:'html'}</td>
+			<td>{$site.sortOrder}</td>
 			<td>
 				<a href="formHandler.php?formClazz=FormEditUsefulRelatedSite&amp;formEditUsefulRelatedSite-id={$site.id}">Edit</a>
 				&middot;

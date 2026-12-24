@@ -23,7 +23,7 @@ function floatToMoney($value, $currency = 'GBP')
             return '<span class = "currency">&pound;' . $value . '</span>';
         case 'SEK':
         default:
-            return $value . ' ' . $currency;
+            return $value . ' ' . htmlspecialchars((string) $currency, ENT_QUOTES, 'UTF-8');
     }
 }
 

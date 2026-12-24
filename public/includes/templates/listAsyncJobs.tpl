@@ -6,36 +6,36 @@
 {if !$oliveTinConnection.configured}
 <p class="warn">OliveTin is not configured (set <code>OLIVETIN_BASE_URL</code> and <code>OLIVETIN_API_KEY</code>).</p>
 {elseif $oliveTinConnection.ok}
-<p><strong>Connected</strong> to {$oliveTinConnection.baseUrl|escape:'html'} (Init RPC succeeded).</p>
+<p><strong>Connected</strong> to {$oliveTinConnection.baseUrl} (Init RPC succeeded).</p>
 <dl style="margin-top:0;">
 	{if !empty($oliveTinConnection.init.pageTitle)}
 	<dt>Page title</dt>
-	<dd>{$oliveTinConnection.init.pageTitle|escape:'html'}</dd>
+	<dd>{$oliveTinConnection.init.pageTitle}</dd>
 	{/if}
 	{if !empty($oliveTinConnection.init.currentVersion)}
 	<dt>Version</dt>
-	<dd>{$oliveTinConnection.init.currentVersion|escape:'html'}{if !empty($oliveTinConnection.init.availableVersion)} (update available: {$oliveTinConnection.init.availableVersion|escape:'html'}){/if}</dd>
+	<dd>{$oliveTinConnection.init.currentVersion}{if !empty($oliveTinConnection.init.availableVersion)} (update available: {$oliveTinConnection.init.availableVersion}){/if}</dd>
 	{/if}
 	{if !empty($oliveTinConnection.init.authenticatedUser)}
 	<dt>Authenticated as</dt>
-	<dd>{$oliveTinConnection.init.authenticatedUser|escape:'html'}{if !empty($oliveTinConnection.init.authenticatedUserProvider)} via {$oliveTinConnection.init.authenticatedUserProvider|escape:'html'}{/if}</dd>
+	<dd>{$oliveTinConnection.init.authenticatedUser}{if !empty($oliveTinConnection.init.authenticatedUserProvider)} via {$oliveTinConnection.init.authenticatedUserProvider}{/if}</dd>
 	{/if}
 </dl>
 {else}
-<p class="warn"><strong>Connection failed</strong> for {$oliveTinConnection.baseUrl|escape:'html'}: {$oliveTinConnection.error|escape:'html'}</p>
+<p class="warn"><strong>Connection failed</strong> for {$oliveTinConnection.baseUrl}: {$oliveTinConnection.error}</p>
 {/if}
 
 {if $newsletterWatermark}
-<p><strong>Last moderator newsletter run:</strong> {$newsletterWatermark|escape:'html'}</p>
+<p><strong>Last moderator newsletter run:</strong> {$newsletterWatermark}</p>
 {/if}
 
 <h3>Email outbox</h3>
 {if $emailOutboxStats === null}
-<p class="subtle">Email delivery: <strong>{$emailDelivery|escape:'html'}</strong>. The <code>email_outbox</code> table does not exist yet (migration 17).</p>
+<p class="subtle">Email delivery: <strong>{$emailDelivery}</strong>. The <code>email_outbox</code> table does not exist yet (migration 17).</p>
 {else}
-<p>Email delivery: <strong>{$emailDelivery|escape:'html'}</strong>{if $emailDelivery != 'olivetin'} (emails are sent during the page load; the outbox is only used when <code>EMAIL_DELIVERY</code> is <code>'olivetin'</code>){/if}.</p>
+<p>Email delivery: <strong>{$emailDelivery}</strong>{if $emailDelivery != 'olivetin'} (emails are sent during the page load; the outbox is only used when <code>EMAIL_DELIVERY</code> is <code>'olivetin'</code>){/if}.</p>
 <p>
-	Pending: <strong{if $emailOutboxStats.pending > 0} class="warn"{/if}>{$emailOutboxStats.pending}</strong>{if $emailOutboxStats.oldestPending} (oldest queued {$emailOutboxStats.oldestPending|escape:'html'}){/if},
+	Pending: <strong{if $emailOutboxStats.pending > 0} class="warn"{/if}>{$emailOutboxStats.pending}</strong>{if $emailOutboxStats.oldestPending} (oldest queued {$emailOutboxStats.oldestPending}){/if},
 	sending: <strong>{$emailOutboxStats.sending}</strong>,
 	failed: <strong{if $emailOutboxStats.failed > 0} class="bad"{/if}>{$emailOutboxStats.failed}</strong>,
 	sent in the last 24 hours: <strong>{$emailOutboxStats.sentLast24h}</strong>
@@ -58,12 +58,12 @@
 	{foreach from=$emailOutboxProblems item="mail"}
 		<tr>
 			<td>{$mail.id}</td>
-			<td>{$mail.recipient|escape:'html'}</td>
-			<td>{$mail.subject|escape:'html'}</td>
-			<td>{$mail.status|escape:'html'}{if $mail.status == 'pending' && $mail.next_attempt_at} (retry after {$mail.next_attempt_at|escape:'html'}){/if}</td>
+			<td>{$mail.recipient}</td>
+			<td>{$mail.subject}</td>
+			<td>{$mail.status}{if $mail.status == 'pending' && $mail.next_attempt_at} (retry after {$mail.next_attempt_at}){/if}</td>
 			<td>{$mail.attempts}</td>
-			<td>{$mail.created_at|escape:'html'}</td>
-			<td><span class="warn">{$mail.last_error|escape:'html'}</span></td>
+			<td>{$mail.created_at}</td>
+			<td><span class="warn">{$mail.last_error}</span></td>
 			<td>{if $mail.status == 'failed'}{action_button to="api.emailOutbox.retry" id=$mail.id label=Retry}{else}<span class="subtle">&mdash;</span>{/if}</td>
 		</tr>
 	{/foreach}
@@ -93,24 +93,24 @@
 	{foreach from=$listAsyncJobs item="job"}
 		<tr>
 			<td>{$job.id}</td>
-			<td>{$job.job_type_label|escape:'html'}</td>
+			<td>{$job.job_type_label}</td>
 			<td>
 				{if not empty($job.organizer_id)}
-					<a href="{url to=organizer id=$job.organizer_id title=$job.organizer_title}">#{$job.organizer_id}{if $job.organizer_title} — {$job.organizer_title|escape:'html'}{/if}</a>
+					<a href="{url to=organizer id=$job.organizer_id title=$job.organizer_title}">#{$job.organizer_id}{if $job.organizer_title} — {$job.organizer_title}{/if}</a>
 				{else}
 					<span class="subtle">&mdash;</span>
 				{/if}
 			</td>
-			<td>{$job.status|escape:'html'}</td>
-			<td>{$job.created_at|escape:'html'}</td>
-			<td>{if $job.started_at}{$job.started_at|escape:'html'}{else}<span class="subtle">&mdash;</span>{/if}</td>
-			<td>{if $job.finished_at}{$job.finished_at|escape:'html'}{else}<span class="subtle">&mdash;</span>{/if}</td>
-			<td>{if $job.execution_tracking_id}{assign var="oliveTinUrl" value=$job.execution_tracking_id|oliveTinExecutionUrl}{if $oliveTinUrl}<a href="{$oliveTinUrl|escape:'html'}" target="_blank" rel="noopener noreferrer">{$job.execution_tracking_id|escape:'html'}</a>{else}{$job.execution_tracking_id|escape:'html'}{/if}{else}<span class="subtle">&mdash;</span>{/if}</td>
+			<td>{$job.status}</td>
+			<td>{$job.created_at}</td>
+			<td>{if $job.started_at}{$job.started_at}{else}<span class="subtle">&mdash;</span>{/if}</td>
+			<td>{if $job.finished_at}{$job.finished_at}{else}<span class="subtle">&mdash;</span>{/if}</td>
+			<td>{if $job.execution_tracking_id}{assign var="oliveTinUrl" value=$job.execution_tracking_id|oliveTinExecutionUrl}{if $oliveTinUrl}<a href="{$oliveTinUrl}" target="_blank" rel="noopener noreferrer">{$job.execution_tracking_id}</a>{else}{$job.execution_tracking_id}{/if}{else}<span class="subtle">&mdash;</span>{/if}</td>
 			<td>
 				{if $job.job_type == 'email_send' && isset($job.metadataDecoded.sent)}
 					{$job.metadataDecoded.sent} sent{if !empty($job.metadataDecoded.retrying)}, {$job.metadataDecoded.retrying} retrying{/if}{if !empty($job.metadataDecoded.failed)}, <span class="bad">{$job.metadataDecoded.failed} failed</span>{/if}
 				{elseif !empty($job.error_message)}
-					<span class="warn">{$job.error_message|escape:'html'}</span>
+					<span class="warn">{$job.error_message}</span>
 				{elseif !empty($job.metadataDecoded.updateCount)}
 					{$job.metadataDecoded.updateCount} update(s){if $job.metadataDecoded.emailSent}, email sent{/if}
 				{elseif isset($job.metadataDecoded.emailSent) && !$job.metadataDecoded.emailSent}

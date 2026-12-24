@@ -2,9 +2,9 @@
 <p class = "log-active-filters">
 	<strong>Hiding:</strong>
 	{foreach from = $excludedLogEventTypeFilters item = "itemFilter" name = "logFilters"}
-	<span class = "log-filter-tag">{$itemFilter.name|escape:'html'} <a href = "{$itemFilter.removeUrl|escape:'html'}" title = "Stop hiding this event type" aria-label = "Stop hiding {$itemFilter.name|escape:'html'}">&times;</a></span>{if not $smarty.foreach.logFilters.last} {/if}
+	<span class = "log-filter-tag">{$itemFilter.name} <a href = "{$itemFilter.removeUrl}" title = "Stop hiding this event type" aria-label = "Stop hiding {$itemFilter.name}">&times;</a></span>{if not $smarty.foreach.logFilters.last} {/if}
 	{/foreach}
-	<a class = "log-filter-clear" href = "{$logListUrlClearFilters|escape:'html'}">Clear all</a>
+	<a class = "log-filter-clear" href = "{$logListUrlClearFilters}">Clear all</a>
 </p>
 {else}
 <p class = "subtle log-filter-hint">Right-click an event type to hide it from this view.</p>
@@ -27,30 +27,30 @@
 	<tbody>
 	{foreach from = $listLogs item = "itemLog"}
 	<tr>
-		<td class = "{$itemLog.class|escape:'html'}"><strong>{$itemLog.priority|escape:'html'}</strong></td>
+		<td class = "{$itemLog.class}"><strong>{$itemLog.priority}</strong></td>
 		<td>
 			{if not empty($itemLog.eventType)}
-			<span class = "log-event-type" data-event-type = "{$itemLog.eventType|escape:'html'}" title = "Right-click to hide this event type">{$itemLog.eventType|escape:'html'}</span>
+			<span class = "log-event-type" data-event-type = "{$itemLog.eventType}" title = "Right-click to hide this event type">{$itemLog.eventType}</span>
 			{else}
 			<span class = "subtle">&mdash;</span>
 			{/if}
 		</td>
 		<td>
 			{if not empty($itemLog.relatedUser)}
-				<a href = "{url to=user id=$itemLog.relatedUser}">{if $itemLog.relatedUsername}{$itemLog.relatedUsername|escape:'html'}{else}#{$itemLog.relatedUser}{/if}</a>
+				<a href = "{url to=user id=$itemLog.relatedUser}">{if $itemLog.relatedUsername}{$itemLog.relatedUsername}{else}#{$itemLog.relatedUser}{/if}</a>
 			{else}
 				<span class = "subtle">&mdash;</span>
 			{/if}
 		</td>
 		<td>
 			{if not empty($itemLog.relatedOrganizer)}
-				<a href = "{url to=organizer id=$itemLog.relatedOrganizer title=$itemLog.relatedOrganizerTitle}">{if $itemLog.relatedOrganizerTitle}{$itemLog.relatedOrganizerTitle|escape:'html'}{else}#{$itemLog.relatedOrganizer}{/if}</a>
+				<a href = "{url to=organizer id=$itemLog.relatedOrganizer title=$itemLog.relatedOrganizerTitle}">{if $itemLog.relatedOrganizerTitle}{$itemLog.relatedOrganizerTitle}{else}#{$itemLog.relatedOrganizer}{/if}</a>
 			{else}
 				<span class = "subtle">&mdash;</span>
 			{/if}
 		</td>
-		<td>{$itemLog.timestamp|escape:'html'}</td>
-		<td>{$itemLog.content|escape:'html'}</td>
+		<td>{$itemLog.timestamp}</td>
+		<td>{$itemLog.content}</td>
 	</tr>
 	{/foreach}
 

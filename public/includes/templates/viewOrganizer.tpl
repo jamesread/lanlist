@@ -1,7 +1,7 @@
 {include file='organizerHeading.tpl'}
 
 <div class = "paralellContainer">
-	<strong>Website: </strong> {$organizer.websiteUrl|externUrlOr:"None"}<br />
+	<strong>Website: </strong> {$organizer.websiteUrl|externUrlOr:"None" nofilter}<br />
 	<br />
 	{include file = 'organizerSteamDiscordRow.tpl' orgTitle = $organizer.title steamGroupUrl = $organizer.steamGroupUrl steamGroupHref = $organizer.steamGroupHref discordInviteUrl = $organizer.discordInviteUrl discordInviteHref = $organizer.discordInviteHref showOrganizerSteamNone = 1}
 
@@ -17,7 +17,7 @@
 	{if empty($organizer.blurb)}
 	<p>Not much is known about this organizer. If you are the organizer of this event, <a href = "register.php">register a user account</a> and request to <a href = "formHandler.php?formClazz=FormJoinOrganizer">join an existing organizer</a> to edit this page.</p>
 	{else}
-	<p>{$organizer.blurb|stripslashes|htmlify}</p>
+	<p>{$organizer.blurb|stripslashes|htmlify nofilter}</p>
 	{/if}
 </div>
 

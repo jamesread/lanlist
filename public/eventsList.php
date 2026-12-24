@@ -91,7 +91,7 @@ switch ($eventsListMode) {
             define('META_DESCRIPTION', seoCountryEventsMetaDescription($eventsListCountry, $eventsListCountryStats));
 
             $jsonLdPayload = buildCountryEventsListJsonLd($eventsListCountry, $events, $eventsListCountryStats);
-            $jsonEncodeFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+            $jsonEncodeFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP;
 
             if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
                 $jsonEncodeFlags |= JSON_INVALID_UTF8_SUBSTITUTE;

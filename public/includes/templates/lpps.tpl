@@ -6,7 +6,7 @@
 </p>
 
 <p>
-	<a href="{$lppsStandardUrl|escape:'html'}" target="_blank" rel="noopener noreferrer">LPPS</a>
+	<a href="{$lppsStandardUrl}" target="_blank" rel="noopener noreferrer">LPPS</a>
 	is an open JSON format for describing your organization, venues, and events on <em>your own</em> website.
 	If you already maintain a calendar or API for your LAN series, LPPS gives lanlist a stable way to read it instead
 	of retyping the same details.
@@ -22,7 +22,7 @@
 <h3>How lanlist uses LPPS</h3>
 <ol>
 	<li>You host a version <strong>2</strong> JSON document that follows the
-		<a href="{$lppsStandardUrl|escape:'html'}" target="_blank" rel="noopener noreferrer">published schema</a>.</li>
+		<a href="{$lppsStandardUrl}" target="_blank" rel="noopener noreferrer">published schema</a>.</li>
 	<li>In <a href="account.php">your account</a>, open your organizer and use <strong>edit organizer</strong> to paste the feed URL into <strong>LPPS feed URL</strong>
 		(if your account is linked to that organizer).</li>
 	<li>When the site’s LPPS crawl job runs, lanlist imports matching venues and events (matched by stable IDs in the feed).</li>
@@ -42,7 +42,7 @@
 
 <h3>Related</h3>
 <ul>
-	<li><a href="{$lppsStandardUrl|escape:'html'}" target="_blank" rel="noopener noreferrer">LPPS specification on GitHub</a></li>
+	<li><a href="{$lppsStandardUrl}" target="_blank" rel="noopener noreferrer">LPPS specification on GitHub</a></li>
 	<li><a href="exportLanpartydb.php">Export to OrgaTalk LAN Party Database</a> — archive past public LANs as TOML for a community PR (separate project)</li>
 	<li><a href="account.php">Account control panel</a></li>
 </ul>

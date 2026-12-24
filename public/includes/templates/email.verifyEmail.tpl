@@ -2,11 +2,11 @@
 
 <body>
 
-<p>Hey {$username|escape:'html'},</p>
+<p>Hey {$username},</p>
 
-<p>Thanks for registering on <a href="{$siteBaseUrl}/">{$siteTitle|escape:'html'}</a>. Please confirm your email address so you can log in:</p>
+<p>Thanks for registering on <a href="{$siteBaseUrl}/">{$siteTitle}</a>. Please confirm your email address so you can log in:</p>
 
-<p><a href="{$verifyUrl|escape:'html'}">Confirm my email address</a></p>
+<p><a href="{$verifyUrl}">Confirm my email address</a></p>
 
 <p>This link works for {$verifyHours} hours.</p>
 

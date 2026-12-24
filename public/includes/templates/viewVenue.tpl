@@ -4,7 +4,7 @@
 	<h3>Location</h3>
 	<p><strong>lat</strong>: {$venue.lat}</p>
 	<p><strong>lng</strong>: {$venue.lng}</p>
-	<p><strong>Country</strong>: <a href = "{url to=events mode=country country=$venue.country}" title = "LAN Parties in {$venue.country|escape}">{if $venue.countryFlagHtml != ''}{$venue.countryFlagHtml nofilter} {/if}{$venue.country|escape}</a></p>
+	<p><strong>Country</strong>: <a href = "{url to=events mode=country country=$venue.country}" title = "LAN Parties in {$venue.country}">{if $venue.countryFlagHtml != ''}{$venue.countryFlagHtml nofilter} {/if}{$venue.country}</a></p>
 </div>
 
 <div class = "paralellContainer">
@@ -37,5 +37,5 @@
 <script type = "text/javascript">
 	renderMap();
 
-	addMarker({$venue.lat}, {$venue.lng}, "{$venue.title}", null, false, true);
+	addMarker({$venue.lat}, {$venue.lng}, {$venue.title|json nofilter}, null, false, true);
 </script>

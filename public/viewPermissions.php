@@ -10,9 +10,9 @@ if (Session::isLoggedIn()) {
 
     foreach (Session::getUser()->getPrivs() as $priv) {
         echo '<tr>';
-        echo '<td>' . $priv['key'] . '</td>';
-        echo '<td>' . $priv['source'] . '</td>';
-        echo '<td>' . $priv['sourceTitle'] . '</td>';
+        echo '<td>' . htmlspecialchars((string) $priv['key'], ENT_QUOTES, 'UTF-8') . '</td>';
+        echo '<td>' . htmlspecialchars((string) $priv['source'], ENT_QUOTES, 'UTF-8') . '</td>';
+        echo '<td>' . htmlspecialchars((string) $priv['sourceTitle'], ENT_QUOTES, 'UTF-8') . '</td>';
         echo '</tr>';
     }
 

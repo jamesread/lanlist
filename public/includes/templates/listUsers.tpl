@@ -17,8 +17,8 @@
 		<tr>
 			<td><a href = "{url to=user id=$itemUser.id}">{$itemUser.username}</a>{if empty($itemUser.emailVerified)} <span class = "subtle" title = "Has not confirmed their email address yet, so cannot log in">(unverified)</span>{/if}</td>
 			<td>{$itemUser.groupTitle}</td>
-			<td data-sort-value = "{$itemUser.lastLogin|escape:'html'}" title = "{$itemUser.lastLogin|escape:'html'}">{$itemUser.lastLogin|relative_date:'Never'}</td>
-			<td data-sort-value = "{$itemUser.registered|escape:'html'}">{$itemUser.registered}</td>
+			<td data-sort-value = "{$itemUser.lastLogin}" title = "{$itemUser.lastLogin}">{$itemUser.lastLogin|relative_date:'Never'}</td>
+			<td data-sort-value = "{$itemUser.registered}">{$itemUser.registered}</td>
 			<td>{if $itemUser.organization}<a href = "{url to=organizer id=$itemUser.organization title=$itemUser.organizationTitle}">{$itemUser.organizationTitle}</a>{/if}</td>
 		</tr>
 		{/foreach}

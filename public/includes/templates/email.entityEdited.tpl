@@ -2,15 +2,15 @@
 
 <body>
 
-<p>Hey {$user.username|escape:'html'},</p>
+<p>Hey {$user.username},</p>
 
-<p>This is an automated notification from <a href="{$siteBaseUrl}/">{$siteTitle|escape:'html'}</a>.</p>
+<p>This is an automated notification from <a href="{$siteBaseUrl}/">{$siteTitle}</a>.</p>
 
 <p>
 {if $entityType eq 'event'}
-Your event <strong><a href="{$entityUrl|escape:'html'}">{$entityTitle|escape:'html'}</a></strong> was updated by <strong>{$editorUsername|escape:'html'}</strong>.
+Your event <strong><a href="{$entityUrl}">{$entityTitle}</a></strong> was updated by <strong>{$editorUsername}</strong>.
 {else}
-Your organizer <strong><a href="{$entityUrl|escape:'html'}">{$entityTitle|escape:'html'}</a></strong> was updated by <strong>{$editorUsername|escape:'html'}</strong>.
+Your organizer <strong><a href="{$entityUrl}">{$entityTitle}</a></strong> was updated by <strong>{$editorUsername}</strong>.
 {/if}
 </p>
 
@@ -18,12 +18,12 @@ Your organizer <strong><a href="{$entityUrl|escape:'html'}">{$entityTitle|escape
 <p>Changes:</p>
 <ul>
 {foreach from=$changes item=change}
-	<li><strong>{$change.label|escape:'html'}:</strong> {$change.old|escape:'html'} &rarr; {$change.new|escape:'html'}</li>
+	<li><strong>{$change.label}:</strong> {$change.old} &rarr; {$change.new}</li>
 {/foreach}
 </ul>
 {/if}
 
-<p><a href="{$entityUrl|escape:'html'}">View {if $entityType eq 'event'}event{else}organizer{/if}</a></p>
+<p><a href="{$entityUrl}">View {if $entityType eq 'event'}event{else}organizer{/if}</a></p>
 
 </body>
 

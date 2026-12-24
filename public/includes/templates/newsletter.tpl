@@ -31,9 +31,9 @@ ul {
 <ul>
 {foreach from=$listEventsWithIssues item="issueEvent"}
 	<li>
-		<a href="{url to=event id=$issueEvent.id title=$issueEvent.title absolute=true}">{$issueEvent.title|escape:'html'}</a>
-		{if !empty($issueEvent.organizerTitle)} ({$issueEvent.organizerTitle|escape:'html'}){/if}:
-		{$issueEvent.issueDescription|escape:'html'}
+		<a href="{url to=event id=$issueEvent.id title=$issueEvent.title absolute=true}">{$issueEvent.title}</a>
+		{if !empty($issueEvent.organizerTitle)} ({$issueEvent.organizerTitle}){/if}:
+		{$issueEvent.issueDescription}
 		{if !empty($issueEvent.ticketsMissing)}
 			&mdash; <a href="{$siteBaseUrl}/misc.php?action=markTicketsNotReleased&amp;id={$issueEvent.id}">Mark tickets not yet released</a>
 		{/if}
@@ -47,8 +47,8 @@ ul {
 <ul>
 {foreach from=$listEventsWithSilencedTicketWarning item="silencedEvent"}
 	<li>
-		<a href="{url to=event id=$silencedEvent.id title=$silencedEvent.title absolute=true}">{$silencedEvent.title|escape:'html'}</a>
-		{if !empty($silencedEvent.organizerTitle)} ({$silencedEvent.organizerTitle|escape:'html'}){/if}:
+		<a href="{url to=event id=$silencedEvent.id title=$silencedEvent.title absolute=true}">{$silencedEvent.title}</a>
+		{if !empty($silencedEvent.organizerTitle)} ({$silencedEvent.organizerTitle}){/if}:
 		Ticket warning silenced for {$silencedEvent.ticketsNotReleasedDaysRemaining} more day{if $silencedEvent.ticketsNotReleasedDaysRemaining != 1}s{/if}
 	</li>
 {/foreach}
@@ -60,8 +60,8 @@ ul {
 <ul>
 {foreach from=$listUnpublishedOrganizers item="itemOrganizer"}
 	<li>
-		<a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title absolute=true}">{$itemOrganizer.title|escape:'html'}</a>
-		{if !empty($itemOrganizer.websiteUrl)} — {$itemOrganizer.websiteUrl|escape:'html'}{/if}
+		<a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title absolute=true}">{$itemOrganizer.title}</a>
+		{if !empty($itemOrganizer.websiteUrl)} — {$itemOrganizer.websiteUrl}{/if}
 	</li>
 {/foreach}
 </ul>
@@ -72,8 +72,8 @@ ul {
 <ul>
 {foreach from=$listOrganizers item="itemOrganizer"}
 	<li>
-		<a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title absolute=true}">{$itemOrganizer.title|escape:'html'}</a>
-		{if !empty($itemOrganizer.websiteUrl)} — {$itemOrganizer.websiteUrl|escape:'html'}{/if}
+		<a href="{url to=organizer id=$itemOrganizer.id title=$itemOrganizer.title absolute=true}">{$itemOrganizer.title}</a>
+		{if !empty($itemOrganizer.websiteUrl)} — {$itemOrganizer.websiteUrl}{/if}
 	</li>
 {/foreach}
 </ul>

@@ -78,20 +78,20 @@
 			<tr>
 				<td>
 					{if not empty($itemAuditLog.eventType)}
-					{$itemAuditLog.eventType|escape:'html'}
+					{$itemAuditLog.eventType}
 					{else}
 					<span class = "subtle">&mdash;</span>
 					{/if}
 				</td>
 				<td>
 					{if not empty($itemAuditLog.relatedOrganizer)}
-					<a href = "{url to=organizer id=$itemAuditLog.relatedOrganizer title=$itemAuditLog.relatedOrganizerTitle}">{if $itemAuditLog.relatedOrganizerTitle}{$itemAuditLog.relatedOrganizerTitle|escape:'html'}{else}#{$itemAuditLog.relatedOrganizer}{/if}</a>
+					<a href = "{url to=organizer id=$itemAuditLog.relatedOrganizer title=$itemAuditLog.relatedOrganizerTitle}">{if $itemAuditLog.relatedOrganizerTitle}{$itemAuditLog.relatedOrganizerTitle}{else}#{$itemAuditLog.relatedOrganizer}{/if}</a>
 					{else}
 					<span class = "subtle">&mdash;</span>
 					{/if}
 				</td>
-				<td>{$itemAuditLog.timestamp|escape:'html'}</td>
-				<td>{$itemAuditLog.content|escape:'html'}</td>
+				<td>{$itemAuditLog.timestamp}</td>
+				<td>{$itemAuditLog.content}</td>
 			</tr>
 			{/foreach}
 		</tbody>

@@ -17,11 +17,11 @@
 		<tbody>
 		{foreach from=$listEventsWithIssues item="issueEvent"}
 			<tr>
-				<td><a href="{url to=event id=$issueEvent.id title=$issueEvent.title}">{$issueEvent.title|escape:'html'}</a></td>
-				<td><a href="{url to=organizer id=$issueEvent.organizerId title=$issueEvent.organizerTitle}">{$issueEvent.organizerTitle|escape:'html'}</a></td>
-				<td><a href="{$issueEvent.website|escape:'html'}" target="_blank" rel="noopener noreferrer">{$issueEvent.website|escape:'html'}</a></td>
+				<td><a href="{url to=event id=$issueEvent.id title=$issueEvent.title}">{$issueEvent.title}</a></td>
+				<td><a href="{url to=organizer id=$issueEvent.organizerId title=$issueEvent.organizerTitle}">{$issueEvent.organizerTitle}</a></td>
+				<td><a href="{$issueEvent.website}" target="_blank" rel="noopener noreferrer">{$issueEvent.website}</a></td>
 				<td>
-					{$issueEvent.issueDescription|escape:'html'}
+					{$issueEvent.issueDescription}
 					{if !empty($canTogglePublished) && !empty($issueEvent.canPublish)}
 						<div class="site-check-action" data-url="{url to="api.event.publish.json" id=$issueEvent.id}" data-payload='{ldelim}"id": {$issueEvent.id}, "published": 1{rdelim}'>
 							<button type="button" class="site-check-action__btn">Publish</button>

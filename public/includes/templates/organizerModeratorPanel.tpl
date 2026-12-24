@@ -8,7 +8,7 @@
 
 <div class = "quick-moderation-actions quick-moderation-toolbar">
 	{if !$organizer.assumedStale}
-	<form method = "post" action = "{url to="api.organizer.stale" id=$organizer.id}" class = "quick-moderation-stale" onsubmit = "return window.confirm('Mark {$organizer.title|escape:'javascript'|escape:'html'} as stale? It leaves the random queue until someone edits it.')">
+	<form method = "post" action = "{url to="api.organizer.stale" id=$organizer.id}" class = "quick-moderation-stale" onsubmit = "return window.confirm('Mark {$organizer.title|escape:'javascript'} as stale? It leaves the random queue until someone edits it.')">
 		{csrf}
 		<input type = "hidden" name = "return" value = "{$moderationReturn}" />
 		<button type = "submit">Mark organizer stale</button>
@@ -28,11 +28,11 @@
 	</dd>
 
 	<dt>Website URL</dt>
-	<dd>{if !empty($organizer.websiteUrl)}<a target = "_blank" rel = "noopener noreferrer" href = "{$organizer.websiteUrl|escape:'html'}">{$organizer.websiteUrl|escape:'html'}</a>{else}<em>Not set</em>{/if}</dd>
+	<dd>{if !empty($organizer.websiteUrl)}<a target = "_blank" rel = "noopener noreferrer" href = "{$organizer.websiteUrl}">{$organizer.websiteUrl}</a>{else}<em>Not set</em>{/if}</dd>
 
 	<dt>Last checked</dt>
 	<dd>
-		<span data-quick-last-checked-value>{if $organizer.lastChecked}{$organizer.lastChecked|escape:'html'}{else}Never{/if}</span>
+		<span data-quick-last-checked-value>{if $organizer.lastChecked}{$organizer.lastChecked}{else}Never{/if}</span>
 		{if $moderationContext|default:'organizer' != 'queue'}
 		{include file='organizerMarkChecked.tpl' label='Mark as checked'}
 		{/if}
@@ -41,12 +41,12 @@
 	{if isset($eventNagStatus) && $eventNagStatus}
 	<dt>Nag emails</dt>
 	<dd>
-		<p>{if $eventNagStatus.lastNaggedAt}Last nagged {$eventNagStatus.lastNaggedAt|escape:'html'}: {$eventNagStatus.lastNaggedCount} user(s).{else}Never nagged.{/if}
-		{$eventNagStatus.message|escape:'html'}</p>
+		<p>{if $eventNagStatus.lastNaggedAt}Last nagged {$eventNagStatus.lastNaggedAt}: {$eventNagStatus.lastNaggedCount} user(s).{else}Never nagged.{/if}
+		{$eventNagStatus.message}</p>
 		{if !empty($eventNagStatus.users)}
 		<ul class = "event-nag-users">
 			{foreach from = $eventNagStatus.users item = nagUser}
-			<li>{$nagUser.username|escape:'html'}: {if $nagUser.reason}<span class = "warn">{$nagUser.reason|escape:'html'}</span>{else}will be emailed{/if}</li>
+			<li>{$nagUser.username}: {if $nagUser.reason}<span class = "warn">{$nagUser.reason}</span>{else}will be emailed{/if}</li>
 			{/foreach}
 		</ul>
 		{/if}
@@ -55,13 +55,13 @@
 
 	{if !empty($organizer.genericEmail)}
 	<dt>Generic email</dt>
-	<dd><a href = "formHandler.php?formClazz=FormSendEmailToUser&amp;formSendEmailToUser-email={$organizer.genericEmail|escape:'url'}">{$organizer.genericEmail|escape:'html'}</a></dd>
+	<dd><a href = "formHandler.php?formClazz=FormSendEmailToUser&amp;formSendEmailToUser-email={$organizer.genericEmail|escape:'url'}">{$organizer.genericEmail}</a></dd>
 	{/if}
 
 	<dt>Steam group</dt>
 	<dd class = "{$organizer.steamGroupRowClass}">
 	{if not empty($organizer.steamGroupUrl)}
-		<a target = "_blank" rel = "noopener noreferrer" href = "{$organizer.steamGroupHref}">{$organizer.steamGroupUrl|escape:'html'}</a>
+		<a target = "_blank" rel = "noopener noreferrer" href = "{$organizer.steamGroupHref}">{$organizer.steamGroupUrl}</a>
 		{if $organizer.steamGroupRowClass eq 'warn'}
 			<em>&nbsp;(Does not match typical Steam URLs — verify manually.)</em>
 		{/if}
@@ -96,7 +96,7 @@
 	<dd>
 	<p class = "subtle"><a href = "lpps.php">About LPPS</a> (optional; manual event entry is always supported.)</p>
 	{if not empty($organizer.lppsUrl)}
-		<a target = "_blank" rel = "noopener noreferrer" href = "{$organizer.lppsUrl|escape:'html'}">{$organizer.lppsUrl|escape:'html'}</a>
+		<a target = "_blank" rel = "noopener noreferrer" href = "{$organizer.lppsUrl}">{$organizer.lppsUrl}</a>
 	{else}
 		<em>Not set</em>
 	{/if}
@@ -106,7 +106,7 @@
 		<p><em>Eligible for LPPS crawl when the job is enabled.</em></p>
 	{/if}
 	{if $organizer.lppsLastCrawl}
-		<p class = "organizer-moderator-panel__gap"><strong>Last LPPS crawl:</strong> {$organizer.lppsLastCrawl|escape:'html'}
+		<p class = "organizer-moderator-panel__gap"><strong>Last LPPS crawl:</strong> {$organizer.lppsLastCrawl}
 		{if $organizer.lppsCrawlSuccess === null}
 			&mdash; <em>success unknown</em>
 		{elseif $organizer.lppsCrawlSuccess}
@@ -116,7 +116,7 @@
 		{/if}
 		</p>
 		{if !empty($organizer.lppsCrawlResult)}
-		<p><strong>Result:</strong> {$organizer.lppsCrawlResult|escape:'html'}</p>
+		<p><strong>Result:</strong> {$organizer.lppsCrawlResult}</p>
 		{/if}
 	{else}
 		<p class = "organizer-moderator-panel__gap"><em>Never crawled.</em></p>
@@ -142,18 +142,18 @@
 			<dt>Job ID</dt>
 			<dd>{$latestFaviconAsyncJob.id}</dd>
 			<dt>Status</dt>
-			<dd>{$latestFaviconAsyncJob.status|escape:'html'}</dd>
+			<dd>{$latestFaviconAsyncJob.status}</dd>
 			<dt>OliveTin tracking</dt>
-			<dd>{if !empty($latestFaviconAsyncJob.execution_tracking_id)}{assign var="oliveTinUrl" value=$latestFaviconAsyncJob.execution_tracking_id|oliveTinExecutionUrl}{if $oliveTinUrl}<a href = "{$oliveTinUrl|escape:'html'}" target = "_blank" rel = "noopener noreferrer">{$latestFaviconAsyncJob.execution_tracking_id|escape:'html'}</a>{else}{$latestFaviconAsyncJob.execution_tracking_id|escape:'html'}{/if}{else}<em>Awaiting dispatch or not yet confirmed</em>{/if}</dd>
+			<dd>{if !empty($latestFaviconAsyncJob.execution_tracking_id)}{assign var="oliveTinUrl" value=$latestFaviconAsyncJob.execution_tracking_id|oliveTinExecutionUrl}{if $oliveTinUrl}<a href = "{$oliveTinUrl}" target = "_blank" rel = "noopener noreferrer">{$latestFaviconAsyncJob.execution_tracking_id}</a>{else}{$latestFaviconAsyncJob.execution_tracking_id}{/if}{else}<em>Awaiting dispatch or not yet confirmed</em>{/if}</dd>
 			<dt>Queued</dt>
-			<dd>{$latestFaviconAsyncJob.created_at|escape:'html'}</dd>
+			<dd>{$latestFaviconAsyncJob.created_at}</dd>
 			<dt>Accepted by OliveTin</dt>
-			<dd>{if !empty($latestFaviconAsyncJob.started_at)}{$latestFaviconAsyncJob.started_at|escape:'html'}{else}&mdash;{/if}</dd>
+			<dd>{if !empty($latestFaviconAsyncJob.started_at)}{$latestFaviconAsyncJob.started_at}{else}&mdash;{/if}</dd>
 			<dt>Finished</dt>
-			<dd>{if !empty($latestFaviconAsyncJob.finished_at)}{$latestFaviconAsyncJob.finished_at|escape:'html'}{else}&mdash;{/if}</dd>
+			<dd>{if !empty($latestFaviconAsyncJob.finished_at)}{$latestFaviconAsyncJob.finished_at}{else}&mdash;{/if}</dd>
 			{if !empty($latestFaviconAsyncJob.error_message)}
 			<dt>Note</dt>
-			<dd class = "warn">{$latestFaviconAsyncJob.error_message|escape:'html'}</dd>
+			<dd class = "warn">{$latestFaviconAsyncJob.error_message}</dd>
 			{/if}
 			{if !empty($latestFaviconAsyncJob.metadataDecoded.enqueuedByUserId)}
 			<dt>Queued by user id</dt>
