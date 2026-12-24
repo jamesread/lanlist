@@ -14,9 +14,20 @@ class FormDeleteUser extends Form
 
         requirePriv('USER_DELETE');
 
-        $this->addElementReadOnly('User', $_REQUEST['formDeleteUser-uid'], 'uid');
+        $uid = (int) ($_REQUEST['formDeleteUser-uid'] ?? 0);
+        self::refuseAdminTarget($uid);
+
+        $this->addElementReadOnly('User', (string) $uid, 'uid');
         $this->addElement(new ElementHtml('msg', null, 'Sure?'));
-                $this->addDefaultButtons('Delete user');
+        $this->addDefaultButtons('Delete user');
+    }
+
+    /** Only admins can delete an admin. */
+    private static function refuseAdminTarget(int $uid): void
+    {
+        if ($uid > 0 && !Session::hasPriv('SUPERUSER') && lanlistUserIsAdmin($uid)) {
+            throw new libAllure\exceptions\SimpleFatalError('Only admins can delete an admin\'s account.');
+        }
     }
 
     public function process()
@@ -24,6 +35,7 @@ class FormDeleteUser extends Form
         global $db;
 
         $uid = (int) $this->getElementValue('uid');
+        self::refuseAdminTarget($uid);
         $target = User::getUserById($uid);
         $targetUsername = $target ? $target->getUsername() : '(unknown)';
 

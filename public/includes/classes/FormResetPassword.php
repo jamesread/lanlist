@@ -17,8 +17,12 @@ class FormResetPassword extends Form
         }
 
         $this->addElement(new ElementInput('resetCode', 'Reset code from your email'));
-        $this->getElement('resetCode')->setMinMaxLengths(5, 15);
+        $this->getElement('resetCode')->setMinMaxLengths(LANLIST_PASSWORD_RESET_CODE_LENGTH, LANLIST_PASSWORD_RESET_CODE_LENGTH);
         $this->getElement('resetCode')->setRequired(true);
+        // The link in the email fills the code in.
+        if (isset($_GET['formResetPassword-resetCode']) && is_string($_GET['formResetPassword-resetCode'])) {
+            $this->getElement('resetCode')->setValue(trim($_GET['formResetPassword-resetCode']));
+        }
 
         $this->addElement(new ElementPassword('password1', 'New password'));
         $this->addElement(new ElementPassword('password2', 'Password (confirm)'));
@@ -31,22 +35,15 @@ class FormResetPassword extends Form
         $this->validatePassword();
     }
 
+    /** The user the code belongs to, once validated. */
+    private ?int $userId = null;
+
     private function validatePassword()
     {
-        $sql = 'SELECT u.id, date_add(u.resetCodeExpiry, interval 1 hour) AS resetCodeExpiry FROM users u wHERE u.resetCode = :resetCode LIMIT 1';
-        $stmt = DatabaseFactory::getInstance()->prepare($sql);
-        $stmt->execute([
-            'resetCode' => $this->getElementValue('resetCode'),
-        ]);
+        $this->userId = lanlistUserIdByPasswordResetCode(trim((string) $this->getElementValue('resetCode')));
 
-        if ($stmt->numRows() == 0) {
-            $this->getElement('resetCode')->setValidationError('Invalid code');
-            return;
-        }
-
-        $user = $stmt->fetchRow();
-        if ($user['resetCodeExpiry'] < time()) {
-            $this->getElement('resetCode')->setValidationError('Code expired');
+        if ($this->userId === null) {
+            $this->getElement('resetCode')->setValidationError('This code is wrong or has expired. Please request a new one.');
         }
 
         if (strlen($this->getElementValue('password1')) < 6) {
@@ -60,19 +57,10 @@ class FormResetPassword extends Form
 
     public function process()
     {
-        $sql = 'UPDATE users u SET u.password = :password WHERE u.resetCode = :resetCode LIMIT 1';
-        $stmt = DatabaseFactory::getInstance()->prepare($sql);
-        $stmt->execute([
-            'password' => sha1($this->getElementValue('password1')),
-            'resetCode' => $this->getElementValue('resetCode'),
-        ]);
-
-        if ($stmt->numRows() == 1) {
-            lanlistMarkEmailVerifiedByResetCode((string) $this->getElementValue('resetCode'));
-            redirect('account.php', 'Your password has been changed.');
-        } else {
-           throw new libAllure\exceptions\SimpleFatalError('Your password was not changed!'); 
+        if ($this->userId === null || !lanlistUsePasswordResetCode($this->userId, sha1($this->getElementValue('password1')))) {
+            throw new libAllure\exceptions\SimpleFatalError('Your password was not changed: the code may have expired. Please request a new one.');
         }
 
+        redirect(url('login'), 'Your password has been changed. You can log in now.');
     }
 }

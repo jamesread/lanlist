@@ -1,6 +1,6 @@
 <?php
 
-require_once 'includes/classes/FormHelpers.php';
+require_once __DIR__ . '/FormHelpers.php';
 
 use libAllure\Form;
 use libAllure\Session;
@@ -17,6 +17,15 @@ class FormEditUser extends Form
     private $showModeratorNewsletterFrequency = false;
     private $showOrganizerEmailPreferences = false;
 
+    /** The id of the user being edited, fixed when the form is built (never the posted uid). */
+    private int $targetId = 0;
+
+    /** Admin fields (group, organizer, password) are shown: EDIT_USER, editing someone else... */
+    private bool $canEditAdminFields = false;
+
+    /** ...and the group can be changed: never your own. */
+    private bool $canChangeGroup = false;
+
     public function __construct()
     {
         parent::__construct('formEditUser', 'Edit User');
@@ -26,6 +35,21 @@ class FormEditUser extends Form
         }
 
         $user = $this->getUser();
+
+        if (!$user) {
+            throw new libAllure\exceptions\SimpleFatalError('That user does not exist.');
+        }
+
+        $this->targetId = (int) $user['id'];
+        $editingSelf = $this->targetId === (int) Session::getUser()->getId();
+
+        // Only admins may edit an admin's account (their email decides who can reset its password).
+        if (!$editingSelf && !Session::hasPriv('SUPERUSER') && lanlistUserIsAdmin($this->targetId)) {
+            throw new libAllure\exceptions\SimpleFatalError('Only admins can edit an admin\'s account.');
+        }
+
+        $this->canEditAdminFields = Session::hasPriv('EDIT_USER');
+        $this->canChangeGroup = $this->canEditAdminFields && !$editingSelf;
 
         $this->addElementReadOnly('Username', $user['username']);
         $this->addElement(new ElementHidden('uid', null, $user['id']));
@@ -84,10 +108,12 @@ class FormEditUser extends Form
             $this->addElement($eventUpdates);
         }
 
-        if (Session::hasPriv('EDIT_USER')) {
+        if ($this->canEditAdminFields) {
             $this->addElement(new ElementHtml(null, null, 'Admin fields'));
 
-            $this->addElement($this->getGroupSelectionElement($user['group']));
+            if ($this->canChangeGroup) {
+                $this->addElement($this->getGroupSelectionElement($user['group']));
+            }
             $this->addElement(FormHelpers::getOrganizerList(true, true));
             $this->getElement('organizer')->setValue($user['organization']);
             $this->addElement(new ElementPassword('password', 'New Password'));
@@ -108,6 +134,10 @@ class FormEditUser extends Form
         $stmt->execute();
 
         foreach ($stmt->fetchAll() as $group) {
+            // Only admins can make someone an admin.
+            if ((int) $group['id'] === (int) ADMIN_GID && !Session::hasPriv('SUPERUSER') && (int) $currentGroup !== (int) ADMIN_GID) {
+                continue;
+            }
             $el->addOption($group['title'], $group['id']);
         }
 
@@ -116,15 +146,21 @@ class FormEditUser extends Form
         return $el;
     }
 
+    /** Whose record this is: the requested uid for EDIT_USER holders, otherwise always your own. */
+    private function targetUserId(): int
+    {
+        if (Session::getUser()->hasPriv('EDIT_USER') && isset($_REQUEST['formEditUser-uid'])) {
+            return (int) $_REQUEST['formEditUser-uid'];
+        }
+
+        return (int) Session::getUser()->getId();
+    }
+
     private function getUser()
     {
         global $db;
 
-        if (Session::getUser()->hasPriv('EDIT_USER') && isset($_REQUEST['formEditUser-uid'])) {
-            $id = intval($_REQUEST['formEditUser-uid']);
-        } else {
-            $id = Session::getUser()->getId();
-        }
+        $id = $this->targetId > 0 ? $this->targetId : $this->targetUserId();
 
         $sql = 'SELECT u.* FROM users u WHERE id = :id';
         $stmt = $db->prepare($sql);
@@ -142,17 +178,28 @@ class FormEditUser extends Form
 
         $sql = 'UPDATE users SET password = :password WHERE id = :id';
         $stmt = DatabaseFactory::getInstance()->prepare($sql);
-        $stmt->bindValue(':id', $this->getElementValue('uid'));
+        $stmt->bindValue(':id', $this->targetId, \PDO::PARAM_INT);
         $stmt->bindValue(':password', $authBackend->hashPassword($newPassword));
         $stmt->execute();
-        echo 'password changed for uid: ' . $this->getElementValue('uid');
+    }
+
+    protected function validateExtended()
+    {
+        if ($this->canChangeGroup) {
+            $group = (int) $this->getElementValue('group');
+            $currentGroup = (int) ($this->getUser()['group'] ?? 0);
+
+            if ($group === (int) ADMIN_GID && $currentGroup !== (int) ADMIN_GID && !Session::hasPriv('SUPERUSER')) {
+                $this->setElementError('group', 'Only admins can make someone an admin.');
+            }
+        }
     }
 
     public function process()
     {
         global $db;
 
-        $targetGroup = Session::getUser()->hasPriv('EDIT_USER')
+        $targetGroup = $this->canChangeGroup
             ? (int) $this->getElementValue('group')
             : (int) $this->getUser()['group'];
 
@@ -183,7 +230,8 @@ class FormEditUser extends Form
         $sql .= ' WHERE id = :id';
 
         $stmt = $db->prepare($sql);
-        $stmt->bindValue(':id', $this->getElementValue('uid'));
+        // The user fixed when the form was built: never the posted uid, which anyone can change.
+        $stmt->bindValue(':id', $this->targetId, \PDO::PARAM_INT);
         $stmt->bindValue(':email', trim((string) $this->getElementValue('email')));
         $stmt->bindValue(':usernameSteam', $this->getElementValue('usernameSteam'));
         $stmt->bindValue(':discordUser', $this->getElementValue('discordUser'));
@@ -197,9 +245,9 @@ class FormEditUser extends Form
             $stmt->bindValue(':eventUpdateEmails', $eventUpdateEmails);
         }
 
-        if (Session::getUser()->hasPriv('EDIT_USER')) {
+        if ($this->canEditAdminFields) {
             $userBefore = $this->getUser();
-            $uid = (int) $this->getElementValue('uid');
+            $uid = $this->targetId;
             $newOrganizer = (int) $this->getElementValue('organizer');
             $newGroup = $targetGroup;
 

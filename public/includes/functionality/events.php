@@ -162,13 +162,5 @@ function canEditEvent($eventOrganizerId)
         return true;
     }
 
-    if (Session::getUser()->getData('organization') == $eventOrganizerId) {
-        return true;
-    }
-
-    if (empty($eventOrganizerId)) {
-        return false;
-    }
-
-    return false;
+    return lanlistUserBelongsToOrganizer($eventOrganizerId);
 }

@@ -5,7 +5,7 @@
  * "confirm your email" link instead of the welcome email; the account can't log in until the link is
  * used (verifyEmail.php). Then the welcome email and the admins' "new user" email are sent.
  *
- * A password reset also counts as verification: it proves the user reads that inbox.
+ * A password reset also counts as verification (lanlistUsePasswordResetCode()).
  * Accounts still unverified after LANLIST_UNVERIFIED_USER_DAYS are deleted by
  * lanlistPruneUnverifiedUsers(), which the register page runs.
  */
@@ -119,16 +119,6 @@ function lanlistConfirmEmail(array $user): void
     $tpl->assign('username', $username);
     $tpl->assign('loginUrl', urlAbsolute('login', ['formLogin-username' => $username]));
     sendEmail((string) $user['email'], $tpl->fetch('email.welcome.tpl'), 'Welcome!');
-}
-
-/** A password reset proves the user reads that inbox, so it confirms an unconfirmed email too. */
-function lanlistMarkEmailVerifiedByResetCode(string $resetCode): void
-{
-    global $db;
-
-    $stmt = $db->prepare('UPDATE users SET emailVerified = NOW(), emailVerifyCode = NULL WHERE resetCode = :resetCode AND emailVerified IS NULL LIMIT 1');
-    $stmt->bindValue(':resetCode', $resetCode);
-    $stmt->execute();
 }
 
 /**

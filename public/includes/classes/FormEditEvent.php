@@ -27,7 +27,7 @@ class FormEditEvent extends Form
         $event = $this->getEvent();
 
         $isAdmin = Session::hasPriv('MODERATE_EVENTS');
-        $isOwner = Session::getUser()->getData('organization') == $event['organizer'];
+        $isOwner = lanlistUserBelongsToOrganizer($event['organizer']);
 
         if (!$isAdmin && !$isOwner) {
             throw new libAllure\exceptions\SimpleFatalError('You do not have permission to edit this event.');

@@ -207,6 +207,8 @@ $cases = [
     // Shows a static notice to anyone, guests included.
     ['path' => '/formHandler.php?formClazz=FormPrivsUser&formPrivsUser-uid=' . T::USER_ID, 'title' => 'Form: FormPrivsUser', 'contains' => ['Cannot change user permissions at the moment.']],
     ['path' => '/formHandler.php?formClazz=FormResetPassword', 'title' => 'Form: Reset password'],
+    // The link in the reset email fills the code in.
+    ['path' => '/formHandler.php?formClazz=FormResetPassword&formResetPassword-resetCode=' . str_repeat('ab', 16), 'title' => 'Form: Reset password', 'contains' => ['value = "' . str_repeat('ab', 16) . '"']],
     ['path' => '/formHandler.php?formClazz=FormResetPassword', 'user' => $plain, 'error' => 'It makes no sense to reset your password while logged in.'],
 
     // api.php: argument errors and the logs export (the event feeds are in ApiTest).

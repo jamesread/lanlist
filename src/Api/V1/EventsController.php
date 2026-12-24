@@ -52,7 +52,7 @@ final class EventsController
             throw new \Exception('event not found');
         }
 
-        if (!$user->hasPriv('EVENT_CLONE') && $event['organizerId'] != $user->getData('organization')) {
+        if (!$user->hasPriv('EVENT_CLONE') && !lanlistUserBelongsToOrganizer($event['organizerId'])) {
             throw ApiException::forbidden('You cannot clone that event, because you are not the organizer.');
         }
 
@@ -101,7 +101,7 @@ final class EventsController
             throw new \Exception('event not found');
         }
 
-        if (!$user->hasPriv('EVENT_DELETE') && $event['organizerId'] != $user->getData('organization')) {
+        if (!$user->hasPriv('EVENT_DELETE') && !lanlistUserBelongsToOrganizer($event['organizerId'])) {
             throw ApiException::forbidden('You cannot delete that event, because you are not the organizer.');
         }
 

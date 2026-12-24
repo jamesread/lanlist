@@ -18,7 +18,7 @@ if ($organizerId > 0) {
 $canSeeOrganizerInternals = $organizer !== null && Session::isLoggedIn() && (
     Session::getUser()->hasPriv('SUPERUSER')
     || Session::getUser()->hasPriv('MODERATOR')
-    || Session::getUser()->getData('organization') == $organizer['id']
+    || lanlistUserBelongsToOrganizer($organizer['id'])
 );
 
 if (
@@ -100,7 +100,7 @@ if (empty($nextEvent)) {
 echo '<p>You may find another organizer near you on the <a href = "' . url('map') . '">map</a> or from the <a href = "' . url('organizers') . '">list of organizers</a>.</p>';
 echo '</div>';
 
-if (Session::isLoggedIn() && Session::getUser()->hasPriv('EDIT_ORGANIZER') || Session::isLoggedIn() && Session::getUser()->getData('organization') == $organizer['id']) {
+if (Session::isLoggedIn() && Session::getUser()->hasPriv('EDIT_ORGANIZER') || lanlistUserBelongsToOrganizer($organizer['id'])) {
     echo '<div class = "infobox">';
     echo '<h2>Organizer admin</h2>';
     echo '<ul>';

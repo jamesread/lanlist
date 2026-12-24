@@ -144,3 +144,18 @@ function lanlistCanViewNonPublicOrganizer(int $organizerId): bool
 
     return (int) Session::getUser()->getData('organization') === $organizerId;
 }
+
+/**
+ * Whether the logged-in user belongs to this organizer. A missing organizer (null or 0) belongs to
+ * nobody: otherwise every user without an organization would "own" every event without one.
+ */
+function lanlistUserBelongsToOrganizer(mixed $organizerId): bool
+{
+    if (!Session::isLoggedIn()) {
+        return false;
+    }
+
+    $own = (int) Session::getUser()->getData('organization');
+
+    return $own > 0 && $own === (int) $organizerId;
+}

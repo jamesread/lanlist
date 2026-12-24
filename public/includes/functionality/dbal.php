@@ -7,7 +7,7 @@ function fetchEventsFromOrganizerId($id)
 {
     global $db;
 
-    if (Session::isLoggedIn() && (Session::getUser()->hasPriv('SUPERUSER') || Session::getUser()->getData('organization') == $id)) {
+    if (Session::isLoggedIn() && (Session::getUser()->hasPriv('SUPERUSER') || lanlistUserBelongsToOrganizer($id))) {
         $sql = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, e.published, e.organizer AS organizerId FROM events e WHERE e.organizer = :id ORDER BY e.dateStart';
     } else {
         $sql = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, e.published, e.organizer AS organizerId FROM events e WHERE e.organizer = :id AND e.published = 1 ORDER BY e.dateStart';
@@ -251,3 +251,26 @@ SQL;
 
     return $event;
 }
+
+/**
+ * Whether a user is an admin: in the admin group, or holding SUPERUSER through their primary group,
+ * an extra group membership or a direct permission.
+ */
+function lanlistUserIsAdmin(int $userId): bool
+{
+    global $db;
+
+    $stmt = $db->prepare(
+        "SELECT 1 FROM users u WHERE u.id = :id AND (u.`group` = :adminGroup"
+        . " OR EXISTS (SELECT 1 FROM privileges_g pg JOIN permissions p ON p.id = pg.permission WHERE pg.`group` = u.`group` AND p.`key` = 'SUPERUSER')"
+        . " OR EXISTS (SELECT 1 FROM group_memberships gm JOIN privileges_g pg ON pg.`group` = gm.`group` JOIN permissions p ON p.id = pg.permission WHERE gm.user = u.id AND p.`key` = 'SUPERUSER')"
+        . " OR EXISTS (SELECT 1 FROM privileges_u pu JOIN permissions p ON p.id = pu.permission WHERE pu.user = u.id AND p.`key` = 'SUPERUSER'))"
+        . ' LIMIT 1'
+    );
+    $stmt->bindValue(':id', $userId, \PDO::PARAM_INT);
+    $stmt->bindValue(':adminGroup', (int) ADMIN_GID, \PDO::PARAM_INT);
+    $stmt->execute();
+
+    return (bool) $stmt->fetchRow();
+}
+

@@ -48,23 +48,24 @@ class FormRequestPasswordReset extends Form
             throw new Exception('Cannot process password reset');
         }
 
-        $resetCode = uniqid();
+        // A random code; only its hash is stored, and it works once, for an hour (password_reset.php).
+        $resetCode = lanlistNewPasswordResetCode();
 
-        $sql = 'UPDATE users u SET u.resetCode = :resetCode, u.resetCodeExpiry = now() WHERE u.email = :email LIMIT 1';
+        $sql = 'UPDATE users u SET u.resetCode = :resetCode, u.resetCodeExpiry = NOW() + INTERVAL ' . LANLIST_PASSWORD_RESET_MINUTES . ' MINUTE WHERE u.id = :id LIMIT 1';
         $stmt = DatabaseFactory::getInstance()->prepare($sql);
-       
-        $res = $stmt->execute([
-            'email' => $this->user['email'],
-            'resetCode' => $resetCode,
+        $stmt->execute([
+            'id' => (int) $this->user['id'],
+            'resetCode' => lanlistHashPasswordResetCode($resetCode),
         ]);
 
-        $body = 'Your password reset code is: ' . $resetCode . '';
+        $resetUrl = SITE_BASE_URL . '/formHandler.php?formClazz=FormResetPassword&formResetPassword-resetCode=' . rawurlencode($resetCode);
+        $body = '<p>Someone (hopefully you) asked to reset the password for <strong>' . htmlspecialchars((string) $this->user['username'], ENT_QUOTES, 'UTF-8') . '</strong>.</p>'
+            . '<p><a href="' . htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8') . '">Choose a new password</a></p>'
+            . '<p>Or enter this code on the reset page: <code>' . $resetCode . '</code></p>'
+            . '<p>The link works once, for ' . LANLIST_PASSWORD_RESET_MINUTES . ' minutes. If you did not ask for this, you can ignore this email.</p>';
 
-        sendEmail($this->user['email'], 
-            $body,
-           'Password Reset Requested',
-        );
-        
+        sendEmail($this->user['email'], $body, 'Password Reset Requested');
+
         redirect('formHandler.php?formClazz=FormResetPassword', 'Please check your email for a reset code.');
     }
 }
