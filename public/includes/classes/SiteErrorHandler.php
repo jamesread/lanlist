@@ -21,10 +21,10 @@ class SiteErrorHandler extends \libAllure\ErrorHandler
             echo '<p><span class = "karmaBad">Error: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</span></p>';
             echo '<p>' . htmlspecialchars($e->getFile() . ':' . $e->getLine(), ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</p>';
         } else {
-            echo '<p><span class = "karmaBad">Something went wrong while handling your request.</span></p>';
+            echo '<p class = "redirect-notice__message redirect-notice__message--error">Something went wrong while handling your request.</p>';
         }
 
-        echo '<p>You can try using your browser\'s back button and submitting again. If the problem persists, please <a href = "contact.php">contact us</a> and explain what you were trying to do.</p>';
+        echo '<p class = "redirect-notice__help">You can try using your browser\'s back button and submitting again. If the problem persists, please <a href = "contact.php">contact us</a> and explain what you were trying to do.</p>';
 
         require_once 'includes/widgets/footer.minimal.php';
 

@@ -22,20 +22,16 @@ if ($fRegister->validate()) {
     $fRegister->process();
 }
 
-// Starts the time trap: the form must be sent back a few seconds after this, and within two hours.
-lanlistRegistrationMarkFormShown();
-
-define('TITLE', 'Login to, or Register an account');
+define('TITLE', 'Create an account');
 require_once 'includes/widgets/header.minimal.php';
 
 $tpl->displayForm($fRegister);
 
 ?>
 </div>
-<div class = "infobox" style = "text-align: left;">
-    <h2>Why register?</h2>
-    <p>If you decide to register, you will be able to submit your own events, get directions and get a personalized list of LAN parties near you in the future.</p>
-    <p>If you already have an account, then <a href = "<?php echo htmlspecialchars(url('login')); ?>">Login</a>!</p>
+<div class = "infobox minimal-aside">
+    <p>With an account you can list your LAN parties, keep your organizer's page up to date, and hear when events near you are added.</p>
+    <p>Already have an account? <a href = "<?php echo htmlspecialchars(url('login'), ENT_QUOTES, 'UTF-8'); ?>">Log in</a></p>
 </div>
 <?php 
 

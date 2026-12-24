@@ -1,10 +1,10 @@
 <?php
 
+require_once __DIR__ . '/FormHelpers.php';
+
 use Lanlist\Api\Csrf;
 use libAllure\Form;
 use libAllure\ElementHtml;
-use libAllure\ElementInput;
-use libAllure\ElementPassword;
 use libAllure\Logger;
 
 /**
@@ -25,16 +25,22 @@ class FormRegister extends Form
 
     public function __construct()
     {
-        parent::__construct('formRegister', 'Register a new account');
+        parent::__construct('formRegister', 'Create your account');
 
-        $this->addElement(new ElementInput('username', 'Username'));
-        $this->addElement(new ElementPassword('password1', 'Password'));
-        $this->addElement(new ElementPassword('password2', 'Password (confirm)'));
-        $this->addElement(new ElementInput('email', 'E-Mail address'));
-        $this->getElement('email')->description = 'We will email you a link to confirm this address before you can log in.';
+        $this->addElement(lanlistInputElement('username', 'Username', 'text', 'autocomplete = "username" autocapitalize = "none" spellcheck = "false" maxlength = "32"'));
+        $this->addElement(lanlistInputElement('email', 'Email address', 'email', 'autocomplete = "email" maxlength = "128"'));
+        $this->getElement('email')->description = "We'll send a link to this address. You'll need to click it before you can log in.";
+        $this->addElement(new \LanlistPasswordElement('password1', 'Password', 'new-password'));
+        $this->getElement('password1')->description = 'At least 6 characters.';
+        $this->addElement(new \LanlistPasswordElement('password2', 'Confirm password', 'new-password'));
         $this->addElement(new ElementHtml('registrationGuard', null, lanlistRegistrationGuardHtml()));
 
-        $this->addDefaultButtons('Register');
+        $this->addDefaultButtons('Create account');
+
+        // Start the time trap whenever the form is shown (register.php, or formHandler.php).
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            lanlistRegistrationMarkFormShown();
+        }
     }
 
     public function validateExtended()

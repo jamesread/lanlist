@@ -1599,6 +1599,223 @@ button.link-button:hover {
 	overflow: hidden;
 }
 
-.cf-turnstile {
-	margin: 1em 0;
+/*
+ * Minimal pages (login, register, confirm email, redirects): one centred card, labels above
+ * full-width inputs, hints and errors under the input. Scoped to main.minimal, so the site's other
+ * libAllure forms keep their layout.
+ */
+main.minimal {
+	width: auto;
+	max-width: 27rem;
+	margin: 3rem auto 2rem;
+	padding: 0 1rem;
+	box-sizing: border-box;
+}
+
+/* The site name at the top of the card (not other h1s, such as old redirect messages). */
+main.minimal > .infobox:first-child > h1:first-child {
+	font-size: 1.6rem;
+	letter-spacing: 0.04em;
+	margin: 0 0 1.5rem;
+}
+
+main.minimal > .infobox:first-child {
+	padding: 2rem;
+	border-radius: 1rem;
+}
+
+main.minimal .box h2 {
+	font-size: 1.3rem;
+	text-align: center;
+	margin: 0 0 1.5rem;
+}
+
+main.minimal form {
+	border-radius: 0;
+}
+
+main.minimal form fieldset {
+	display: block;
+	margin: 0 0 1.1rem;
+	padding: 0;
+	border: 0;
+}
+
+main.minimal form label {
+	display: block;
+	width: auto;
+	padding: 0 0 0.35rem;
+	text-align: left;
+	font-weight: 600;
+	font-size: 0.9rem;
+	color: #333;
+}
+
+main.minimal form input[type="text"],
+main.minimal form input[type="email"],
+main.minimal form input[type="password"] {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 0.7rem 0.85rem;
+	border: 1px solid #cdd3da;
+	border-radius: 0.55rem;
+	font-size: 1rem;
+	background-color: #fff;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+main.minimal form input[type="text"]:focus,
+main.minimal form input[type="email"]:focus,
+main.minimal form input[type="password"]:focus {
+	outline: none;
+	background-color: #fff;
+	border-color: #0071EB;
+	box-shadow: 0 0 0 3px rgba(0, 113, 235, 0.18);
+}
+
+main.minimal form p.description {
+	display: block;
+	margin: 0.4rem 0 0;
+	padding: 0;
+	font-size: 0.85rem;
+	line-height: 1.4;
+	color: #666;
+}
+
+main.minimal form p.description img.imageIcon {
+	display: none;
+}
+
+main.minimal .formValidationError {
+	margin: 0.4rem 0 0;
+	font-size: 0.85rem;
+	line-height: 1.4;
+	color: #c62828;
+}
+
+main.minimal form fieldset:has(.formValidationError) input {
+	border-color: #c62828;
+}
+
+main.minimal form button[type="submit"] {
+	display: block;
+	width: 100%;
+	margin: 0.5rem 0 0;
+	padding: 0.8rem 1rem;
+	border-radius: 0.55rem;
+	font-size: 1rem;
+	text-align: center;
+	text-transform: none;
+	letter-spacing: 0.02em;
+}
+
+main.minimal form button[type="submit"]:focus-visible {
+	outline: 3px solid rgba(0, 113, 235, 0.45);
+	outline-offset: 2px;
+}
+
+main.minimal .cf-turnstile {
+	display: flex;
+	justify-content: center;
+	margin: 0.25rem 0 1.1rem;
+	min-height: 65px;
+}
+
+/* Links and help under the card. */
+main.minimal .infobox.minimal-aside {
+	margin-top: 1rem;
+	padding: 0.5rem 1rem;
+	background: transparent;
+	box-shadow: none;
+	text-align: center;
+	font-size: 0.95rem;
+	color: #555;
+}
+
+main.minimal .infobox.minimal-aside h2 {
+	font-size: 1rem;
+	margin: 0.5rem 0 0.25rem;
+}
+
+main.minimal .infobox.minimal-aside p {
+	margin: 0.4rem 0;
+}
+
+main.minimal .infobox.minimal-aside form {
+	background: transparent;
+}
+
+main.minimal .infobox.minimal-aside button {
+	margin: 0.5rem auto 0;
+	text-transform: none;
+	border-radius: 0.55rem;
+}
+
+@media (max-width: 480px) {
+	main.minimal {
+		margin-top: 1.5rem;
+	}
+
+	main.minimal > .infobox:first-child {
+		padding: 1.25rem;
+	}
+}
+
+/* Redirect and error notices (redirect() in page.php, SiteErrorHandler). */
+.redirect-notice {
+	text-align: center;
+}
+
+.redirect-notice__message {
+	margin: 0 0 0.75rem;
+	font-size: 1.1rem;
+	font-weight: 600;
+	color: #2f2f2f;
+}
+
+.redirect-notice__message--error {
+	color: #c62828;
+	text-align: center;
+}
+
+.redirect-notice__next {
+	margin: 0;
+	font-size: 0.9rem;
+	color: #666;
+}
+
+.redirect-notice__continue {
+	margin: 0.6rem 0 0;
+	font-size: 0.95rem;
+}
+
+.redirect-notice__help {
+	font-size: 0.9rem;
+	color: #555;
+	text-align: center;
+}
+
+.redirect-notice__spinner {
+	display: inline-block;
+	width: 0.85em;
+	height: 0.85em;
+	margin-right: 0.5em;
+	vertical-align: -0.1em;
+	border: 2px solid #cdd3da;
+	border-top-color: #0071EB;
+	border-radius: 50%;
+	animation: redirect-notice-spin 0.8s linear infinite;
+}
+
+@keyframes redirect-notice-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.redirect-notice__spinner {
+		animation: none;
+	}
 }

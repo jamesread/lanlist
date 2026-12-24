@@ -73,7 +73,7 @@ if (Session::isLoggedIn()) {
     redirect(url('home'), 'You are already logged in!');
 }
 
-define('TITLE', 'Login to your account');
+define('TITLE', 'Log in');
 
 // This page uses the minimal header, which does not send old URLs to the friendly one: do it here.
 lanlistRedirectToCanonical(seoCurrentPageUrl());
@@ -86,7 +86,7 @@ if ($loginNeedsVerification) {
     ?>
 </div>
 
-<div class = "infobox">
+<div class = "infobox minimal-aside">
     <h2>Didn't get the email?</h2>
     <p>Check your spam folder. The link works for <?php echo LANLIST_EMAIL_VERIFY_HOURS; ?> hours. You can also have us send a new one:</p>
     <form method = "post" action = "<?php echo htmlspecialchars(url('login'), ENT_QUOTES, 'UTF-8'); ?>">
@@ -99,14 +99,9 @@ if ($loginNeedsVerification) {
 ?>
 </div>
 
-<div class = "infobox">
-    <h2>Forgotten your password?</h2>
-    <p>You can <a href = "formHandler.php?formClazz=FormRequestPasswordReset">request a password reset</a>.<p>
-</div>
-
-<div class = "infobox" style = "text-align: left;">
-    <h2>Register for an account</h2>
-    <p>If you do not yet have an account <a href = "register.php">register here</a>.</p>
+<div class = "infobox minimal-aside">
+    <p><a href = "formHandler.php?formClazz=FormRequestPasswordReset">Forgotten your password?</a></p>
+    <p>New to <?php echo htmlspecialchars(SITE_TITLE, ENT_QUOTES, 'UTF-8'); ?>? <a href = "register.php">Create an account</a></p>
 </div>
 <?php
 

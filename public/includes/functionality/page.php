@@ -43,8 +43,12 @@ function redirect($url, $reason)
         require_once 'includes/widgets/header.minimal.php';
     }
 
-    echo '<h1>Redirecting: ' . htmlspecialchars((string)$reason, ENT_QUOTES, 'UTF-8') . '</h1>';
-    echo '<p style = "text-align: center">You are being redirected to <a href = "' . htmlspecialchars((string)$url, ENT_QUOTES, 'UTF-8') . '">here</a>.</p>';
+    $safeUrl = htmlspecialchars((string)$url, ENT_QUOTES, 'UTF-8');
+    echo '<div class = "redirect-notice" role = "status">';
+    echo '<p class = "redirect-notice__message">' . htmlspecialchars((string)$reason, ENT_QUOTES, 'UTF-8') . '</p>';
+    echo '<p class = "redirect-notice__next"><span class = "redirect-notice__spinner" aria-hidden = "true"></span>Taking you there in a moment&hellip;</p>';
+    echo '<p class = "redirect-notice__continue"><a href = "' . $safeUrl . '">Continue now</a></p>';
+    echo '</div>';
 
     require_once 'includes/widgets/footer.minimal.php';
 }

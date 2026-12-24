@@ -72,10 +72,10 @@ $cases = [
     ['path' => '/robots.txt', 'type' => 'text/plain', 'contains' => ['Sitemap: https://lanlist.info/sitemap.xml.php']],
 
     // Login, register, logout.
-    ['path' => '/login.php', 'contains' => ['Login to your account']],
+    ['path' => '/login.php', 'contains' => ['Log in to your account', 'autocomplete = "current-password"', '<title>Log in &bull; ']],
     ['path' => '/login.php', 'user' => $plain, 'redirect' => 'index.php'],
-    ['path' => '/login.php?formLogin-username=pleb', 'contains' => ['Login to your account', 'value = "pleb"']],
-    ['path' => '/register.php', 'contains' => ['Register a new account', 'name="website"', 'name="csrfToken"', 'link to confirm this address']],
+    ['path' => '/login.php?formLogin-username=pleb', 'contains' => ['Log in to your account', 'value = "pleb"']],
+    ['path' => '/register.php', 'contains' => ['Create your account', 'name="website"', 'name="csrfToken"', 'send a link to this address', 'type = "email"', 'autocomplete = "new-password"', '<title>Create an account &bull; ']],
     ['path' => '/register.php', 'user' => $plain, 'redirect' => 'index.php'],
     // The "confirm your email" link: a missing or unknown code (never a write).
     ['path' => '/verifyEmail.php', 'contains' => ["This link doesn't work"]],
@@ -159,8 +159,8 @@ $cases = [
     ['path' => '/formHandler.php?formClazz=../x', 'error' => 'That form name looks a bit funky'],
     ['path' => '/formHandler.php?formClazz=FormNotThere', 'error' => 'Oh, I looked for that form but could not find it.'],
     ['path' => '/formHandler.php?formClazz=FormHelpers', 'error' => 'Cannot instantiate abstract class FormHelpers'],
-    ['path' => '/formHandler.php?formClazz=FormLogin', 'title' => 'Form: Login to your account'],
-    ['path' => '/formHandler.php?formClazz=FormRegister', 'title' => 'Form: Register a new account'],
+    ['path' => '/formHandler.php?formClazz=FormLogin', 'title' => 'Form: Log in to your account'],
+    ['path' => '/formHandler.php?formClazz=FormRegister', 'title' => 'Form: Create your account'],
     ['path' => '/formHandler.php?formClazz=FormRequestPasswordReset', 'title' => 'Form: Request password reset'],
     ['path' => '/formHandler.php?formClazz=FormRequestPasswordReset', 'user' => $plain, 'error' => 'It makes no sense to request a password reset if you are already logged in.'],
     ['path' => '/formHandler.php?formClazz=FormChangePassword', 'error' => 'You need to be logged in to change your password.'],

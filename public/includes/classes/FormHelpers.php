@@ -319,3 +319,35 @@ abstract class FormHelpers
         return $el;
     }
 }
+
+/**
+ * Password input with an autocomplete hint, so password managers fill the login form and offer a
+ * strong password on the register form. libAllure's ElementPassword renders no such attribute.
+ */
+class LanlistPasswordElement extends \libAllure\ElementPassword
+{
+    public function __construct($name, $caption, private string $autocomplete = 'current-password')
+    {
+        parent::__construct($name, $caption);
+    }
+
+    public function render()
+    {
+        return sprintf(
+            '<input id = "%s" name = "%s" type = "password" autocomplete = "%s" />',
+            $this->name,
+            $this->name,
+            htmlspecialchars($this->autocomplete, ENT_QUOTES, 'UTF-8')
+        );
+    }
+}
+
+/** A text input with extra attributes (type, autocomplete...), rendered by libAllure's ElementInput. */
+function lanlistInputElement(string $name, string $caption, string $type = 'text', string $extraHtml = ''): \libAllure\ElementInput
+{
+    $el = new \libAllure\ElementInput($name, $caption);
+    $el->type = $type;
+    $el->extraHtml = $extraHtml;
+
+    return $el;
+}

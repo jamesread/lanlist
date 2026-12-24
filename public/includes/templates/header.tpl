@@ -18,7 +18,7 @@
 
 	<link rel = "canonical" href = "{$canonicalUrl|escape:'htmlall':'UTF-8'}" />
 
-	<link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css" />
+	<link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261224c" />
 	<link rel = "shortcut icon" type = "image/png" href = "resources/images/favicon.png" />
 	<link rel = "alternate" type = "application/rss+xml" title = "{$siteTitle} - A list of LAN Parties" href = "{url to="api.events" format=rss}" />
 {if $isLoggedIn}

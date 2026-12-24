@@ -18,6 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $user !== null && Csrf::
 }
 
 header('X-Robots-Tag: noindex, nofollow');
+define('TITLE', 'Confirm your email address');
 // The minimal header doesn't send old URLs to the friendly one: do it here, as login.php does.
 lanlistRedirectToCanonical(seoCurrentPageUrl());
 require_once 'includes/widgets/header.minimal.php';

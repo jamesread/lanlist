@@ -32,13 +32,14 @@ final class RegistrationGuardTest extends ActionTestCase
         parent::setUp();
         $_POST = [];
         $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+        $_SERVER['REQUEST_METHOD'] = 'POST';
         unset($_SERVER['HTTP_CF_CONNECTING_IP']);
     }
 
     protected function tearDown(): void
     {
         $_POST = [];
-        unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_CF_CONNECTING_IP']);
+        unset($_SERVER['REMOTE_ADDR'], $_SERVER['REQUEST_METHOD'], $_SERVER['HTTP_CF_CONNECTING_IP']);
         parent::tearDown();
     }
 
@@ -269,6 +270,14 @@ final class RegistrationGuardTest extends ActionTestCase
         $this->assertSame([$outcome], $this->attemptOutcomes());
         $this->assertSame(LANLIST_REGISTER_BLOCK_MESSAGES[$outcome], $form->getElement('email')->getValidationError());
         $this->assertSame('REGISTRATION_BLOCKED', $this->appLog()[0]['eventType'] ?? null);
+    }
+
+    public function testShowingTheFormStartsTheTimeTrap(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        self::newForm();
+
+        $this->assertIsInt($_SESSION[LANLIST_REGISTER_SESSION_KEY] ?? null);
     }
 
     public function testRateLimitedRegistrationsAreBlocked(): void
