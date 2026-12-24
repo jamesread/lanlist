@@ -68,6 +68,7 @@ class FormResetPassword extends Form
         ]);
 
         if ($stmt->numRows() == 1) {
+            lanlistMarkEmailVerifiedByResetCode((string) $this->getElementValue('resetCode'));
             redirect('account.php', 'Your password has been changed.');
         } else {
            throw new libAllure\exceptions\SimpleFatalError('Your password was not changed!'); 

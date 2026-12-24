@@ -28,6 +28,7 @@ final class UrlsTest extends TestCase
         yield 'venue ignores title' => ['venue', ['id' => 277, 'title' => 'Hall'], 'viewVenue.php?id=277', '/venues/277'];
         yield 'user' => ['user', ['id' => 562], 'viewUser.php?id=562', '/users/562'];
         yield 'login' => ['login', ['formLogin-username' => 'a b&c'], 'login.php?formLogin-username=a%20b%26c', '/login?formLogin-username=a%20b%26c'];
+        yield 'verify email' => ['verifyEmail', ['code' => 'abc123'], 'verifyEmail.php?code=abc123', '/verify-email?code=abc123'];
         yield 'moderation' => ['moderation', [], 'siteChecks.php', '/moderation'];
         yield 'moderation random, action param' => ['moderation.random', ['stale' => 5], 'moderation-rando.php?stale=5', '/moderation/random?stale=5'];
         yield 'null and empty params dropped' => ['events', ['mode' => null, 'country' => ''], 'eventsList.php', '/events'];

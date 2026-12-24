@@ -28,6 +28,8 @@ require_once 'includes/functionality/organizer_visibility.php';
 require_once 'includes/functionality/seo.php';
 require_once 'includes/functionality/urls.php';
 require_once 'includes/functionality/csrf.php';
+require_once 'includes/functionality/registration_guard.php';
+require_once 'includes/functionality/email_verification.php';
 require_once 'includes/functionality/dbal.php';
 require_once 'includes/functionality/useful_related_sites.php';
 require_once 'includes/functionality/olivetin.php';

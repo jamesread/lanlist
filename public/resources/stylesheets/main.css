@@ -1589,3 +1589,16 @@ button.link-button:hover {
     --attention-edge: #f59e0b;
   }
 }
+
+/* Register form honeypot: off-screen, so people never see it but simple bots fill it in. */
+.form-extra-field {
+	position: absolute;
+	left: -10000px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+.cf-turnstile {
+	margin: 1em 0;
+}

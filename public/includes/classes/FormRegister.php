@@ -1,13 +1,28 @@
 <?php
 
+use Lanlist\Api\Csrf;
 use libAllure\Form;
-use libAllure\Session;
+use libAllure\ElementHtml;
 use libAllure\ElementInput;
 use libAllure\ElementPassword;
 use libAllure\Logger;
 
+/**
+ * The register form. Bot checks (registration_guard.php) run before the normal field checks; the
+ * account is created unverified and only gets the welcome email once its email is confirmed
+ * (email_verification.php).
+ */
 class FormRegister extends Form
 {
+    /** Set when a check decides this is a bot that should be told nothing (the honeypot). */
+    private bool $silentlyDropped = false;
+
+    /** @var callable|null fn(string $host, string $type): bool, for tests */
+    public $dnsCheck = null;
+
+    /** @var callable|null see lanlistTurnstileVerify(), for tests */
+    public $turnstilePost = null;
+
     public function __construct()
     {
         parent::__construct('formRegister', 'Register a new account');
@@ -16,33 +31,110 @@ class FormRegister extends Form
         $this->addElement(new ElementPassword('password1', 'Password'));
         $this->addElement(new ElementPassword('password2', 'Password (confirm)'));
         $this->addElement(new ElementInput('email', 'E-Mail address'));
+        $this->getElement('email')->description = 'We will email you a link to confirm this address before you can log in.';
+        $this->addElement(new ElementHtml('registrationGuard', null, lanlistRegistrationGuardHtml()));
 
         $this->addDefaultButtons('Register');
     }
 
     public function validateExtended()
     {
+        $ip = lanlistClientIp();
+        $username = trim((string) $this->getElementValue('username'));
+        $block = $this->botCheckProblem($ip);
+
+        if ($block === 'honeypot') {
+            lanlistRegistrationBlocked($block, $ip, $username);
+            $this->silentlyDropped = true;
+
+            return;
+        }
+
+        if ($block !== null) {
+            lanlistRegistrationBlocked($block, $ip, $username);
+            $this->setElementError('email', LANLIST_REGISTER_BLOCK_MESSAGES[$block]);
+
+            return;
+        }
+
         $this->validateUsername();
         $this->validatePassword();
         $this->validateEmail();
     }
 
+    /** The first bot check this request fails, or null. Cheap local checks go before Cloudflare. */
+    private function botCheckProblem(string $ip): ?string
+    {
+        if (trim((string) ($_POST[LANLIST_REGISTER_HONEYPOT_FIELD] ?? '')) !== '') {
+            return 'honeypot';
+        }
+
+        if (!Csrf::valid(Csrf::sent())) {
+            return 'csrf';
+        }
+
+        $timing = lanlistRegistrationTimingProblem($_SESSION[LANLIST_REGISTER_SESSION_KEY] ?? null, time());
+        if ($timing !== null) {
+            return $timing;
+        }
+
+        $rateLimit = lanlistRegistrationRateLimitProblem($ip);
+        if ($rateLimit !== null) {
+            return $rateLimit;
+        }
+
+        if (lanlistTurnstileEnabled()) {
+            $token = (string) ($_POST['cf-turnstile-response'] ?? '');
+
+            return lanlistTurnstileVerify($token, $ip, $this->turnstilePost);
+        }
+
+        return null;
+    }
+
     private function validateEmail()
     {
-        // Fixme.
+        global $db;
+
+        $email = trim((string) $this->getElementValue('email'));
+        $problem = lanlistRegistrationEmailProblem($email, $this->dnsCheck);
+
+        if ($problem !== null) {
+            $this->setElementError('email', $problem);
+
+            return;
+        }
+
+        $stmt = $db->prepare('SELECT id FROM users WHERE LOWER(TRIM(email)) = LOWER(:email) LIMIT 1');
+        $stmt->bindValue(':email', $email);
+        $stmt->execute();
+
+        if ($stmt->numRows() > 0) {
+            $this->setElementError('email', 'That email address already has an account. You can log in, or request a password reset.');
+        }
     }
 
     private function validateUsername()
     {
         global $db;
 
-        if (strlen($this->getElementValue('username')) < 4) {
+        $username = trim((string) $this->getElementValue('username'));
+
+        if (strlen($username) < 4) {
             $this->setElementError('username', 'Username should be more than 4 chars.');
+
+            return;
+        }
+
+        if (strlen($username) > 32) {
+            $this->setElementError('username', 'Username should be at most 32 chars.');
+
+            return;
         }
 
         $sql = 'SELECT username FROM users WHERE username = :username';
         $stmt = $db->prepare($sql);
-        $stmt->bindValue(':username', $this->getElementValue('username'));
+        $stmt->bindValue(':username', $username);
         $stmt->execute();
 
         if ($stmt->numRows() > 0) {
@@ -63,9 +155,18 @@ class FormRegister extends Form
 
     public function process()
     {
-        global $db, $tpl;
+        global $db;
 
-        $username = $this->getElementValue('username');
+        $ip = lanlistClientIp();
+        $username = trim((string) $this->getElementValue('username'));
+
+        if ($this->silentlyDropped) {
+            // Look like it worked, so the bot learns nothing.
+            redirect(url('login'), 'Nearly done! We have emailed you a link to confirm your address. Please click it, then log in.');
+
+            return;
+        }
+
         $email = trim((string) $this->getElementValue('email'));
 
         $sql = 'INSERT INTO users (username, password, registered, email) VALUES (:username, :password, now(), :email) ';
@@ -74,19 +175,17 @@ class FormRegister extends Form
         $stmt->bindValue(':password', sha1($this->getElementValue('password1')));
         $stmt->bindValue(':email', $email);
         $stmt->execute();
+        $userId = (int) $db->lastInsertId();
 
-        Logger::messageNormal('New user registration: ' . $username, 'USER_REGISTERED');
-        sendEmailToAdmins('Username: ' . $username, 'New user registration: ' . $username);
+        lanlistRecordRegistrationAttempt($ip, 'registered', $username);
+        unset($_SESSION[LANLIST_REGISTER_SESSION_KEY]);
+        Logger::messageDebug('New account ' . $username . ' from ' . $ip . ', waiting for email confirmation', 'USER_REGISTERED_UNVERIFIED', ['relatedUser' => $userId]);
 
-        $tpl->assign('siteBaseUrl', SITE_BASE_URL);
-        $tpl->assign('siteTitle', SITE_TITLE);
-        $tpl->assign('username', $username);
-        $tpl->assign(
-            'loginUrl',
-            urlAbsolute('login', ['formLogin-username' => $username])
+        lanlistSendEmailVerification(['id' => $userId, 'username' => $username, 'email' => $email]);
+
+        redirect(
+            url('login', ['formLogin-username' => $username]),
+            'Nearly done! We have emailed you a link to confirm your address. Please click it, then log in.'
         );
-        sendEmail($email, $tpl->fetch('email.welcome.tpl'), 'Welcome!');
-
-        redirect(url('login', ['formLogin-username' => $username]), 'Registeration complete!');
     }
 }

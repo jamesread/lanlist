@@ -30,6 +30,7 @@ final class Urls
         'venue' => ['/venues/{id}', 'viewVenue.php', ['id']],
         'user' => ['/users/{id}', 'viewUser.php', ['id']],
         'login' => ['/login', 'login.php', []],
+        'verifyEmail' => ['/verify-email', 'verifyEmail.php', []],
         'moderation' => ['/moderation', 'siteChecks.php', []],
         'moderation.random' => ['/moderation/random', 'moderation-rando.php', []],
     ];

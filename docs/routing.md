@@ -24,6 +24,7 @@ All PHP requests go through one front controller, `public/router.php`, which use
 | venue | `/venues/277` | `/viewVenue.php?id=277` |
 | user | `/users/562` | `/viewUser.php?id=562` |
 | login | `/login` | `/login.php` |
+| confirm email link | `/verify-email?code=...` | `/verifyEmail.php?code=...` |
 | moderator control panel | `/moderation` | `/siteChecks.php` |
 | random organizer queue | `/moderation/random` | `/moderation-rando.php?...` |
 

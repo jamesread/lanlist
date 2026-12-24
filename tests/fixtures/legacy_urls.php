@@ -75,7 +75,11 @@ $cases = [
     ['path' => '/login.php', 'contains' => ['Login to your account']],
     ['path' => '/login.php', 'user' => $plain, 'redirect' => 'index.php'],
     ['path' => '/login.php?formLogin-username=pleb', 'contains' => ['Login to your account', 'value = "pleb"']],
-    ['path' => '/register.php', 'contains' => ['Register a new account']],
+    ['path' => '/register.php', 'contains' => ['Register a new account', 'name="website"', 'name="csrfToken"', 'link to confirm this address']],
+    ['path' => '/register.php', 'user' => $plain, 'redirect' => 'index.php'],
+    // The "confirm your email" link: a missing or unknown code (never a write).
+    ['path' => '/verifyEmail.php', 'contains' => ["This link doesn't work"]],
+    ['path' => '/verifyEmail.php?code=' . str_repeat('a', 64), 'contains' => ["This link doesn't work"]],
     ['path' => '/logout.php', 'redirect' => 'index.php', 'contains' => ['You are already logged out!']],
 
     // Events, organizers, venues, users: found, missing, hidden sandbox rows.
