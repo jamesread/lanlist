@@ -56,7 +56,18 @@ if (lanlistIsTestMode()) {
 
 use libAllure\Template;
 
-$tpl = new Template(lanlistIsTestMode() ? lanlistTestModeSmartyCacheDir() : '/var/cache/httpd/smarty/lanlist.org/');
+// CLI jobs (OliveTin runs them as root) compile into their own directory.
+// Root-owned files in the web directory break the web server: Smarty touches
+// the old compiled file before recompiling it, and PHP-FPM can't touch it.
+if (lanlistIsTestMode()) {
+    $smartyCompileDir = lanlistTestModeSmartyCacheDir();
+} elseif (PHP_SAPI === 'cli') {
+    $smartyCompileDir = '/var/cache/httpd/smarty/lanlist.org-cli/';
+} else {
+    $smartyCompileDir = '/var/cache/httpd/smarty/lanlist.org/';
+}
+
+$tpl = new Template($smartyCompileDir);
 $tpl->registerPlugin('function', 'url', 'smartyFunctionUrl');
 $tpl->registerPlugin('function', 'csrf', 'smartyFunctionCsrf');
 $tpl->registerPlugin('function', 'csrf_token', 'lanlistCsrfToken');
