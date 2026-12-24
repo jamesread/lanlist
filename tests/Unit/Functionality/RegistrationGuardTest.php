@@ -292,6 +292,19 @@ final class RegistrationGuardTest extends ActionTestCase
         $this->assertStringContainsString('already has an account', (string) $form->getElement('email')->getValidationError());
     }
 
+    public function testTurnstileKeysComeFromTheServerConfigFile(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'lanlist-env');
+        file_put_contents($file, "MYSQL_USER=x\n# comment\nTURNSTILE_SITE_KEY=\"0xSITE\"\nexport TURNSTYLE_SECRET_KEY = 0xSECRET\n");
+        $env = lanlistServerConfigEnv($file);
+        unlink($file);
+
+        $this->assertSame('0xSITE', lanlistTurnstileSetting('SITE_KEY', $env));
+        $this->assertSame('0xSECRET', lanlistTurnstileSetting('SECRET_KEY', $env), 'the TURNSTYLE_ spelling works too');
+        $this->assertSame('', lanlistTurnstileSetting('SITE_KEY', []));
+        $this->assertSame([], lanlistServerConfigEnv(), 'tests never read the real file');
+    }
+
     public function testTheFormHasTheHoneypotAndCsrfButNoTurnstileWithoutKeys(): void
     {
         $html = lanlistRegistrationGuardHtml();

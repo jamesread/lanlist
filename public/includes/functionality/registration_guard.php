@@ -5,7 +5,7 @@
  * enough:
  *
  * - Cloudflare Turnstile, checked on the server (only when TURNSTILE_SITE_KEY and
- *   TURNSTILE_SECRET_KEY are set in config.php);
+ *   TURNSTILE_SECRET_KEY are set, in config.php or /etc/lanlist/config.env);
  * - a honeypot field that people never see, and a time trap (the form must have been shown in this
  *   session, at least a few seconds and at most two hours before it was sent);
  * - rate limits per IP and site-wide, from the registration_attempts table;
@@ -107,14 +107,60 @@ function lanlistClientIp(?array $server = null): string
     return $remote !== '' ? $remote : 'unknown';
 }
 
+/**
+ * Settings from /etc/lanlist/config.env (KEY=value lines; managed outside this repo, also read by
+ * the LPPS crawler). Not read in test mode, so tests never pick up real keys.
+ *
+ * @return array<string, string>
+ */
+function lanlistServerConfigEnv(?string $path = null): array
+{
+    static $cache = [];
+    $path ??= '/etc/lanlist/config.env';
+
+    if (!isset($cache[$path])) {
+        $values = [];
+        $lines = (lanlistIsTestMode() && func_num_args() === 0) ? [] : (@file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []);
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] === '#' || !str_contains($line, '=')) {
+                continue;
+            }
+            [$key, $value] = explode('=', $line, 2);
+            $key = trim(preg_replace('/^export\s+/', '', $key));
+            $value = trim($value);
+            if (strlen($value) >= 2 && ($value[0] === '"' || $value[0] === "'") && substr($value, -1) === $value[0]) {
+                $value = substr($value, 1, -1);
+            }
+            $values[$key] = $value;
+        }
+        $cache[$path] = $values;
+    }
+
+    return $cache[$path];
+}
+
+/** A Turnstile key: config.php's constant if set, else config.env (TURNSTILE_*, or the TURNSTYLE_* spelling). */
+function lanlistTurnstileSetting(string $suffix, ?array $env = null): string
+{
+    $constant = 'TURNSTILE_' . $suffix;
+    if (defined($constant) && trim((string) constant($constant)) !== '') {
+        return trim((string) constant($constant));
+    }
+
+    $env ??= lanlistServerConfigEnv();
+
+    return trim((string) ($env[$constant] ?? $env['TURNSTYLE_' . $suffix] ?? ''));
+}
+
 function lanlistTurnstileSiteKey(): string
 {
-    return defined('TURNSTILE_SITE_KEY') ? trim((string) TURNSTILE_SITE_KEY) : '';
+    return lanlistTurnstileSetting('SITE_KEY');
 }
 
 function lanlistTurnstileSecretKey(): string
 {
-    return defined('TURNSTILE_SECRET_KEY') ? trim((string) TURNSTILE_SECRET_KEY) : '';
+    return lanlistTurnstileSetting('SECRET_KEY');
 }
 
 /** Turnstile runs only when both keys are set (they aren't on dev or in tests). */
