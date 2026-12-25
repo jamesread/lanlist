@@ -22,6 +22,7 @@ $tpl->assign('usernameSteam', Session::getUser()->getData('usernameSteam'));
 $tpl->assign('usernameDiscord', Session::getUser()->getData('discordUser'));
 $tpl->assign('geoip', getGeoIpCountry());
 $tpl->assign('twoFactorOn', lanlistTwoFactor()->isEnabled((int) Session::getUser()->getId()));
+$tpl->assign('exportButton', lanlistActionButton('exportMyData.php', 'Download my data'));
 $tpl->display('account.tpl');
 
     startSidebar();

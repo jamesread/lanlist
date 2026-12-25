@@ -36,6 +36,13 @@
 
 </ul>
 
+<h3>Your data</h3>
+<p>See our <a href = "privacy.php">privacy policy</a> for what we keep and why.</p>
+<ul>
+	<li>{$exportButton nofilter} <em>- a file with everything we hold about your account</em></li>
+	<li><a href = "deleteAccount.php">Delete my account</a></li>
+</ul>
+
 <h3>Need help?</h3>
 {include file = 'discordHelpTechnowax.tpl'}
 

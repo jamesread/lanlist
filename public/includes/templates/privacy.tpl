@@ -54,7 +54,7 @@
 
 <h3>How long we keep it</h3>
 <ul>
-	<li><strong>Your account and profile</strong>: until you delete your account, or ask us to.</li>
+	<li><strong>Your account and profile</strong>: until you delete your account (from your account page), or ask us to.</li>
 	<li><strong>Login, registration and password reset records</strong> (with IP addresses): 30 days.</li>
 	<li><strong>Activity log and email log</strong>: 12 months.</li>
 	<li><strong>Copies of emails the site sends</strong> (kept while they are being delivered): 30 days.</li>
@@ -79,7 +79,7 @@
 	<li><strong>give it to you in a format a computer can read</strong>, to take elsewhere;</li>
 	<li><strong>stop or limit</strong> using it, where we rely on our legitimate interests.</li>
 </ul>
-<p>To do any of these, use the <a href = "contact.php">contact page</a>. We will reply within one month. It is free.</p>
+<p>You can download a copy of your data, or delete your account, yourself, from your <a href = "account.php">account page</a>. For anything else, use the <a href = "contact.php">contact page</a>. We will reply within one month. It is free.</p>
 <p>If you are unhappy with how we handle your data, please tell us first. You also have the right to complain to a data protection authority: in the UK, the <a href = "https://ico.org.uk/make-a-complaint/">Information Commissioner's Office (ICO)</a>; in the EU, the authority in your country.</p>
 
 <h3>Cookies</h3>

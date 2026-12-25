@@ -114,8 +114,14 @@ $cases = [
 
     // Account and organizer-only pages.
     ['path' => '/account.php', 'redirect' => $loginRedirect, 'contains' => ['You need to login to view your account.']],
-    ['path' => '/account.php', 'user' => $plain, 'title' => 'My Account', 'contains' => ['Two-factor login</a> <em>- off']],
+    ['path' => '/account.php', 'user' => $plain, 'title' => 'My Account', 'contains' => ['Two-factor login</a> <em>- off', '<form method="post" action="exportMyData.php"', 'Download my data', 'href = "deleteAccount.php"']],
     ['path' => '/account.php', 'user' => $admin, 'title' => 'My Account'],
+    // Your data: download it (POST only) and delete the account.
+    ['path' => '/exportMyData.php', 'redirect' => $loginRedirect],
+    ['path' => '/exportMyData.php', 'user' => $plain, 'redirect' => 'account.php'],
+    ['path' => '/deleteAccount.php', 'redirect' => $loginRedirect],
+    ['path' => '/deleteAccount.php', 'user' => $plain, 'title' => 'Delete my account', 'contains' => ['Type DELETE to confirm', 'name = "formDeleteAccount-password"', 'deleted user #']],
+    ['path' => '/deleteAccount.php', 'user' => $admin, 'title' => 'Delete my account', 'contains' => ["Admin accounts can't be deleted"]],
     // Two-factor login: needs a login (or a login part way through); a user without it can set it up.
     ['path' => '/twoFactor.php', 'redirect' => $loginRedirect, 'contains' => ['Please log in first.']],
     ['path' => '/twoFactor.php', 'user' => $plain, 'title' => 'Set up two-factor login', 'contains' => ['<div class = "two-factor-qr"><svg', 'autocomplete = "one-time-code"', 'Turn on two-factor login']],

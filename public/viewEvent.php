@@ -121,7 +121,9 @@ if ($canEditEvent) {
     echo '<p>With great power, comes great responsibility...</p><p>';
     echo '<strong>Created on:</strong> ' . htmlspecialchars((string) $event['createdDate'], ENT_QUOTES, 'UTF-8') . '<br />';
 
-    if (Session::hasPriv('USERLIST')) {
+    if (empty($event['createdBy'])) {
+        echo '<strong>Created by:</strong> <em>an account that has since been deleted</em><br />';
+    } elseif (Session::hasPriv('USERLIST')) {
         echo '<strong>Created by:</strong> <a href = "' . url('user', ['id' => $event['createdBy']]) . '">' . htmlspecialchars((string) $event['createdByUsername'], ENT_QUOTES, 'UTF-8') . '</a><br />';
     } else {
         echo '<strong>Created by:</strong> ' . htmlspecialchars((string) $event['createdByUsername'], ENT_QUOTES, 'UTF-8') . '<br />';

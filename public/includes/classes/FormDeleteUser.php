@@ -3,8 +3,6 @@
 use libAllure\Form;
 use libAllure\ElementHtml;
 use libAllure\Session;
-use libAllure\Logger;
-use libAllure\User;
 
 class FormDeleteUser extends Form
 {
@@ -18,13 +16,17 @@ class FormDeleteUser extends Form
         self::refuseAdminTarget($uid);
 
         $this->addElementReadOnly('User', (string) $uid, 'uid');
-        $this->addElement(new ElementHtml('msg', null, 'Sure?'));
+        $this->addElement(new ElementHtml('msg', null, '<p>This deletes the account and its personal data, and emails the user. Their events stay listed, and log entries stay with their name replaced. It can\'t be undone.</p>'));
         $this->addDefaultButtons('Delete user');
     }
 
-    /** Only admins can delete an admin. */
+    /** Not your own account here; and only admins can delete an admin (lanlistDeleteAccount() then refuses admins outright). */
     private static function refuseAdminTarget(int $uid): void
     {
+        if ($uid > 0 && $uid === (int) Session::getUser()->getId()) {
+            throw new libAllure\exceptions\SimpleFatalError('To delete your own account, use "Delete my account" on your account page.');
+        }
+
         if ($uid > 0 && !Session::hasPriv('SUPERUSER') && lanlistUserIsAdmin($uid)) {
             throw new libAllure\exceptions\SimpleFatalError('Only admins can delete an admin\'s account.');
         }
@@ -32,24 +34,11 @@ class FormDeleteUser extends Form
 
     public function process()
     {
-        global $db;
-
         $uid = (int) $this->getElementValue('uid');
         self::refuseAdminTarget($uid);
-        $target = User::getUserById($uid);
-        $targetUsername = $target ? $target->getUsername() : '(unknown)';
+        // The same deletion as "Delete my account": personal data goes, events and logs stay without it.
+        lanlistDeleteAccount($uid, Session::getUser()->getUsername());
 
-        $sql = 'DELETE FROM users WHERE id = :id LIMIT 1';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':id', $uid);
-        $stmt->execute();
-
-        Logger::messageAudit(
-            'User ' . $targetUsername . ' (' . $uid . ') deleted by ' . Session::getUser()->getUsername(),
-            'DELETE_USER',
-            ['relatedUser' => $uid]
-        );
-
-        redirect('listUsers.php', 'Dead and gone.');
+        redirect('listUsers.php', 'The account and its personal data have been deleted.');
     }
 }
