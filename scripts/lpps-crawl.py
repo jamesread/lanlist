@@ -34,6 +34,9 @@ from urllib.parse import urlparse
 import mysql.connector
 import requests
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import safe_fetch  # noqa: E402
+
 LOG_EVENT_TYPE_LPPS = "LPPS_CRAWL"
 LANLIST_CONFIG_ENV = Path("/etc/lanlist/config.env")
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -139,14 +142,14 @@ def fetch_lpps_json(url: str) -> tuple[bool, Any, str]:
         return False, None, f"unsupported URL scheme: {parsed.scheme or '(none)'}"
 
     try:
-        res = requests.get(
+        res = safe_fetch.get(
             url,
             timeout=REQUEST_TIMEOUT_SEC,
             headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
             allow_redirects=True,
             stream=True,
         )
-    except requests.RequestException as ex:
+    except (requests.RequestException, OSError) as ex:
         return False, None, f"request error: {ex}"
 
     if res.status_code != 200:

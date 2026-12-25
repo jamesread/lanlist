@@ -13,6 +13,8 @@ import mysql.connector
 import os
 import re
 import requests
+
+import safe_fetch
 from urllib.parse import urlparse, urljoin
 from bs4 import BeautifulSoup
 import configargparse
@@ -61,11 +63,23 @@ def isUsableFaviconContentType(content_type):
     return True
 
 
+MAX_FETCH_BYTES = 2 * 1024 * 1024
+
+
 def _request_get(url):
     try:
-        return requests.get(url, timeout=20), None
-    except requests.RequestException as ex:
+        res = safe_fetch.get(url, timeout=20, stream=True)
+    except (requests.RequestException, OSError) as ex:
         return None, str(ex)
+    # Favicons and the pages that name them are small: stop reading at 2 MB.
+    body = b''
+    for chunk in res.iter_content(chunk_size=65536):
+        body += chunk
+        if len(body) > MAX_FETCH_BYTES:
+            res.close()
+            return None, f'response larger than {MAX_FETCH_BYTES} bytes'
+    res._content = body
+    return res, None
 
 
 def resolve_fetch_url(base_url, href):
