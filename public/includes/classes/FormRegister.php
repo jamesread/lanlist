@@ -187,7 +187,7 @@ class FormRegister extends Form
         $sql = 'INSERT INTO users (username, password, registered, email) VALUES (:username, :password, now(), :email) ';
         $stmt = $db->prepare($sql);
         $stmt->bindValue(':username', $username);
-        $stmt->bindValue(':password', sha1($this->getElementValue('password1')));
+        $stmt->bindValue(':password', \libAllure\AuthBackend::getBackend()->hashPassword($this->getElementValue('password1')));
         $stmt->bindValue(':email', $email);
         $stmt->execute();
         $userId = (int) $db->lastInsertId();

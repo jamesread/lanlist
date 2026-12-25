@@ -44,9 +44,8 @@ use libAllure\DatabaseFactory;
 $db = new Database(DB_DSN, DB_USER, DB_PASS);
 DatabaseFactory::registerInstance($db);
 
-use libAllure\AuthBackendDatabase;
-
-$authBackend = new AuthBackendDatabase();
+// password_hash() for new passwords; old sha1 hashes are upgraded at login (Lanlist\Auth\PasswordAuthBackend).
+$authBackend = new \Lanlist\Auth\PasswordAuthBackend();
 $authBackend->registerAsDefault();
 
 use libAllure\Session;

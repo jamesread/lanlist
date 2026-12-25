@@ -57,7 +57,7 @@ class FormResetPassword extends Form
 
     public function process()
     {
-        if ($this->userId === null || !lanlistUsePasswordResetCode($this->userId, sha1($this->getElementValue('password1')))) {
+        if ($this->userId === null || !lanlistUsePasswordResetCode($this->userId, \libAllure\AuthBackend::getBackend()->hashPassword($this->getElementValue('password1')))) {
             throw new libAllure\exceptions\SimpleFatalError('Your password was not changed: the code may have expired. Please request a new one.');
         }
 
