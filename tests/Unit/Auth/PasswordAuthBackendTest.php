@@ -32,6 +32,7 @@ final class PasswordAuthBackendTest extends TestCase
         $this->db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT)');
         $this->db->exec("INSERT INTO users VALUES (1, 'legacy', '" . sha1('old-secret') . "')");
         $this->db->exec("INSERT INTO users VALUES (2, 'modern', '" . password_hash('new-secret', PASSWORD_DEFAULT) . "')");
+        $this->db->exec("INSERT INTO users VALUES (3, 'wrapped', '" . PasswordAuthBackend::wrapLegacyHash(sha1('dormant-secret')) . "')");
         $this->backend = new PasswordAuthBackend($this->db);
     }
 
@@ -102,5 +103,38 @@ final class PasswordAuthBackendTest extends TestCase
 
         $this->assertTrue($this->backend->checkCredentials('legacy', 'old-secret'));
         $this->assertSame(sha1('old-secret'), $this->storedHash(1));
+    }
+
+    public function testWrappedHashLogsInAndIsUpgraded(): void
+    {
+        $this->assertStringStartsWith('sha1+bcrypt:$2y$', $this->storedHash(3));
+        $this->assertStringNotContainsString(sha1('dormant-secret'), $this->storedHash(3), 'no plain sha1 left');
+
+        $this->assertTrue($this->backend->checkCredentials('wrapped', 'dormant-secret'));
+
+        $stored = $this->storedHash(3);
+        $this->assertStringStartsWith('$2y$', $stored, 'now a normal password_hash()');
+        $this->assertTrue(password_verify('dormant-secret', $stored));
+    }
+
+    public function testWrappedHashRefusesWrongPasswordsAndTheOldHashItself(): void
+    {
+        foreach (['guess', sha1('dormant-secret')] as $attempt) {
+            try {
+                $this->backend->checkCredentials('wrapped', $attempt);
+                $this->fail('expected IncorrectPasswordException for ' . $attempt);
+            } catch (IncorrectPasswordException) {
+            }
+        }
+
+        $this->assertStringStartsWith(PasswordAuthBackend::WRAPPED_PREFIX, $this->storedHash(3), 'unchanged');
+    }
+
+    public function testOnlySha1HashesCanBeWrapped(): void
+    {
+        $this->assertLessThanOrEqual(255, strlen(PasswordAuthBackend::wrapLegacyHash(sha1('x'))));
+
+        $this->expectException(\InvalidArgumentException::class);
+        PasswordAuthBackend::wrapLegacyHash(password_hash('x', PASSWORD_DEFAULT));
     }
 }
