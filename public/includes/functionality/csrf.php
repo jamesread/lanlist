@@ -54,3 +54,58 @@ function smartyFunctionActionButton(array $params): string
 
     return str_replace('<button', $hidden . '<button', $html);
 }
+
+/** True when this request is a POST carrying this session's CSRF token. */
+function lanlistIsCsrfPost(): bool
+{
+    return strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST' && Csrf::valid(Csrf::sent());
+}
+
+/** For pages with a one-off action (approve, dismiss...): stop unless it came from our own POST form. */
+function lanlistRequireCsrfPost(): void
+{
+    if (!lanlistIsCsrfPost()) {
+        throw new \libAllure\exceptions\SimpleFatalError('That action needs the button on the page: please go back, reload the page and try again.');
+    }
+}
+
+/**
+ * Form::validate() plus the CSRF token that form.tpl puts in every form. A submission without a
+ * valid token (another site posting it, or a session that expired) is shown again with a note,
+ * values kept, and never processed.
+ */
+function lanlistValidateForm(\libAllure\Form $form): bool
+{
+    if (!$form->isSubmitted()) {
+        return false;
+    }
+
+    $valid = $form->validate();
+
+    if (!Csrf::valid(Csrf::sent())) {
+        global $tpl;
+        if (isset($tpl)) {
+            $tpl->assign('formError', 'This form had expired, so nothing was saved. Please check it and submit it again.');
+        }
+
+        return false;
+    }
+
+    return $valid;
+}
+
+/** Whether the browser reached us over HTTPS (directly, or through Cloudflare/nginx). */
+function lanlistRequestIsHttps(?array $server = null): bool
+{
+    $server ??= $_SERVER;
+
+    if (!empty($server['HTTPS']) && strtolower((string) $server['HTTPS']) !== 'off') {
+        return true;
+    }
+
+    if (strtolower((string) ($server['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
+        return true;
+    }
+
+    return str_contains((string) ($server['HTTP_CF_VISITOR'] ?? ''), '"https"');
+}

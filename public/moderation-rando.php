@@ -3,7 +3,6 @@
 require_once 'includes/common.php';
 
 use libAllure\Session;
-use libAllure\Logger;
 
 require_once __DIR__ . '/includes/functionality/moderation.php';
 
@@ -13,36 +12,8 @@ requirePriv('MODERATOR');
 $tpl->assign('includeInlineEdit', true);
 require_once 'includes/widgets/header.php';
 
-$moderatorUsername = Session::getUser()->getUsername();
 
-$stale = isset($_GET['stale']) ? intval($_GET['stale']) : null;
-
-if ($stale) {
-	$org = fetchOrganizer($stale);
-	$sql = 'UPDATE organizers SET assumedStale = now() WHERE id = :id';
-	$stmt = $db->prepare($sql);
-	$stmt->execute(['id' => $stale]);
-	Logger::messageNormal(
-		'Organizer ' . $org['title'] . ' (' . $stale . ') marked stale by ' . $moderatorUsername,
-		'MODERATION_MARK_STALE',
-		['relatedOrganizer' => $stale]
-	);
-}
-
-$updateLastChecked = isset($_GET['updateLastChecked']) ? intval($_GET['updateLastChecked']) : null;
-
-if ($updateLastChecked) {
-	$org = fetchOrganizer($updateLastChecked);
-	$sql = 'UPDATE organizers SET lastChecked = now() WHERE id = :id';
-	$stmt = $db->prepare($sql);
-	$stmt->execute(['id' => $updateLastChecked]);
-	Logger::messageNormal(
-		'Organizer ' . $org['title'] . ' (' . $updateLastChecked . ') lastChecked updated (no events) by '
-		. $moderatorUsername,
-		'MODERATION_NO_EVENTS',
-		['relatedOrganizer' => $updateLastChecked]
-	);
-}
+// Marking stale or checked is done with POST buttons (api.organizer.stale, api.organizer.lastChecked).
 
 $sql = 'SELECT o.id FROM organizers o WHERE (o.lastChecked < (now() - INTERVAL 45 day) OR o.lastChecked is null) AND o.assumedStale is NULL AND NOT EXISTS (SELECT 1 FROM events e WHERE e.organizer = o.id AND e.dateStart > now()) ORDER BY rand() LIMIT 1';
 $stmt = $db->prepare($sql);

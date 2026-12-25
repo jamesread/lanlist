@@ -21,10 +21,10 @@
 				<td>{$request.id}</td>
 				<td><a href = "{url to=user id=$request.userId}">{$request.username}</a></td>
 				<td><a href = "{url to=organizer id=$request.organizerId title=$request.organizerTitle}">{$request.organizerTitle}</a></td>
-				<td><a target = "_new" href = "{$request.organizerUrl}">{$request.organizerUrl}</a></td>
+				<td>{$request.organizerUrl|externUrlOr:"" nofilter}</td>
 				<td>
-					<a href = "joinRequests.php?action=approve&amp;id={$request.id}">Approve</a> 
-					<a href = "joinRequests.php?action=deny&amp;id={$request.id}">Deny</a> 
+					<form method = "post" action = "joinRequests.php" class = "inline-action-form">{csrf}<input type = "hidden" name = "action" value = "approve" /><input type = "hidden" name = "id" value = "{$request.id}" /><button type = "submit" class = "link-button">Approve</button></form>
+					<form method = "post" action = "joinRequests.php" class = "inline-action-form">{csrf}<input type = "hidden" name = "action" value = "deny" /><input type = "hidden" name = "id" value = "{$request.id}" /><button type = "submit" class = "link-button">Deny</button></form>
 				</td>
 			</tr>
 		{/foreach}

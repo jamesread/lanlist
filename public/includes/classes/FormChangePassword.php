@@ -3,6 +3,9 @@
 use libAllure\Form;
 use libAllure\Session;
 use libAllure\ElementPassword;
+use libAllure\AuthBackend;
+use libAllure\exceptions\IncorrectPasswordException;
+use libAllure\exceptions\UserNotFoundException;
 
 class FormChangePassword extends Form
 {
@@ -14,6 +17,8 @@ class FormChangePassword extends Form
             throw new Exception('You need to be logged in to change your password.');
         }
 
+        // The current password too: a stolen session (or a borrowed laptop) cannot lock the owner out.
+        $this->addElement(new ElementPassword('currentPassword', 'Current password'));
         $this->addElement(new ElementPassword('password1', 'New password'));
         $this->addElement(new ElementPassword('password2', 'Password (confirm)'));
 
@@ -22,7 +27,17 @@ class FormChangePassword extends Form
 
     protected function validateExtended()
     {
+        $this->validateCurrentPassword();
         $this->validatePassword();
+    }
+
+    private function validateCurrentPassword()
+    {
+        try {
+            AuthBackend::getBackend()->checkCredentials(Session::getUser()->getUsername(), (string) $this->getElementValue('currentPassword'));
+        } catch (IncorrectPasswordException | UserNotFoundException $e) {
+            $this->setElementError('currentPassword', 'That is not your current password.');
+        }
     }
 
     private function validatePassword()
@@ -38,7 +53,8 @@ class FormChangePassword extends Form
 
     public function process()
     {
-        Session::getUser()->setData('password', sha1($this->getElementValue('password1')));
+        Session::getUser()->setData('password', AuthBackend::getBackend()->hashPassword($this->getElementValue('password1')));
+        \libAllure\Logger::messageAudit('Password changed by ' . Session::getUser()->getUsername() . '.', 'PASSWORD_CHANGED', ['relatedUser' => (int) Session::getUser()->getId()]);
 
         redirect('account.php', 'Your password has been changed.');
     }

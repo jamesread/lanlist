@@ -14,8 +14,9 @@ require_once 'includes/widgets/header.php';
 $fullView = isset($_REQUEST['full']);
 $excludedEventTypes = lanlistParseExcludedLogEventTypesFromRequest();
 
-if (isset($_REQUEST['ack'])) {
+if (isset($_POST['ack'])) {
     requirePriv('CLEAR_LOGS');
+    lanlistRequireCsrfPost();
     $sql = 'UPDATE logs l SET l.isread = 1 ';
     $db->query($sql);
 
@@ -27,7 +28,8 @@ if (isset($_REQUEST['ack'])) {
     echo '<p>New logs cleared.</p>';
 }
 
-if (isset($_REQUEST['test'])) {
+if (isset($_POST['test'])) {
+    lanlistRequireCsrfPost();
     Logger::messageNormal('Testing message.', 'Testing');
 }
 
@@ -87,11 +89,11 @@ $logListUrlFull = htmlspecialchars(lanlistLogListUrl(true, $excludedEventTypes),
 <?php
 
 if (Session::hasPriv('CLEAR_LOGS')) {
-    echo '<li><a href = "listLogs.php?ack">Dismiss new logs</a></li>';
+    echo '<li>' . str_replace('<button', '<input type="hidden" name="ack" value="1" /><button', lanlistActionButton('listLogs.php', 'Dismiss new logs')) . '</li>';
 }
 ?>
         <li><a href = "account.php">Return to account</a></li>
-        <li><a href = "listLogs.php?test">Test message</a></li>
+        <li><?php echo str_replace('<button', '<input type="hidden" name="test" value="1" /><button', lanlistActionButton('listLogs.php', 'Test message')); ?></li>
     </ul>
 </div>
 <?php

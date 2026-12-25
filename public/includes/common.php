@@ -52,6 +52,11 @@ $authBackend->registerAsDefault();
 use libAllure\Session;
 
 Session::setSessionName('lanlistUser');
+// SameSite=Lax: other sites' forms and scripts cannot send the session cookie. Secure on HTTPS
+// (behind Cloudflare the origin sees http, so X-Forwarded-Proto counts too: spoofing it only
+// makes the sender's own cookie stricter).
+ini_set('session.cookie_samesite', 'Lax');
+Session::$cookieSecure = lanlistRequestIsHttps();
 Session::start();
 
 if (lanlistIsTestMode()) {

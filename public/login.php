@@ -30,7 +30,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['resendEmai
 $f = new FormLogin();
 $loginNeedsVerification = false;
 
-if ($f->validate()) {
+if (lanlistValidateForm($f)) {
     try {
         $username = $f->getElementValue('username');
         // Check the password first (this throws like Session::checkCredentials), then refuse

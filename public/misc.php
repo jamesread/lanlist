@@ -2,9 +2,10 @@
 
 /*
  * Legacy shim: misc.php with action=X runs the same action as its /api/v1/ route (Lanlist\Api\V1\Routes).
- * Old links, bookmarks and email links still work by GET, and each use is logged
- * (LEGACY_MISC_ACTION), so this file can go once the logs show no more traffic.
- * A POST (the site's own forms, until nginx sends requests to the router) needs the CSRF token.
+ * Each use is logged (LEGACY_MISC_ACTION), so this file can go once the logs show no more traffic.
+ * Only a POST with the CSRF token runs the action. A GET (old links, bookmarks, the newsletter
+ * email) shows a page with a button that makes that POST, so a link on another site cannot act
+ * for a logged-in user.
  */
 
 require_once 'includes/common.php';
@@ -64,4 +65,48 @@ Logger::messageNormal(
     'LEGACY_MISC_ACTION'
 );
 
-Kernel::run($actions[$action], Kernel::HTML, $method === 'POST');
+if ($method !== 'POST') {
+    if (!Session::isLoggedIn()) {
+        redirect(url('login'), 'You need to login to access this part of the site.');
+    }
+
+    lanlistMiscConfirmPage($action);
+}
+
+Kernel::run($actions[$action], Kernel::HTML, true);
+
+/** The GET answer: the same URL, as a POST button. */
+function lanlistMiscConfirmPage(string $action): never
+{
+    $labels = [
+        'toggleEvent' => 'Change whether this event is published',
+        'cloneEvent' => 'Clone this event',
+        'deleteEvent' => 'Delete this event',
+        'markTicketsNotReleased' => 'Mark tickets as not yet released',
+        'deleteOrganizer' => 'Delete this organizer',
+        'updateOrganizerLastChecked' => 'Mark this organizer as checked',
+        'markOrganizerStale' => 'Mark this organizer as stale',
+        'markOrganizerInactive' => 'Mark this organizer as inactive',
+        'markOrganizerActive' => 'Mark this organizer as active',
+        'uploadOrganizerBanner' => 'Upload a banner',
+        'enqueueOrganizerFaviconFetch' => 'Fetch this organizer\'s favicon',
+        'retryEmailOutbox' => 'Retry this email',
+        'abandonAsyncJob' => 'Abandon this job',
+    ];
+
+    if (!defined('TITLE')) {
+        define('TITLE', 'Confirm');
+    }
+
+    global $tpl, $db;
+    require_once __DIR__ . '/includes/widgets/header.php';
+
+    $self = 'misc.php?' . http_build_query(array_map('strval', array_filter($_GET, 'is_scalar')));
+    echo '<div class = "box"><h2>Confirm</h2>';
+    echo '<p>To go ahead, press the button.</p>';
+    echo '<p>' . lanlistActionButton($self, $labels[$action] ?? $action) . '</p>';
+    echo '</div>';
+
+    require_once __DIR__ . '/includes/widgets/footer.php';
+    exit;
+}

@@ -7,8 +7,10 @@ use libAllure\Session;
 
 requirePriv('JOIN_REQUESTS');
 
-if (isset($_REQUEST['action'])) {
-    switch ($_REQUEST['action']) {
+if (isset($_POST['action'])) {
+    lanlistRequireCsrfPost();
+
+    switch ($_POST['action']) {
         case 'approve':
             $id = fromRequestRequireInt('id');
 

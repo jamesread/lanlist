@@ -12,7 +12,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Every misc.php?action=... (a shim for /api/v1/, see ApiV1Test), on the paths that stop before
  * writing: a guest, a user without the permission, an organizer acting on another organizer's
- * event, bad input. Old GET links still work, and each use is logged.
+ * event, bad input. Guests are sent to log in; users POST with the CSRF token (a GET only shows a
+ * confirm button, see testGetOnlyShowsAConfirmButton). Each use is logged.
  *
  * The success paths write to the shared DB, so they are not run over HTTP: their write paths are
  * tested against a fake DB in tests/Unit/Api.
@@ -49,6 +50,11 @@ final class MiscActionsTest extends AppTestCase
             ['markTicketsNotReleased&id=' . self::EVENT_PUBLISHED . '&return=event', $plain, ['denied' => 'You dont have the MODERATOR permission.']],
             ['enqueueOrganizerFaviconFetch&organizerId=' . self::ORGANIZER_ID, $guest, $login],
             ['enqueueOrganizerFaviconFetch&organizerId=' . self::ORGANIZER_ID, $plain, ['denied' => 'You dont have the MODERATOR permission.']],
+            ['markOrganizerStale&id=' . self::ORGANIZER_ID, $guest, $login],
+            ['markOrganizerStale&id=' . self::ORGANIZER_ID, $plain, ['denied' => 'You dont have the MODERATOR permission.']],
+            ['markOrganizerInactive&id=' . self::ORGANIZER_ID, $guest, $login],
+            ['markOrganizerActive&id=' . self::ORGANIZER_ID, $guest, $login],
+            ['uploadOrganizerBanner&id=' . self::ORGANIZER_ID, $guest, $login],
             ['retryEmailOutbox&id=' . self::MISSING_ID, $guest, $login],
             ['retryEmailOutbox&id=' . self::MISSING_ID, $plain, ['denied' => 'You dont have the SCHEDULER_LIST permission.']],
             ['abandonAsyncJob&id=' . self::MISSING_ID, $guest, $login],
@@ -64,7 +70,14 @@ final class MiscActionsTest extends AppTestCase
     #[DataProvider('cases')]
     public function testActionStopsBeforeWriting(string $query, ?string $user, array $expect): void
     {
-        $r = $this->get('/misc.php?action=' . $query, $user);
+        if ($user === null) {
+            $method = 'GET';
+            $r = $this->get('/misc.php?action=' . $query, $user);
+        } else {
+            $method = 'POST';
+            $session = $this->csrfHeaders();
+            $r = $this->post('/misc.php?action=' . $query, ['csrfToken' => $session['X-CSRF-Token']], $user, ['Cookie' => $session['Cookie']]);
+        }
 
         $this->assertSame(200, $r->status);
 
@@ -87,7 +100,7 @@ final class MiscActionsTest extends AppTestCase
         $this->assertSame([], $this->sentMail());
 
         // The use of the old URL was logged, so the shim can be removed once nothing uses it.
-        $this->assertAppLogContains('Legacy misc.php?action=' . explode('&', $query)[0] . ' (GET) used by ' . ($user ?? 'a guest'));
+        $this->assertAppLogContains('Legacy misc.php?action=' . explode('&', $query)[0] . ' (' . $method . ') used by ' . ($user ?? 'a guest'));
     }
 
     /** The site's own forms POST to misc.php (until nginx uses the router): they need the CSRF token. */
@@ -107,9 +120,23 @@ final class MiscActionsTest extends AppTestCase
         $this->assertSimpleFatalError('You cannot delete that event, because you are not the organizer.');
     }
 
+    /** Old links (the newsletter's "mark tickets not yet released") show a button instead of acting. */
+    public function testGetOnlyShowsAConfirmButton(): void
+    {
+        $query = '/misc.php?action=deleteEvent&id=' . self::EVENT_PUBLISHED;
+        $r = $this->get($query, self::ADMIN);
+
+        $this->assertSame(200, $r->status);
+        $this->assertStringContainsString('<button type="submit" class="link-button">Delete this event</button>', $r->body);
+        $this->assertStringContainsString('action="misc.php?action=deleteEvent&amp;id=' . self::EVENT_PUBLISHED . '"', $r->body);
+        $this->assertMatchesRegularExpression('/name="csrfToken" value="[0-9a-f]{64}"/', $r->body);
+        $this->assertSame([], array_values(array_filter($this->appLog(), static fn (array $e): bool => $e['priority'] === 'AUDIT')));
+        $this->assertSame([], $this->appErrors());
+    }
+
     public function testEveryActionIsCovered(): void
     {
-        preg_match_all("/^\\s*case '([a-zA-Z]+)':/m", (string) file_get_contents(dirname(__DIR__, 2) . '/public/misc.php'), $m);
+        preg_match_all("/^\\s*'([a-zA-Z]+)' => static fn/m", (string) file_get_contents(dirname(__DIR__, 2) . '/public/misc.php'), $m);
 
         $covered = [];
         foreach (self::cases() as [$query]) {

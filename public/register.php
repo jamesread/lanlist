@@ -18,7 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $fRegister = new FormRegister();
 
-if ($fRegister->validate()) {
+if (lanlistValidateForm($fRegister)) {
     $fRegister->process();
 }
 

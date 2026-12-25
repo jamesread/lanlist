@@ -43,7 +43,7 @@ function getFormUsingMagic()
 $f = getFormUsingMagic();
 $f->addElement(new ElementHidden('formClazz', null, get_class($f)));
 
-if ($f->validate()) {
+if (lanlistValidateForm($f)) {
     $f->process();
 
     throw new Exception('Processed the form, but it didnt know what to do next... now I am sat here looking silly.');
