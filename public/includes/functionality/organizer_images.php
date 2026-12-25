@@ -128,6 +128,7 @@ function lanlistSaveOrganizerBanner(ElementFile $banner, int $organizerId, strin
         $banner->savePng();
     } finally {
         restore_error_handler();
+        lanlistDeleteUploadTempFile($banner);
     }
 
     clearstatcache(true, $destPath);
@@ -170,5 +171,23 @@ function lanlistAddOrganizerImageUrls(array $organizer): array
         : 'resources/images/icons/lanparty.png';
 
     return $organizer;
+}
+
+/**
+ * libAllure copies each upload to a file in UPLOAD_TEMP_DIR and never deletes it, so every banner
+ * upload used to leave a copy behind. Remove it once the banner is saved (or failed to save).
+ */
+function lanlistDeleteUploadTempFile(ElementFile $file): void
+{
+    $tempName = (new \ReflectionProperty(ElementFile::class, 'tempName'))->getValue($file);
+    if (!is_string($tempName) || $tempName === '') {
+        return;
+    }
+
+    $tempDir = realpath((string) $file->tempDir);
+    $path = realpath($tempName);
+    if ($tempDir !== false && $path !== false && str_starts_with($path, $tempDir . DIRECTORY_SEPARATOR) && is_file($path)) {
+        @unlink($path);
+    }
 }
 
