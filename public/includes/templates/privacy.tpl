@@ -57,6 +57,7 @@
 	<li><strong>Your account and profile</strong>: until you delete your account, or ask us to.</li>
 	<li><strong>Login, registration and password reset records</strong> (with IP addresses): 30 days.</li>
 	<li><strong>Activity log and email log</strong>: 12 months.</li>
+	<li><strong>Copies of emails the site sends</strong> (kept while they are being delivered): 30 days.</li>
 	<li><strong>Events, organizers and venues</strong>: kept as part of the public listing. If you delete your account, they stay listed without your name.</li>
 </ul>
 
@@ -65,7 +66,7 @@
 <ul>
 	<li><strong>Cloudflare</strong> sits in front of the site, to deliver it quickly and block attacks, so it handles every visit (including your IP address). Its <strong>Turnstile</strong> security check runs on the register page, and on the login page after several failed logins. See <a href = "https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</li>
 	<li><strong>Google Maps</strong> draws the maps on pages that have one. Your browser loads the map directly from Google, so Google receives your IP address and the area shown. See <a href = "https://policies.google.com/privacy">Google's privacy policy</a>.</li>
-	<li><strong>Our email delivery provider</strong> sends the site's emails, so it handles your email address and the emails we send you.</li>
+	<li><strong>Fastmail</strong> sends the site's emails, so it handles your email address and the emails we send you. See <a href = "https://www.fastmail.com/about/privacy/">Fastmail's privacy policy</a>.</li>
 </ul>
 <p>Cloudflare and Google may handle data in the United States. Both take part in the EU-US Data Privacy Framework and its UK extension, which allow these transfers under UK and EU law.</p>
 

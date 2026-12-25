@@ -64,8 +64,7 @@ $menuSystem->addIfPriv('VIEW_LOGS', 'listLogs.php', 'Logs ' . $newLogNotificatio
 $ll->addIfPriv('ADMIN_GOOGLE_ACCOUNTS', null, 'External');
 $menuExternalLinks = new HtmlLinksCollection();
 $menuExternalLinks = $ll->addChildCollection('External', $menuExternalLinks);
-$menuExternalLinks->add('http://mail.lanlist.org', 'lanlist.org Gmail', 'gmail.png');
-$menuExternalLinks->add('http://google.com/a/lanlist.org', 'lanlist.org Google Admin', 'google.png');
+$menuExternalLinks->add('https://app.fastmail.com/', 'lanlist.info Fastmail', 'email.png');
 
 $tpl->assign('linkCollection', $ll);
 $tpl->display('linkCollection.tpl');

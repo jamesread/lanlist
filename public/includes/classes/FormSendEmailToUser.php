@@ -62,7 +62,7 @@ class FormSendEmailToUser extends Form
 
         $this->addElement(new ElementInput('subject', 'Subject', 'Message from a human!'));
 
-        $this->addElement(new ElementTextbox('body', 'Body', "", 'No footer will be appended. From: mailer@lanlist.org'));
+        $this->addElement(new ElementTextbox('body', 'Body', "", 'No footer will be appended. From: ' . EMAIL_ADDRESS));
         $s = <<<EOF
 document.getElementById('formSendEmailToUser-body').setAttribute('rows', '20');
 (function () {

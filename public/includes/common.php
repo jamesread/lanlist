@@ -18,7 +18,7 @@ $eh = new SiteErrorHandler();
 
 use libAllure\Logger;
 
-Logger::setLogName('lanlist.org');
+Logger::setLogName('lanlist.info');
 Logger::open();
 Logger::addListener('logMessageToDatabase');
 

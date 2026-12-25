@@ -1,4 +1,4 @@
-# lanlist.org
+# lanlist.info
 
 A free and open list of LAN parties. It's provided purely for the benefit of the LAN party community.
 
