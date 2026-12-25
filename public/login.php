@@ -65,10 +65,8 @@ if (lanlistValidateForm($f)) {
                 Logger::messageDebug('Login refused for ' . $username . ': email not confirmed yet.', 'LOGIN_UNVERIFIED', ['relatedUser' => (int) $unverified['id']]);
                 $f->setElementError('username', 'Please confirm your email address first, using the link we emailed you when you registered.');
             } else {
-                Session::checkCredentials($username, $f->getElementValue('password'));
-                unset($_SESSION[LANLIST_EMAIL_VERIFY_PENDING_KEY]);
-
-                redirect(url('home'), 'You have logged in.');
+                // Logs in, or sends the visitor on to the two-factor step (two_factor.php).
+                lanlistLoginAfterPassword((int) lanlistUserIdByUsername($username), $username);
             }
         } catch (\libAllure\exceptions\IncorrectPasswordException | \libAllure\exceptions\UserNotFoundException $e) {
             $limiter->record(LoginLimiter::KIND_LOGIN, $clientIp, $username, false);

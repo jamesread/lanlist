@@ -31,6 +31,7 @@ final class Urls
         'user' => ['/users/{id}', 'viewUser.php', ['id']],
         'login' => ['/login', 'login.php', []],
         'verifyEmail' => ['/verify-email', 'verifyEmail.php', []],
+        'twoFactor' => ['/two-factor', 'twoFactor.php', []],
         'moderation' => ['/moderation', 'siteChecks.php', []],
         'moderation.random' => ['/moderation/random', 'moderation-rando.php', []],
     ];

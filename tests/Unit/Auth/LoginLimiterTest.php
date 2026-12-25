@@ -93,6 +93,19 @@ final class LoginLimiterTest extends TestCase
         $this->assertSame(LoginLimiter::OK, $this->limiter->loginStatus('1.2.3.4', 'pleb'));
     }
 
+    public function testTwoFactorCodesAreBlockedPerAccount(): void
+    {
+        $this->failLogin('1.1.1.1', 'pleb', LoginLimiter::TWO_FACTOR_ACCOUNT_BLOCK - 1, LoginLimiter::KIND_TWO_FACTOR);
+        $this->assertSame(LoginLimiter::OK, $this->limiter->twoFactorStatus('2.2.2.2', 'pleb'));
+
+        $this->failLogin('2.2.2.2', 'pleb', 1, LoginLimiter::KIND_TWO_FACTOR);
+        $this->assertSame(LoginLimiter::BLOCKED, $this->limiter->twoFactorStatus('3.3.3.3', 'pleb'));
+        $this->assertSame(LoginLimiter::OK, $this->limiter->loginStatus('3.3.3.3', 'pleb'), 'password logins are counted apart');
+
+        $this->now += 16 * 60;
+        $this->assertSame(LoginLimiter::OK, $this->limiter->twoFactorStatus('3.3.3.3', 'pleb'));
+    }
+
     public function testResetLimitsPerIpAndPerAddress(): void
     {
         for ($i = 0; $i < LoginLimiter::RESET_EMAIL_BLOCK; $i++) {

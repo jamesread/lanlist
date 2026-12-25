@@ -27,6 +27,7 @@ return static function (RouteCollector $r): void {
     $page('/users/{id:[0-9]+}', 'viewUser.php');
     $page('/login', 'login.php');
     $page('/verify-email', 'verifyEmail.php');
+    $page('/two-factor', 'twoFactor.php');
     $page('/moderation', 'siteChecks.php');
     $page('/moderation/random', 'moderation-rando.php');
 

@@ -14,6 +14,10 @@ namespace Lanlist\Auth;
  *   Turnstile for every login. Accounts are never locked, so nobody can lock out a real user by
  *   guessing wrongly on purpose.
  *
+ * Two-factor codes: an account with TWO_FACTOR_ACCOUNT_BLOCK wrong codes in 15 minutes (since its
+ * last good code), or an IP at the login IP block, is refused until they age out. The password was
+ * right, so this can only be someone who knows it.
+ *
  * Password reset requests: RESET_IP_BLOCK an hour per IP, RESET_EMAIL_BLOCK an hour per address.
  *
  * Times come from PHP's clock for both writing and counting, so the database's time zone doesn't
@@ -36,6 +40,9 @@ final class LoginLimiter
     public const LOGIN_IP_BLOCK_MINUTES = 60;
     public const LOGIN_ACCOUNT_CHALLENGE = 5;
     public const LOGIN_ACCOUNT_CHALLENGE_MINUTES = 15;
+
+    public const TWO_FACTOR_ACCOUNT_BLOCK = 5;
+    public const TWO_FACTOR_MINUTES = 15;
 
     public const RESET_IP_BLOCK = 5;
     public const RESET_EMAIL_BLOCK = 3;
@@ -87,6 +94,17 @@ final class LoginLimiter
 
         if ($username !== '' && $this->accountFailures(self::KIND_LOGIN, $username, self::LOGIN_ACCOUNT_CHALLENGE_MINUTES) >= self::LOGIN_ACCOUNT_CHALLENGE) {
             return self::CHALLENGE;
+        }
+
+        return self::OK;
+    }
+
+    /** OK or BLOCKED. */
+    public function twoFactorStatus(string $ip, string $username): string
+    {
+        if ($this->failuresFromIp(self::KIND_TWO_FACTOR, $ip, self::LOGIN_IP_BLOCK_MINUTES) >= self::LOGIN_IP_BLOCK
+            || $this->accountFailures(self::KIND_TWO_FACTOR, $username, self::TWO_FACTOR_MINUTES) >= self::TWO_FACTOR_ACCOUNT_BLOCK) {
+            return self::BLOCKED;
         }
 
         return self::OK;

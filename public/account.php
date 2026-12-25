@@ -21,6 +21,7 @@ $tpl->assign('userEmail', Session::getUser()->getData('email'));
 $tpl->assign('usernameSteam', Session::getUser()->getData('usernameSteam'));
 $tpl->assign('usernameDiscord', Session::getUser()->getData('discordUser'));
 $tpl->assign('geoip', getGeoIpCountry());
+$tpl->assign('twoFactorOn', lanlistTwoFactor()->isEnabled((int) Session::getUser()->getId()));
 $tpl->display('account.tpl');
 
     startSidebar();

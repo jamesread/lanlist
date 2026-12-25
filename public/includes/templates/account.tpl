@@ -30,6 +30,7 @@
 {/if}
 
 	<li><a href = "formHandler.php?formClazz=FormChangePassword">Change password</a></li>
+	<li><a href = "{url to=twoFactor}">Two-factor login</a> <em>- {if $twoFactorOn}on{else}off: turn it on to protect your account even if someone learns your password{/if}</em></li>
 	<li><a href = "formHandler.php?formClazz=FormEditUser">Edit My Profile</a></li>
 	<li><a href = "logout.php">Logout</a></li>
 
