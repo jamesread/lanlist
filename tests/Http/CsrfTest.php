@@ -60,7 +60,7 @@ final class CsrfTest extends AppTestCase
 
         $this->assertSame(200, $r->status);
         $this->assertStringContainsString('This form had expired, so nothing was saved.', $r->body);
-        $this->assertSame([], array_values(array_filter($this->appLog(), static fn (array $e): bool => str_starts_with((string) $e['type'], 'LOGIN'))));
+        $this->assertSame([], array_values(array_filter($this->appLog(), static fn (array $e): bool => str_starts_with((string) ($e['eventType'] ?? ''), 'LOGIN'))));
     }
 
     public function testJoinRequestActionsNeedPostAndToken(): void

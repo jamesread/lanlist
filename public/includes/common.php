@@ -29,6 +29,7 @@ require_once 'includes/functionality/seo.php';
 require_once 'includes/functionality/urls.php';
 require_once 'includes/functionality/csrf.php';
 require_once 'includes/functionality/registration_guard.php';
+require_once 'includes/functionality/login_limits.php';
 require_once 'includes/functionality/email_verification.php';
 require_once 'includes/functionality/password_reset.php';
 require_once 'includes/functionality/form_rendering.php';

@@ -5,10 +5,11 @@ use libAllure\Session;
 use libAllure\ElementPassword;
 use libAllure\ElementEmail;
 use libAllure\DatabaseFactory;
+use Lanlist\Auth\LoginLimiter;
 
 class FormRequestPasswordReset extends Form
 {
-    private ?array $user;
+    private ?array $user = null;
 
     public function __construct()
     {
@@ -24,28 +25,39 @@ class FormRequestPasswordReset extends Form
 
     protected function validateExtended()
     {
-        $this->validateExistingUser();
+        // Login limits: a few requests an hour per IP and per address, whether or not it has an account.
+        $limiter = lanlistLoginLimiter();
+        if ($limiter->resetStatus(lanlistClientIp(), trim((string) $this->getElementValue('email'))) === LoginLimiter::BLOCKED) {
+            $this->setElementError('email', LANLIST_RESET_BLOCKED_MESSAGE);
+
+            return;
+        }
+
+        $this->user = $this->findUser();
     }
 
-    private function validateExistingUser()
+    private function findUser(): ?array
     {
-        $sql = 'SELECT * FROM users u WHERE u.email = :email';
+        $sql = 'SELECT * FROM users u WHERE u.email = :email LIMIT 1';
         $stmt = DatabaseFactory::getInstance()->prepare($sql);
-        $res = $stmt->execute([
+        $stmt->execute([
             'email' => trim((string) $this->getElementValue('email')),
         ]);
-        
-        if ($stmt->numRows() == 0) {
-            $this->setElementError('email', 'No user found with that email address');
-        } else {
-            $this->user = $stmt->fetchRow();
-        }
+
+        $row = $stmt->fetchRow();
+
+        return is_array($row) ? $row : null;
     }
 
     public function process()
     {
-        if ($this->user == null) {
-            throw new Exception('Cannot process password reset');
+        $email = trim((string) $this->getElementValue('email'));
+        lanlistLoginLimiter()->record(LoginLimiter::KIND_RESET, lanlistClientIp(), $email, $this->user !== null);
+
+        // The same answer whether or not the address has an account, so this form doesn't tell
+        // which addresses are registered.
+        if ($this->user === null) {
+            redirect('formHandler.php?formClazz=FormResetPassword', LANLIST_RESET_SENT_MESSAGE);
         }
 
         // A random code; only its hash is stored, and it works once, for an hour (password_reset.php).
@@ -66,6 +78,6 @@ class FormRequestPasswordReset extends Form
 
         sendEmail($this->user['email'], $body, 'Password Reset Requested');
 
-        redirect('formHandler.php?formClazz=FormResetPassword', 'Please check your email for a reset code.');
+        redirect('formHandler.php?formClazz=FormResetPassword', LANLIST_RESET_SENT_MESSAGE);
     }
 }

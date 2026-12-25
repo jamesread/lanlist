@@ -7,6 +7,7 @@ use Lanlist\Api\Csrf;
 use libAllure\AuthBackend;
 use libAllure\Session;
 use libAllure\Logger;
+use Lanlist\Auth\LoginLimiter;
 
 // "Resend the confirmation email", offered below when a login was refused for an unconfirmed email.
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['resendEmailVerification'])) {
@@ -30,39 +31,69 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['resendEmai
 $f = new FormLogin();
 $loginNeedsVerification = false;
 
+// Login limits (login_limits.php): the IP alone when the form is first shown, and the account too
+// once a username is sent.
+$limiter = lanlistLoginLimiter();
+$clientIp = lanlistClientIp();
+$postedUsername = trim((string) ($_POST['formLogin-username'] ?? ''));
+$limitStatus = $postedUsername !== '' ? $limiter->loginStatus($clientIp, $postedUsername) : $limiter->loginIpStatus($clientIp);
+
+if (lanlistLoginNeedsTurnstile($limitStatus)) {
+    $f->addTurnstile();
+}
+
 if (lanlistValidateForm($f)) {
-    try {
-        $username = $f->getElementValue('username');
-        // Check the password first (this throws like Session::checkCredentials), then refuse
-        // accounts whose email is not confirmed yet, before logging in.
-        AuthBackend::getBackend()->checkCredentials($username, $f->getElementValue('password'));
-        $unverified = lanlistUnverifiedUserByUsername($username);
+    $username = $f->getElementValue('username');
+    $turnstileProblem = null;
 
-        if ($unverified !== null) {
-            $loginNeedsVerification = true;
-            $_SESSION[LANLIST_EMAIL_VERIFY_PENDING_KEY] = (int) $unverified['id'];
-            Logger::messageDebug('Login refused for ' . $username . ': email not confirmed yet.', 'LOGIN_UNVERIFIED', ['relatedUser' => (int) $unverified['id']]);
-            $f->setElementError('username', 'Please confirm your email address first, using the link we emailed you when you registered.');
-        } else {
-            Session::checkCredentials($username, $f->getElementValue('password'));
-            unset($_SESSION[LANLIST_EMAIL_VERIFY_PENDING_KEY]);
+    if ($limitStatus === LoginLimiter::BLOCKED) {
+        $f->setElementError('password', LANLIST_LOGIN_BLOCKED_MESSAGE);
+    } elseif (lanlistLoginNeedsTurnstile($limitStatus)
+        && ($turnstileProblem = lanlistTurnstileVerify((string) ($_POST['cf-turnstile-response'] ?? ''), $clientIp, null, LANLIST_LOGIN_TURNSTILE_ACTION)) !== null) {
+        $f->setElementError('password', LANLIST_REGISTER_BLOCK_MESSAGES[$turnstileProblem]);
+    } else {
+        try {
+            // Check the password first (this throws like Session::checkCredentials), then refuse
+            // accounts whose email is not confirmed yet, before logging in.
+            AuthBackend::getBackend()->checkCredentials($username, $f->getElementValue('password'));
+            $limiter->record(LoginLimiter::KIND_LOGIN, $clientIp, $username, true);
+            $unverified = lanlistUnverifiedUserByUsername($username);
 
-            redirect(url('home'), 'You have logged in.');
+            if ($unverified !== null) {
+                $loginNeedsVerification = true;
+                $_SESSION[LANLIST_EMAIL_VERIFY_PENDING_KEY] = (int) $unverified['id'];
+                Logger::messageDebug('Login refused for ' . $username . ': email not confirmed yet.', 'LOGIN_UNVERIFIED', ['relatedUser' => (int) $unverified['id']]);
+                $f->setElementError('username', 'Please confirm your email address first, using the link we emailed you when you registered.');
+            } else {
+                Session::checkCredentials($username, $f->getElementValue('password'));
+                unset($_SESSION[LANLIST_EMAIL_VERIFY_PENDING_KEY]);
+
+                redirect(url('home'), 'You have logged in.');
+            }
+        } catch (\libAllure\exceptions\IncorrectPasswordException | \libAllure\exceptions\UserNotFoundException $e) {
+            $limiter->record(LoginLimiter::KIND_LOGIN, $clientIp, $username, false);
+
+            $failedUserId = lanlistUserIdByUsername($username);
+            if ($failedUserId !== null) {
+                Logger::messageAudit('Failed login for ' . $username . ', password wrong.', 'LOGIN_FAILURE_PASSWORD', ['relatedUser' => $failedUserId]);
+            } else {
+                Logger::messageAudit('Failed login for ' . $username . ', nonexistant user.', 'LOGIN_FAILURE_USERNAME');
+            }
+
+            if ($limiter->failuresFromIp(LoginLimiter::KIND_LOGIN, $clientIp, LoginLimiter::LOGIN_IP_BLOCK_MINUTES) === LoginLimiter::LOGIN_IP_BLOCK) {
+                Logger::messageAudit(
+                    'Logins from ' . $clientIp . ' refused for up to an hour, after ' . LoginLimiter::LOGIN_IP_BLOCK . ' failed logins.',
+                    'LOGIN_IP_BLOCKED'
+                );
+            }
+
+            // The same message either way, so the login form doesn't tell which usernames exist.
+            $f->setElementError('password', LANLIST_LOGIN_FAILED_MESSAGE);
+
+            if (lanlistLoginNeedsTurnstile($limiter->loginStatus($clientIp, $username))) {
+                $f->addTurnstile();
+            }
         }
-    } catch (\libAllure\exceptions\IncorrectPasswordException $e) {
-        $logMeta = null;
-        $failedUserId = lanlistUserIdByUsername($username);
-        if ($failedUserId !== null) {
-            $logMeta = ['relatedUser' => $failedUserId];
-        }
-
-        Logger::messageAudit('Failed login for ' . $username . ', password wrong.', 'LOGIN_FAILURE_PASSWORD', $logMeta);
-
-        $f->setElementError('password', 'Incorrect password.');
-    } catch (\libAllure\exceptions\UserNotFoundException $e) {
-        Logger::messageAudit('Failed login for ' . $username . ', nonexistant user.', 'LOGIN_FAILURE_USERNAME');
-
-        $f->setElementError('username', 'User not found');
     }
 } elseif (isset($_GET['formLogin-username'])) {
     $username = htmlentities($_GET['formLogin-username']);

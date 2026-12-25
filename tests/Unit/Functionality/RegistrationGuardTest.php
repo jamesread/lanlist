@@ -17,7 +17,7 @@ final class RegistrationGuardTest extends ActionTestCase
     {
         parent::setUpBeforeClass();
         $root = dirname(__DIR__, 3) . '/public/includes/';
-        foreach (['csrf.php', 'registration_guard.php', 'email_verification.php', 'email.php'] as $file) {
+        foreach (['csrf.php', 'registration_guard.php', 'login_limits.php', 'email_verification.php', 'email.php'] as $file) {
             require_once $root . 'functionality/' . $file;
         }
         require_once $root . 'classes/FormRegister.php';
@@ -88,6 +88,9 @@ final class RegistrationGuardTest extends ActionTestCase
         $this->assertNull(lanlistTurnstileVerify('tok', '1.2.3.4', $reply('{"success":true,"action":"register"}')));
         $this->assertSame('turnstile', lanlistTurnstileVerify('tok', '1.2.3.4', $reply('{"success":false,"error-codes":["invalid-input-response"]}')));
         $this->assertSame('turnstile', lanlistTurnstileVerify('tok', '1.2.3.4', $reply('{"success":true,"action":"login"}')));
+        // The login form's widget (login limits) has its own action, so a token from one form can't be used on the other.
+        $this->assertNull(lanlistTurnstileVerify('tok', '1.2.3.4', $reply('{"success":true,"action":"login"}'), LANLIST_LOGIN_TURNSTILE_ACTION));
+        $this->assertSame('turnstile', lanlistTurnstileVerify('tok', '1.2.3.4', $reply('{"success":true,"action":"register"}'), LANLIST_LOGIN_TURNSTILE_ACTION));
         $this->assertSame('turnstile', lanlistTurnstileVerify('', '1.2.3.4', $reply('{"success":true}')));
         $this->assertSame('turnstile_unavailable', lanlistTurnstileVerify('tok', '1.2.3.4', $reply(null)));
         $this->assertSame('turnstile_unavailable', lanlistTurnstileVerify('tok', '1.2.3.4', $reply('<html>')));

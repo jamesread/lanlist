@@ -109,6 +109,13 @@ final class PasswordAuthBackend extends AuthBackendDatabase
         return str_starts_with($stored, '$') && password_verify($password, $stored);
     }
 
+    private static function timingDummyHash(): string
+    {
+        static $hash = null;
+
+        return $hash ??= password_hash('lanlist-timing-dummy', PASSWORD_DEFAULT);
+    }
+
     public function checkCredentials($username, $password)
     {
         $stmt = $this->db->prepare('SELECT u.id, u.password FROM users u WHERE u.username = :username LIMIT 1');
@@ -118,6 +125,8 @@ final class PasswordAuthBackend extends AuthBackendDatabase
         $row = $stmt->fetchRow();
 
         if (!is_array($row)) {
+            // Take as long as a real check, so the time taken doesn't tell which usernames exist.
+            password_verify((string) $password, self::timingDummyHash());
             throw new UserNotFoundException();
         }
 

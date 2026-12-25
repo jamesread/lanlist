@@ -179,13 +179,19 @@ function lanlistRegistrationGuardHtml(): string
         . '</div>';
     $html .= smartyFunctionCsrf();
 
-    if (lanlistTurnstileEnabled()) {
-        $html .= '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
-            . '<div class="cf-turnstile" data-sitekey="' . htmlspecialchars(lanlistTurnstileSiteKey(), ENT_QUOTES, 'UTF-8') . '"'
-            . ' data-action="' . LANLIST_TURNSTILE_ACTION . '"></div>';
+    return $html . lanlistTurnstileWidgetHtml(LANLIST_TURNSTILE_ACTION);
+}
+
+/** The Turnstile widget for a form, or '' when Turnstile is not set up. */
+function lanlistTurnstileWidgetHtml(string $action): string
+{
+    if (!lanlistTurnstileEnabled()) {
+        return '';
     }
 
-    return $html;
+    return '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
+        . '<div class="cf-turnstile" data-sitekey="' . htmlspecialchars(lanlistTurnstileSiteKey(), ENT_QUOTES, 'UTF-8') . '"'
+        . ' data-action="' . htmlspecialchars($action, ENT_QUOTES, 'UTF-8') . '"></div>';
 }
 
 /**
@@ -193,9 +199,10 @@ function lanlistRegistrationGuardHtml(): string
  *
  * @param callable|null $post fn(string $url, array $fields): ?string, the response body or null if
  *                            the request failed (tests pass a fake)
+ * @param string $action the widget's data-action, which Cloudflare reports back
  * @return string|null null when the token is good, else 'turnstile' or 'turnstile_unavailable'
  */
-function lanlistTurnstileVerify(string $token, string $ip, ?callable $post = null): ?string
+function lanlistTurnstileVerify(string $token, string $ip, ?callable $post = null, string $action = LANLIST_TURNSTILE_ACTION): ?string
 {
     if ($token === '' || strlen($token) > 2048) {
         return 'turnstile';
@@ -227,7 +234,7 @@ function lanlistTurnstileVerify(string $token, string $ip, ?callable $post = nul
         return 'turnstile';
     }
 
-    if (isset($result['action']) && $result['action'] !== LANLIST_TURNSTILE_ACTION) {
+    if (isset($result['action']) && $result['action'] !== $action) {
         return 'turnstile';
     }
 
