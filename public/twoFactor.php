@@ -77,6 +77,8 @@ if (Session::isLoggedIn() && is_array($newCodes)) {
         <li><code><?php echo htmlspecialchars((string) $code, ENT_QUOTES, 'UTF-8'); ?></code></li>
     <?php } ?>
     </ul>
+    <p><button type = "button" class = "copy-button" data-copy = "<?php echo htmlspecialchars(implode("\n", array_map('strval', $newCodes)), ENT_QUOTES, 'UTF-8'); ?>">Copy all codes</button></p>
+    <script src = "/resources/javascript/copy-button.js?v=1" defer></script>
     <p><a href = "<?php echo htmlspecialchars(url('twoFactor'), ENT_QUOTES, 'UTF-8'); ?>">I've saved them</a></p>
     <?php
     require_once 'includes/widgets/footer.php';

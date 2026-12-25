@@ -42,9 +42,11 @@ class FormTwoFactorSetup extends Form
             '<ol class = "two-factor-steps">'
             . '<li>Open an authenticator app on your phone (for example Aegis, 2FAS, Google Authenticator, Microsoft Authenticator, or a password manager).</li>'
             . '<li>Scan this QR code with it:<div class = "two-factor-qr">' . $qrSvg . '</div>'
-            . 'Or type in this key: <code class = "two-factor-secret">' . htmlspecialchars($secretForDisplay, ENT_QUOTES, 'UTF-8') . '</code></li>'
+            . 'Or type in this key: <code class = "two-factor-secret">' . htmlspecialchars($secretForDisplay, ENT_QUOTES, 'UTF-8') . '</code>'
+            . ' <button type = "button" class = "copy-button" data-copy = "' . htmlspecialchars(str_replace(' ', '', $secretForDisplay), ENT_QUOTES, 'UTF-8') . '">Copy key</button></li>'
             . '<li>Enter the 6-digit code the app shows.</li>'
-            . '</ol>'));
+            . '</ol>'
+            . '<script src = "/resources/javascript/copy-button.js?v=1" defer></script>'));
         $this->addElement(lanlistTwoFactorCodeElement('6-digit code'));
         $this->addDefaultButtons('Turn on two-factor login');
     }

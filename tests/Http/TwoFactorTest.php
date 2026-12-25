@@ -28,6 +28,9 @@ final class TwoFactorTest extends AppTestCase
         $this->assertSame(200, $r->status);
         $this->assertSame(1, preg_match('#<code class = "two-factor-secret">([A-Z2-7 ]+)</code>#', $r->body, $m), 'the key is shown for typing in');
 
+        $this->assertStringContainsString('<button type = "button" class = "copy-button" data-copy = "' . str_replace(' ', '', $m[1]) . '">Copy key</button>', $r->body, 'a button copies the key, without spaces');
+        $this->assertStringContainsString('copy-button.js', $r->body);
+
         return ['cookie' => $session['Cookie'], 'token' => $session['X-CSRF-Token'], 'secret' => Totp::base32Decode($m[1])];
     }
 
