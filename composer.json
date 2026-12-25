@@ -8,7 +8,7 @@
     ],
     "require": {
         "jwread/lib-allure": "^8.5.1",
-        "smarty/smarty": "^4.3",
+        "smarty/smarty": "^4.6.5",
         "pear/mail": "^2.0",
         "pear/net_smtp": "^1.12",
         "pear/auth_sasl": "^1.2",
