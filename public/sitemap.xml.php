@@ -34,6 +34,7 @@ foreach (
         '/lpps.php',
         '/licensing.php',
         '/cookies.php',
+        '/privacy.php',
         '/jobAdverts.php',
         '/sitemap.php',
     ] as $path

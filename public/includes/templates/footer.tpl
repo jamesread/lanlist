@@ -4,6 +4,7 @@
 		<p>
 			<a href = "linkus.php">Link to us!</a>,
 			<a href = "contact.php">Contact</a>,
+			<a href = "privacy.php">Privacy</a>,
 			<a href = "cookies.php">Cookies</a>,
 			<a href = "usefulRelatedSites.php">Useful related sites</a>,
 			<a href = "lpps.php">LPPS</a>,
