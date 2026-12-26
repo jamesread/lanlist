@@ -118,13 +118,14 @@ final class PasswordAuthBackend extends AuthBackendDatabase
 
     public function checkCredentials($username, $password)
     {
-        $stmt = $this->db->prepare('SELECT u.id, u.password FROM users u WHERE u.username = :username LIMIT 1');
+        $stmt = $this->db->prepare('SELECT u.id, u.password, u.deletedAt FROM users u WHERE u.username = :username LIMIT 1');
         $stmt->bindValue(':username', (string) $username);
         $stmt->execute();
 
         $row = $stmt->fetchRow();
 
-        if (!is_array($row)) {
+        // A deleted account (UserData::delete) has no password; treat it as not there at all.
+        if (!is_array($row) || ($row['deletedAt'] ?? null) !== null) {
             // Take as long as a real check, so the time taken doesn't tell which usernames exist.
             password_verify((string) $password, self::timingDummyHash());
             throw new UserNotFoundException();

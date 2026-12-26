@@ -1,5 +1,8 @@
 <div>
 	<h2>User: {$viewUser.username}</h2>
+	{if !empty($viewUser.deletedAt)}
+	<p class = "subtle">This account was deleted on {$viewUser.deletedAt}. Its personal data is gone; what it added still points here.</p>
+	{/if}
 	<ul>
 		<li><strong>User</strong>: {$viewUser.username}</li>
 		<li><strong>Steam Username:</strong> {$viewUser.usernameSteam|default:'???'}</li>

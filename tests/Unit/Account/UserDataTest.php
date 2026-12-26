@@ -18,7 +18,10 @@ final class UserDataTest extends TestCase
         $this->db = new \PDO('sqlite::memory:', null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
         foreach ([
             'CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, email TEXT, password TEXT, "group" INTEGER, organization INTEGER, usernameSteam TEXT, discordUser TEXT,'
-                . ' resetCode TEXT, resetCodeExpiry TEXT, emailVerifyCode TEXT, totpSecret TEXT, totpLastStep INTEGER, totpEnabledAt TEXT)',
+                . ' resetCode TEXT, resetCodeExpiry TEXT, emailVerifyCode TEXT, totpSecret TEXT, totpLastStep INTEGER, totpEnabledAt TEXT,'
+                . " registered TEXT, lastLogin TEXT, location TEXT, selectsAsLists INTEGER, moderatorNewsletterFrequency TEXT NOT NULL DEFAULT 'daily',"
+                . " organizerUpdateEmails TEXT NOT NULL DEFAULT 'always', eventUpdateEmails TEXT NOT NULL DEFAULT 'always', lastLowPriorityEmailDate TEXT,"
+                . ' lastPostEventReminderEmailDate TEXT, emailVerified TEXT, emailVerifySent TEXT, deletedAt TEXT)',
             'CREATE TABLE "groups" (id INTEGER PRIMARY KEY, title TEXT)',
             'CREATE TABLE group_memberships (user INTEGER, "group" INTEGER)',
             'CREATE TABLE permissions (id INTEGER PRIMARY KEY, "key" TEXT)',
@@ -39,8 +42,11 @@ final class UserDataTest extends TestCase
             $this->db->exec($sql);
         }
 
-        $this->db->exec("INSERT INTO users VALUES (5, 'Pleb', 'pleb@example.com', 'hash', 2, 9, 'steamy', '1234', 'rc', '2026-01-01', 'vc', 'v1:secret', 99, '2026-12-01'),"
-            . " (6, 'other', 'other@example.com', 'hash2', 2, 9, null, null, null, null, null, null, null, null)");
+        $cols = '(id, username, email, password, "group", organization, usernameSteam, discordUser, resetCode, resetCodeExpiry, emailVerifyCode, totpSecret, totpLastStep, totpEnabledAt,'
+            . ' registered, lastLogin, location, selectsAsLists, lastLowPriorityEmailDate, lastPostEventReminderEmailDate, emailVerified, emailVerifySent)';
+        $this->db->exec('INSERT INTO users ' . $cols . " VALUES (5, 'Pleb', 'pleb@example.com', 'hash', 7, 9, 'steamy', '1234', 'rc', '2026-01-01', 'vc', 'v1:secret', 99, '2026-12-01',"
+            . " '2020-01-01 00:00:00', '2026-12-20 00:00:00', 'Leeds', 1, '2026-11-01', '2026-11-02', '2020-01-01', '2020-01-01'),"
+            . " (6, 'other', 'other@example.com', 'hash2', 2, 9, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)");
         $this->db->exec("INSERT INTO \"groups\" VALUES (2, 'Users'), (7, 'Helpers')");
         $this->db->exec('INSERT INTO group_memberships VALUES (5, 7), (6, 7)');
         $this->db->exec("INSERT INTO permissions VALUES (1, 'EVENT_EDIT')");
@@ -84,7 +90,7 @@ final class UserDataTest extends TestCase
         $this->assertStringNotContainsString('v1:secret', $json);
         $this->assertStringNotContainsString('"hash"', $json);
 
-        $this->assertSame('Users', $export['group']['title']);
+        $this->assertSame('Helpers', $export['group']['title']);
         $this->assertSame([['id' => 7, 'title' => 'Helpers']], $export['extraGroups']);
         $this->assertSame(['EVENT_EDIT'], $export['permissions']);
         $this->assertSame('Some LAN', $export['organizer']['title']);
@@ -101,25 +107,42 @@ final class UserDataTest extends TestCase
         $this->assertCount(1, $export['registrationAttempts']);
     }
 
-    public function testDeleteRemovesTheAccountAndKeepsSharedThingsWithoutIt(): void
+    public function testDeleteAnonymisesTheAccountAndKeepsItsId(): void
     {
-        $counts = $this->data->delete(5);
+        $counts = $this->data->delete(5, 1_800_000_000);
 
         $this->assertSame(1, $counts['users']);
-        $this->assertSame(0, $this->rows('SELECT COUNT(*) FROM users WHERE id = 5'));
-        foreach (['group_memberships WHERE user = 5', 'privileges_u WHERE user = 5', 'organization_join_requests WHERE user = 5', 'event_reviews WHERE user = 5',
+        $user = $this->db->query('SELECT * FROM users WHERE id = 5')->fetch(\PDO::FETCH_ASSOC);
+        $this->assertIsArray($user, 'the row stays, so the id still means something');
+        $this->assertSame('deleted user #5', $user['username']);
+        $this->assertSame(gmdate('Y-m-d H:i:s', 1_800_000_000), $user['deletedAt']);
+        $this->assertSame(2, (int) $user['group'], 'moved to plain users');
+        foreach (['email', 'password', 'organization', 'usernameSteam', 'discordUser', 'location', 'selectsAsLists', 'resetCode', 'resetCodeExpiry',
+            'emailVerifyCode', 'emailVerified', 'emailVerifySent', 'totpSecret', 'totpEnabledAt', 'totpLastStep', 'lastLowPriorityEmailDate',
+            'lastPostEventReminderEmailDate'] as $column) {
+            $this->assertNull($user[$column], $column);
+        }
+        foreach (['moderatorNewsletterFrequency', 'organizerUpdateEmails', 'eventUpdateEmails'] as $column) {
+            $this->assertSame('never', $user[$column], $column);
+        }
+        $this->assertSame('2020-01-01 00:00:00', $user['registered'], 'dates alone say nothing about who it was');
+        $this->assertStringNotContainsString('Pleb', json_encode($user, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('pleb', json_encode($user, JSON_THROW_ON_ERROR));
+
+        foreach (['group_memberships WHERE user = 5', 'privileges_u WHERE user = 5', 'organization_join_requests WHERE user = 5',
             'organizer_event_nags WHERE user_id = 5', 'user_recovery_codes WHERE userId = 5', "email_log WHERE emailAddress = 'pleb@example.com'",
             "email_outbox WHERE recipient = 'pleb@example.com'", "login_attempts WHERE username IN ('pleb', 'pleb@example.com')", "registration_attempts WHERE username = 'Pleb'"] as $where) {
             $this->assertSame(0, $this->rows('SELECT COUNT(*) FROM ' . $where), $where);
         }
 
-        $this->assertNull($this->db->query('SELECT createdBy FROM events WHERE id = 100')->fetchColumn() ?: null, 'event kept, without its creator');
-        $this->assertSame(2, $this->rows('SELECT COUNT(*) FROM events'));
-        $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM news WHERE author IS NULL'));
+        // What the account did still points at it.
+        $this->assertSame(5, (int) $this->db->query('SELECT createdBy FROM events WHERE id = 100')->fetchColumn());
+        $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM event_reviews WHERE user = 5'));
+        $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM news WHERE author = 5'));
 
         $logs = $this->db->query('SELECT id, content, relatedUser FROM logs ORDER BY id')->fetchAll(\PDO::FETCH_ASSOC);
         $this->assertSame('Failed login for deleted user #5, password wrong.', $logs[0]['content']);
-        $this->assertNull($logs[0]['relatedUser']);
+        $this->assertSame(5, (int) $logs[0]['relatedUser'], 'still linked to the id');
         // Name and email, in any case. A title that contains the name as a word loses it too: the
         // text can't tell them apart, so it errs on the side of removing it.
         $this->assertSame('deleted user #5 edited event deleted user #5 LAN (sent to deleted user #5)', $logs[1]['content']);
@@ -128,16 +151,25 @@ final class UserDataTest extends TestCase
         $this->assertSame('other did something', $logs[3]['content']);
 
         // The other account is untouched.
-        $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM users WHERE id = 6'));
+        $this->assertSame('other@example.com', $this->db->query('SELECT email FROM users WHERE id = 6')->fetchColumn());
         $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM group_memberships WHERE user = 6'));
         $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM user_recovery_codes WHERE userId = 6'));
         $this->assertSame(1, $this->rows("SELECT COUNT(*) FROM login_attempts WHERE username = 'other'"));
         $this->assertSame(1, $this->rows("SELECT COUNT(*) FROM email_log WHERE emailAddress = 'other@example.com'"));
     }
 
+    public function testAnAccountIsDeletedOnlyOnce(): void
+    {
+        $this->data->delete(5);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('already been deleted');
+        $this->data->delete(5);
+    }
+
     public function testAFailureRollsEverythingBack(): void
     {
-        $this->db->exec('DROP TABLE news');
+        $this->db->exec('DROP TABLE registration_attempts');
 
         try {
             $this->data->delete(5);
@@ -147,7 +179,8 @@ final class UserDataTest extends TestCase
 
         $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM users WHERE id = 5'));
         $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM group_memberships WHERE user = 5'), 'earlier steps undone');
-        $this->assertSame(5, (int) $this->db->query('SELECT createdBy FROM events WHERE id = 100')->fetchColumn());
+        $this->assertSame('Pleb', $this->db->query('SELECT username FROM users WHERE id = 5')->fetchColumn());
+        $this->assertSame('Failed login for Pleb, password wrong.', $this->db->query('SELECT content FROM logs WHERE id = 1')->fetchColumn());
     }
 
     public function testUnknownUser(): void

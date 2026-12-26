@@ -8,7 +8,7 @@ use libAllure\HtmlLinksCollection;
 requirePriv('USERLIST');
 
 $id = fromRequestRequireInt('id');
-$sql = 'SELECT u.id, u.username, u.usernameSteam, u.discordUser, g.id AS groupId, g.title AS groupTitle, u.email, u.lastLogin, u.registered, o.id AS organizerId, o.title AS organizerTitle FROM users u JOIN groups g ON u.group = g.id LEFT JOIN organizers o ON u.organization = o.id WHERE u.id = :id GROUP BY u.id';
+$sql = 'SELECT u.id, u.username, u.usernameSteam, u.discordUser, g.id AS groupId, g.title AS groupTitle, u.email, u.lastLogin, u.registered, u.deletedAt, o.id AS organizerId, o.title AS organizerTitle FROM users u JOIN groups g ON u.group = g.id LEFT JOIN organizers o ON u.organization = o.id WHERE u.id = :id GROUP BY u.id';
 $stmt = $db->prepare($sql);
 $stmt->bindValue(':id', $id);
 $stmt->execute();
@@ -42,7 +42,7 @@ $tpl->display('viewUser.tpl');
 
     startSidebar();
 
-if (Session::getUser()->hasPriv('EDIT_USER')) {
+if (Session::getUser()->hasPriv('EDIT_USER') && empty($user['deletedAt'])) {
     $menu = new HtmlLinksCollection('User management');
     $menu->add('listUsers.php', 'List Users');
     $menu->add('formHandler.php?formClazz=FormEditUser&formEditUser-uid=' . $user['id'], 'Edit user');

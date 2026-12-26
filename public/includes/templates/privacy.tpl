@@ -58,7 +58,7 @@
 	<li><strong>Login, registration and password reset records</strong> (with IP addresses): 30 days.</li>
 	<li><strong>Activity log and email log</strong>: 12 months.</li>
 	<li><strong>Copies of emails the site sends</strong> (kept while they are being delivered): 30 days.</li>
-	<li><strong>Events, organizers and venues</strong>: kept as part of the public listing. If you delete your account, they stay listed without your name.</li>
+	<li><strong>Events, organizers and venues</strong>: kept as part of the public listing. If you delete your account, they stay listed under "deleted user" and a number, without your name.</li>
 </ul>
 
 <h3>Who else handles your data</h3>

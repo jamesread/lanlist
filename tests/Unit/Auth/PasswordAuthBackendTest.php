@@ -29,11 +29,19 @@ final class PasswordAuthBackendTest extends TestCase
                 $this->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
             }
         };
-        $this->db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT)');
-        $this->db->exec("INSERT INTO users VALUES (1, 'legacy', '" . sha1('old-secret') . "')");
-        $this->db->exec("INSERT INTO users VALUES (2, 'modern', '" . password_hash('new-secret', PASSWORD_DEFAULT) . "')");
-        $this->db->exec("INSERT INTO users VALUES (3, 'wrapped', '" . PasswordAuthBackend::wrapLegacyHash(sha1('dormant-secret')) . "')");
+        $this->db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT, deletedAt TEXT)');
+        $this->db->exec("INSERT INTO users VALUES (1, 'legacy', '" . sha1('old-secret') . "', null)");
+        $this->db->exec("INSERT INTO users VALUES (2, 'modern', '" . password_hash('new-secret', PASSWORD_DEFAULT) . "', null)");
+        $this->db->exec("INSERT INTO users VALUES (3, 'wrapped', '" . PasswordAuthBackend::wrapLegacyHash(sha1('dormant-secret')) . "', null)");
+        $this->db->exec("INSERT INTO users VALUES (4, 'deleted user #4', '" . password_hash('kept-somehow', PASSWORD_DEFAULT) . "', '2026-12-26 10:00:00')");
         $this->backend = new PasswordAuthBackend($this->db);
+    }
+
+    public function testADeletedAccountCannotLogIn(): void
+    {
+        // Deleting clears the password anyway; deletedAt refuses it even if a hash were left behind.
+        $this->expectException(UserNotFoundException::class);
+        $this->backend->checkCredentials('deleted user #4', 'kept-somehow');
     }
 
     private function storedHash(int $id): string

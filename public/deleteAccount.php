@@ -77,8 +77,8 @@ if ($isAdmin) {
     ?>
     <p>This deletes your account and the personal data we hold about you, straight away. It can't be undone.</p>
     <ul>
-        <li><strong>Deleted:</strong> your account, profile, email settings, two-factor setup, group and organizer memberships, reviews, and the records of emails and logins for your account.</li>
-        <li><strong>Kept, without your name:</strong> the events you added, and entries in the site's activity log, where your name is replaced by "deleted user #<?php echo $userId; ?>".</li>
+        <li><strong>Deleted:</strong> your username, email address, password, profile, email settings, two-factor setup, group and organizer memberships, and the records of emails and logins for your account.</li>
+        <li><strong>Kept, without your name:</strong> an empty account named "deleted user #<?php echo $userId; ?>", which can't be logged in to. The events, news and reviews you added stay listed under that name, and entries in the site's activity log stay too, with your name replaced by it.</li>
     </ul>
     <p>Want a copy of your data first? Use "Download my data" on your <a href = "account.php">account page</a>.</p>
     <?php

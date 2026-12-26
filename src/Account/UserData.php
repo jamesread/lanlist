@@ -8,16 +8,28 @@ namespace Lanlist\Account;
  * A user's personal data (privacy policy, privacy.tpl): a copy of it for "Download my data", and
  * deleting it for "Delete my account" and the moderators' Delete user page.
  *
- * Deleting anonymises rather than removes what others rely on: events and news stay, without the
- * user; log entries stay, with the user's name and email replaced by "deleted user #ID". Everything
- * else about the account is deleted, in one transaction (migration 26 made these tables InnoDB).
+ * Deleting anonymises the account rather than removing it: the users row stays, with every personal
+ * field cleared, the username set to "deleted user #ID" and deletedAt set, so events, reviews, news
+ * and log entries still point at the same id. Log text has the old name and email replaced by
+ * "deleted user #ID". The rest (memberships, permissions, recovery codes, email and login records)
+ * is deleted. It all happens in one transaction (migration 26 made these tables InnoDB).
  */
 final class UserData
 {
     /** Columns of users never exported: secrets, or codes that would let someone into the account. */
     private const SECRET_COLUMNS = ['password', 'resetCode', 'resetCodeExpiry', 'emailVerifyCode', 'totpSecret', 'totpLastStep'];
 
-    public function __construct(private readonly \PDO $db)
+    /** Every personal or account-access column of users, and what deleting sets it to. */
+    private const CLEARED_COLUMNS = [
+        'usernameSteam' => null, 'password' => null, 'organization' => null, 'location' => null, 'email' => null,
+        'discordUser' => null, 'selectsAsLists' => null, 'moderatorNewsletterFrequency' => 'never',
+        'organizerUpdateEmails' => 'never', 'eventUpdateEmails' => 'never', 'lastLowPriorityEmailDate' => null,
+        'lastPostEventReminderEmailDate' => null, 'resetCode' => null, 'resetCodeExpiry' => null, 'emailVerified' => null,
+        'emailVerifyCode' => null, 'emailVerifySent' => null, 'totpSecret' => null, 'totpEnabledAt' => null, 'totpLastStep' => null,
+    ];
+
+    /** @param int $plainGroupId the group a deleted account is moved to: plain users, no privileges */
+    public function __construct(private readonly \PDO $db, private readonly int $plainGroupId = 2)
     {
     }
 
@@ -61,15 +73,19 @@ final class UserData
     }
 
     /**
-     * Deletes the account and its personal data, keeping events, news and logs without it.
+     * Anonymises the account and deletes its personal data. Its id stays, so what it did stays
+     * traceable.
      *
      * @return array<string, int> rows changed per table
      */
-    public function delete(int $userId): array
+    public function delete(int $userId, ?int $now = null): array
     {
         $user = $this->userRow($userId);
         if ($user === null) {
             throw new \InvalidArgumentException('No such user.');
+        }
+        if (($user['deletedAt'] ?? null) !== null) {
+            throw new \InvalidArgumentException('That account has already been deleted.');
         }
 
         $username = (string) ($user['username'] ?? '');
@@ -83,7 +99,6 @@ final class UserData
                 'group_memberships' => 'user',
                 'privileges_u' => 'user',
                 'organization_join_requests' => 'user',
-                'event_reviews' => 'user',
                 'organizer_event_nags' => 'user_id',
                 'user_recovery_codes' => 'userId',
             ] as $table => $column) {
@@ -95,11 +110,16 @@ final class UserData
             $counts['login_attempts'] = $this->run('DELETE FROM login_attempts WHERE username IN (' . $this->placeholders($names) . ')', $names);
             $counts['registration_attempts'] = $username === '' ? 0 : $this->run('DELETE FROM registration_attempts WHERE username = ?', [$username]);
 
-            $counts['events'] = $this->run('UPDATE events SET createdBy = NULL WHERE createdBy = ?', [$userId]);
-            $counts['news'] = $this->run('UPDATE news SET author = NULL WHERE author = ?', [$userId]);
             $counts['logs'] = $this->anonymiseLogs($userId, $username, $email);
 
-            $counts['users'] = $this->run('DELETE FROM users WHERE id = ?', [$userId]);
+            $set = ['username = ?', '`group` = ?', 'deletedAt = ?'];
+            $params = [self::placeholderName($userId), $this->plainGroupId, gmdate('Y-m-d H:i:s', $now ?? time())];
+            foreach (self::CLEARED_COLUMNS as $column => $value) {
+                $set[] = '`' . $column . '` = ?';
+                $params[] = $value;
+            }
+            $params[] = $userId;
+            $counts['users'] = $this->run('UPDATE users SET ' . implode(', ', $set) . ' WHERE id = ?', $params);
 
             $this->db->commit();
         } catch (\Throwable $e) {
@@ -110,7 +130,8 @@ final class UserData
         return $counts;
     }
 
-    /** What a deleted user is called in the log entries that stay. */
+    /** A deleted account's username, and what its old name becomes in log text. Registration can't
+     * take it: usernames can't contain "#". */
     public static function placeholderName(int $userId): string
     {
         return 'deleted user #' . $userId;
@@ -118,7 +139,7 @@ final class UserData
 
     /**
      * Replaces the user's name and email in log text (as whole words, any case) with the
-     * placeholder, and clears relatedUser.
+     * placeholder.
      */
     public static function anonymiseText(string $text, int $userId, string $username, string $email): string
     {
@@ -138,16 +159,16 @@ final class UserData
             $params[] = '%' . strtr($needle, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         }
 
-        $rows = $this->all('SELECT id, content, relatedUser FROM logs WHERE ' . implode(' OR ', $where), $params);
-        $update = $this->db->prepare('UPDATE logs SET content = ?, relatedUser = ? WHERE id = ?');
+        // relatedUser stays: it is the id, which now names "deleted user #ID".
+        $rows = $this->all('SELECT id, content FROM logs WHERE ' . implode(' OR ', $where), $params);
+        $update = $this->db->prepare('UPDATE logs SET content = ? WHERE id = ?');
         $changed = 0;
 
         foreach ($rows as $row) {
             $content = self::anonymiseText((string) $row['content'], $userId, $username, $email);
-            $related = (int) ($row['relatedUser'] ?? 0) === $userId ? null : $row['relatedUser'];
 
-            if ($content !== (string) $row['content'] || $related !== $row['relatedUser']) {
-                $update->execute([$content, $related, (int) $row['id']]);
+            if ($content !== (string) $row['content']) {
+                $update->execute([$content, (int) $row['id']]);
                 $changed++;
             }
         }

@@ -65,6 +65,8 @@ if (lanlistIsTestMode()) {
     lanlistTestModeBootstrap($db);
 }
 
+lanlistEndSessionOfDeletedAccount();
+
 use libAllure\Template;
 
 // CLI jobs (OliveTin runs them as root) compile into their own directory.

@@ -16,7 +16,7 @@ class FormDeleteUser extends Form
         self::refuseAdminTarget($uid);
 
         $this->addElementReadOnly('User', (string) $uid, 'uid');
-        $this->addElement(new ElementHtml('msg', null, '<p>This deletes the account and its personal data, and emails the user. Their events stay listed, and log entries stay with their name replaced. It can\'t be undone.</p>'));
+        $this->addElement(new ElementHtml('msg', null, '<p>This clears the account\'s personal data (username, email, password, profile), renames it "deleted user #ID" so it can\'t be logged in to, and emails the user. Their events, reviews and log entries stay, linked to the renamed account. It can\'t be undone.</p>'));
         $this->addDefaultButtons('Delete user');
     }
 
@@ -39,6 +39,6 @@ class FormDeleteUser extends Form
         // The same deletion as "Delete my account": personal data goes, events and logs stay without it.
         lanlistDeleteAccount($uid, Session::getUser()->getUsername());
 
-        redirect('listUsers.php', 'The account and its personal data have been deleted.');
+        redirect('listUsers.php', 'The account has been anonymised and its personal data deleted.');
     }
 }
