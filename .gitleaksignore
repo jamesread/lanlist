@@ -1,0 +1,10 @@
+# Known gitleaks findings in old commits (history can't change). None of them is a secret:
+#  - Google Maps / jsapi browser keys: sent to every visitor in page HTML by design. Their
+#    protection is the HTTP-referrer restriction in Google Cloud, not secrecy.
+#  - The test-mode 2FA key in caeee37: a dummy, marked notsecret since (two_factor.php).
+# New false positives: mark the line "notsecret" instead (.gitleaks.toml).
+caeee3741570d55a89bf343e4b98467aea1ee8fc:public/includes/functionality/two_factor.php:generic-api-key:27
+cfb381bd8a170731d3a2c004b3f6bc2c7b863d8f:includes/templates/header.tpl:gcp-api-key:31
+d288105d43ba7472e54d8da67071ca4c4944e6db:includes/templates/header.tpl:gcp-api-key:25
+a5a72d1418cf9fb34f1378d424f307a7801b8f9d:includes/templates/header.tpl:gcp-api-key:27
+deb75437cf7fbea9a13aef2cd0cc1401f77dff34:includes/templates/header.tpl:generic-api-key:17

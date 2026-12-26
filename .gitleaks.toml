@@ -1,0 +1,15 @@
+# gitleaks (run by pre-commit, see .pre-commit-config.yaml): the default rules, plus one way to
+# mark a known false positive. Put "notsecret" and the reason in a comment on the same line:
+#   const LANLIST_TEST_SECRET_KEY = '0011...'; // notsecret: dummy test-mode key
+# Only for values that are public on purpose. A real secret belongs in config.php or
+# /etc/lanlist/config.env, never in git.
+
+title = "lanlist"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Lines marked notsecret"
+regexTarget = "line"
+regexes = ['''notsecret''']

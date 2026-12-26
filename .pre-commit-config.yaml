@@ -1,0 +1,7 @@
+# Set up once per clone: pre-commit install   (Fedora: dnf install pre-commit)
+# Then every commit is scanned for secrets. Rules and the "notsecret" marker: .gitleaks.toml
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks

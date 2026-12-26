@@ -8,6 +8,8 @@ This code was first created in approx 2013, the site grew to a few hundred LANs 
 
 `composer update` should be all you need to get things running, and a `includes/config.php` file.
 
+Run `pre-commit install` once per clone (Fedora: `dnf install pre-commit`): every commit is then scanned for secrets by [gitleaks](https://github.com/gitleaks/gitleaks). A value that is public on purpose can be marked with a `notsecret` comment on the same line; see `.gitleaks.toml`.
+
 ```php
 <?php
 

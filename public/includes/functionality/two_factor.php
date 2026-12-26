@@ -23,8 +23,14 @@ const LANLIST_PENDING_SETUP_SECONDS = 900;
 const LANLIST_PENDING_VERIFY = 'verify';
 const LANLIST_PENDING_SETUP = 'setup';
 
-/** Only for test mode, whose database is read-only, so nothing is ever stored with it. */
-const LANLIST_TEST_SECRET_KEY = '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
+/**
+ * Not a secret: a fixed, made-up key, public on purpose, for test mode only. Test mode is on only
+ * when the process has the LANLIST_TEST_MODE=1 environment variable (set by tests/Support/TestServer.php,
+ * never by php-fpm), so no request can switch it on. The test database is read-only, so nothing is
+ * ever stored encrypted with this key. Real 2FA secrets use LANLIST_SECRET_KEY from
+ * /etc/lanlist/config.env, which is a different key and is never committed.
+ */
+const LANLIST_TEST_SECRET_KEY = '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff'; // notsecret: dummy test-mode key, see above
 
 function lanlistSecretKeyHex(): string
 {
