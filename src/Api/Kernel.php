@@ -45,7 +45,8 @@ final class Kernel
 
     /**
      * A /api/v1/ route from src/Routing/routes.php: $handler(array $vars, Request $request): Result.
-     * GET routes only read; every other method needs the CSRF token.
+     * GET routes only read; every other method needs the CSRF token, unless a service account token
+     * authenticated the request.
      *
      * @param callable(array<string, string>, Request): Result $handler
      * @param array<string, string> $vars
@@ -53,8 +54,9 @@ final class Kernel
     public static function handleRoute(callable $handler, array $vars): void
     {
         $request = Request::fromGlobals();
-        $mode = $request->wantsJson() ? self::JSON : self::HTML;
-        $checkCsrf = !in_array($request->method(), ['GET', 'HEAD'], true);
+        // A token request (TokenAuth) always gets JSON, and needs no CSRF token: it has no cookie.
+        $mode = TokenAuth::active() || $request->wantsJson() ? self::JSON : self::HTML;
+        $checkCsrf = !TokenAuth::active() && !in_array($request->method(), ['GET', 'HEAD'], true);
 
         self::run(static fn (): Result => $handler($vars, $request), $mode, $checkCsrf, true);
     }
@@ -87,7 +89,7 @@ final class Kernel
     private static function renderError(ApiException $e, string $mode): void
     {
         if ($mode === self::JSON) {
-            self::sendJson(['ok' => false, 'error' => $e->getMessage()], $e->status);
+            self::sendJson(['ok' => false, 'error' => $e->getMessage()] + ($e->fields === [] ? [] : ['fields' => $e->fields]), $e->status);
 
             return;
         }

@@ -29,12 +29,20 @@ final class PasswordAuthBackendTest extends TestCase
                 $this->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
             }
         };
-        $this->db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT, deletedAt TEXT)');
-        $this->db->exec("INSERT INTO users VALUES (1, 'legacy', '" . sha1('old-secret') . "', null)");
-        $this->db->exec("INSERT INTO users VALUES (2, 'modern', '" . password_hash('new-secret', PASSWORD_DEFAULT) . "', null)");
-        $this->db->exec("INSERT INTO users VALUES (3, 'wrapped', '" . PasswordAuthBackend::wrapLegacyHash(sha1('dormant-secret')) . "', null)");
-        $this->db->exec("INSERT INTO users VALUES (4, 'deleted user #4', '" . password_hash('kept-somehow', PASSWORD_DEFAULT) . "', '2026-12-26 10:00:00')");
+        $this->db->exec("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT, deletedAt TEXT, accountType TEXT NOT NULL DEFAULT 'human')");
+        $this->db->exec("INSERT INTO users (id, username, password, deletedAt) VALUES (1, 'legacy', '" . sha1('old-secret') . "', null)");
+        $this->db->exec("INSERT INTO users (id, username, password, deletedAt) VALUES (2, 'modern', '" . password_hash('new-secret', PASSWORD_DEFAULT) . "', null)");
+        $this->db->exec("INSERT INTO users (id, username, password, deletedAt) VALUES (3, 'wrapped', '" . PasswordAuthBackend::wrapLegacyHash(sha1('dormant-secret')) . "', null)");
+        $this->db->exec("INSERT INTO users (id, username, password, deletedAt) VALUES (4, 'deleted user #4', '" . password_hash('kept-somehow', PASSWORD_DEFAULT) . "', '2026-12-26 10:00:00')");
         $this->backend = new PasswordAuthBackend($this->db);
+    }
+
+    public function testAServiceAccountCannotLogIn(): void
+    {
+        $this->db->exec("INSERT INTO users (id, username, password, accountType) VALUES (5, 'svc-bot', '" . password_hash('a-password', PASSWORD_DEFAULT) . "', 'service')");
+
+        $this->expectException(UserNotFoundException::class);
+        $this->backend->checkCredentials('svc-bot', 'a-password');
     }
 
     public function testADeletedAccountCannotLogIn(): void

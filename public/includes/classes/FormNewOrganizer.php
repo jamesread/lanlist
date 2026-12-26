@@ -46,59 +46,26 @@ class FormNewOrganizer extends Form
 
     public function isOrganizerNameUnique()
     {
-        global $db;
+        require_once __DIR__ . '/../functionality/content_writes.php';
 
-        $sql = 'SELECT title FROM organizers WHERE title = :title LIMIT 1';
-        $stmt = $db->prepare($sql);
-
-        $stmt->bindValue(':title', $this->getElementValue('title'));
-        $stmt->execute();
-
-        return ($stmt->numRows() == 0) ? true : false;
+        return !lanlistOrganizerTitleTaken((string) $this->getElementValue('title'));
     }
 
     public function process()
     {
-        global $db;
+        require_once __DIR__ . '/../functionality/content_writes.php';
 
-        $sql = 'INSERT INTO organizers (title, websiteUrl, published, blurb, useFavicon, faviconRefetch, created) VALUES (:title, :websiteUrl, :published, :blurb, 1, 1, now()) ';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':title', $this->getElementValue('title'));
-        $stmt->bindValue(':websiteUrl', $this->getElementValue('websiteUrl'));
-        $stmt->bindValue(':blurb', $this->getElementValue('blurb'));
+        $created = lanlistCreateOrganizer([
+            'title' => $this->getElementValue('title'),
+            'websiteUrl' => $this->getElementValue('websiteUrl'),
+            'blurb' => $this->getElementValue('blurb'),
+        ]);
 
-        if (Session::getUser()->hasPriv('CREATE_ORGANIZERS')) {
-            $stmt->bindValue(':published', 1);
-            $stmt->execute();
-
-            $orgId = (int) $db->lastInsertId();
-
-            Logger::messageAudit(
-                'Organizer ' . $this->getElementValue('title') . ' (' . $orgId . ') created (published) by '
-                . Session::getUser()->getUsername(),
-                'CREATE_ORGANIZER',
-                ['relatedOrganizer' => $orgId]
-            );
-
-            addHistoryLink(url('organizer', ['id' => $orgId]), 'Created org: ' . $this->getElementValue('title'));
-
-            redirect(url('organizer', ['id' => $orgId]), 'Organizer created.');
-        } else {
-            $stmt->bindValue(':published', 0);
-            $stmt->execute();
-
-            $orgId = $db->lastInsertId();
-
-            $sql = 'UPDATE users SET organization = :organization WHERE id = :userId LIMIT 1';
-            $stmt = $db->prepare($sql);
-            $stmt->bindValue(':organization', $orgId);
-            $stmt->bindValue(':userId', Session::getUser()->getId());
-            $stmt->execute();
-
-            // Refresh the cached organizer.
-            Session::getUser()->getData('organization', false);
-
-            redirect(url('organizer', ['id' => $orgId]), 'Organizer assigned to you.');
+        if ($created['published']) {
+            addHistoryLink(url('organizer', ['id' => $created['id']]), 'Created org: ' . $this->getElementValue('title'));
+            redirect(url('organizer', ['id' => $created['id']]), 'Organizer created.');
         }
+
+        redirect(url('organizer', ['id' => $created['id']]), 'Organizer assigned to you.');
     }
 }

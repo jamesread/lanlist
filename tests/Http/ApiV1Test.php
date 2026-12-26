@@ -150,7 +150,11 @@ final class ApiV1Test extends AppTestCase
 
     public function testWriteRoutesRefuseGet(): void
     {
-        foreach (self::writeRoutes() as [, $path]) {
+        foreach (self::writeRoutes() as [$method, $path]) {
+            // DELETE /events/{id} and /organizers/{id} share their path with the content API's GET.
+            if ($method === 'DELETE' && preg_match('#^/api/v1/(events|organizers)/\d+$#', $path)) {
+                continue;
+            }
             $r = $this->get($path, self::ADMIN);
             $this->assertSame(405, $r->status, $path);
         }

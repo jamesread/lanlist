@@ -19,7 +19,8 @@ final class ApiException extends \RuntimeException
     public const CSRF = 'csrf';
     public const SERVER_ERROR = 'server_error';
 
-    private function __construct(public readonly string $kind, public readonly int $status, string $message, ?\Throwable $previous = null)
+    /** @param array<string, string> $fields per-field problems, for invalid() */
+    private function __construct(public readonly string $kind, public readonly int $status, string $message, ?\Throwable $previous = null, public readonly array $fields = [])
     {
         parent::__construct($message, 0, $previous);
     }
@@ -37,6 +38,17 @@ final class ApiException extends \RuntimeException
     public static function badRequest(string $message): self
     {
         return new self(self::BAD_REQUEST, 400, $message);
+    }
+
+    /**
+     * Input that doesn't pass validation: 422 with a message per field, so a caller (often an LLM)
+     * can correct each one.
+     *
+     * @param array<string, string> $fields
+     */
+    public static function invalid(array $fields): self
+    {
+        return new self(self::BAD_REQUEST, 422, 'Some fields are not valid: ' . implode(', ', array_keys($fields)) . '.', null, $fields);
     }
 
     public static function notFound(string $message): self

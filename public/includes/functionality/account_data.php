@@ -116,6 +116,8 @@ function lanlistEndSessionOfDeletedAccount(): void
 
     if (!is_array($row) || $row['deletedAt'] !== null) {
         session_unset();
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
     }
 }

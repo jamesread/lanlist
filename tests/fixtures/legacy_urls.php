@@ -125,6 +125,10 @@ $cases = [
     // Two-factor login: needs a login (or a login part way through); a user without it can set it up.
     ['path' => '/twoFactor.php', 'redirect' => $loginRedirect, 'contains' => ['Please log in first.']],
     ['path' => '/twoFactor.php', 'user' => $plain, 'title' => 'Set up two-factor login', 'contains' => ['<div class = "two-factor-qr"><svg', 'autocomplete = "one-time-code"', 'Turn on two-factor login']],
+    // Service accounts: admins only.
+    ['path' => '/serviceAccounts.php', 'redirect' => $loginRedirect],
+    ['path' => '/serviceAccounts.php', 'user' => $mod, 'denied' => 'Only admins can manage service accounts.'],
+    ['path' => '/serviceAccounts.php', 'user' => $admin, 'title' => 'Service accounts', 'contains' => ['New service account', 'name = "description"']],
     ['path' => '/exportLanpartydb.php', 'redirect' => $loginRedirect],
     ['path' => '/exportLanpartydb.php', 'user' => $plain, 'redirect' => 'account.php'],
     ['path' => '/exportLanpartydb.php', 'user' => $orgUser, 'title' => 'Export to OrgaTalk LAN Party Database'],

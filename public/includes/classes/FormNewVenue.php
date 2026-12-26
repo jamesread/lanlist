@@ -61,19 +61,14 @@ EOF;
 
     public function process()
     {
-        global $db;
+        require_once __DIR__ . '/../functionality/content_writes.php';
 
-        $sql = 'INSERT INTO venues (title, lat, lng, country) VALUES (:title, :lat, :lng, :country) ';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':title', $this->getElementValue('title'));
-        $stmt->bindValue(':lat', $this->getElementValue('lat'));
-        $stmt->bindValue(':lng', $this->getElementValue('lng'));
-        $stmt->bindValue(':country', $this->getElementValue('country'));
-        $stmt->execute();
-
-        $venueId = $db->lastInsertId();
-
-        Logger::messageAudit('Venue ' . $this->getElementValue('title') . ' created by: ' . Session::getUser()->getUsername(), 'CREATE_VENUE');
+        $venueId = lanlistCreateVenue([
+            'title' => $this->getElementValue('title'),
+            'lat' => $this->getElementValue('lat'),
+            'lng' => $this->getElementValue('lng'),
+            'country' => $this->getElementValue('country'),
+        ]);
 
         redirect(url('venue', ['id' => $venueId]), 'Venue created.');
     }

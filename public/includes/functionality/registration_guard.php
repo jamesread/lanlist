@@ -16,6 +16,9 @@
 
 use libAllure\Logger;
 
+/** Usernames that start with this are service accounts (service_accounts.php); people can't register them. */
+const LANLIST_SERVICE_USERNAME_PREFIX = 'svc-';
+
 const LANLIST_REGISTER_MIN_SECONDS = 3;
 const LANLIST_REGISTER_MAX_FORM_AGE_SECONDS = 7200;
 const LANLIST_REGISTER_PER_IP_PER_HOUR = 3;

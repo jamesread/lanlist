@@ -194,61 +194,17 @@ JS;
 
     public function process()
     {
-        global $db;
+        require_once __DIR__ . '/../functionality/content_writes.php';
 
-        $organizerId = null;
+        $created = lanlistCreateEvent([
+            'title' => $this->getElementValue('title'),
+            'dateStart' => $this->getElementValue('dateStart'),
+            'dateFinish' => $this->getElementValue('dateFinish'),
+            'website' => $this->getElementValue('eventWebsite'),
+            'organizer' => Session::getUser()->hasPriv('CREATE_EVENTS') ? $this->getElementValue('organizer') : null,
+            'venue' => $this->getElementValue('venue'),
+        ]);
 
-        $sql = 'INSERT INTO events (title, dateStart, dateFinish, organizer, venue, published, website, createdDate, createdBy) VALUES (:title, :dateStart, :dateFinish, :organizer, :venue, :published, :website, now(), :createdBy)';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':title', $this->getElementValue('title'));
-        $stmt->bindValue(':dateStart', $this->getElementValue('dateStart'));
-        $stmt->bindValue(':dateFinish', $this->getElementValue('dateFinish'));
-        $stmt->bindValue(':website', $this->getElementValue('eventWebsite'));
-        $stmt->bindValue(':createdBy', Session::getUser()->getId());
-
-        if (Session::getUser()->hasPriv('CREATE_EVENTS')) {
-            $this->addElement(new ElementHtml('msg', null, 'Hi superuser.'));
-            $organizerId = (int) $this->getElementValue('organizer');
-            $stmt->bindValue(':organizer', $organizerId ?: null);
-            // An event needs an organizer before it can be published (lanlistEventPublishBlockers()).
-            $stmt->bindValue(':published', $organizerId ? 1 : 0);
-            $stmt->bindValue(':venue', $this->getElementValue('venue'));
-        } elseif (Session::getUser()->getData('organization') != null) {
-            $stmt->bindValue(':venue', $this->getElementValue('venue'));
-
-            $organizer = fetchOrganizer(Session::getUser()->getData('organization'));
-            $organizerId = (int) $organizer['id'];
-
-            if ($organizer['published']) {
-                $this->addElement(new ElementHtml('msg', null, 'You are authorized to create public events for your organization.'));
-                $stmt->bindValue(':organizer', $organizerId);
-                $stmt->bindValue(':published', 1);
-            } else {
-                $this->addElement(new ElementHtml('msg', null, 'Your event will be linked to your organization, but will not be public until your organization has been approved.'));
-                $stmt->bindValue(':organizer', $organizerId);
-                $stmt->bindValue(':published', 0);
-            }
-        } else {
-            $this->addElement(new ElementHtml('msg', null, 'You can create events, but they will not appear in public lists until approved.'));
-            $stmt->bindValue(':organizer', null);
-            $stmt->bindValue(':published', 0);
-            $stmt->bindValue(':venue', null);
-        }
-
-        $stmt->execute();
-        $eventId = (int) $db->lastInsertId();
-
-        if ($organizerId) {
-            require_once __DIR__ . '/../functionality/edit_notifications.php';
-            lanlistSendNewEventNotifications(
-                $eventId,
-                (int) Session::getUser()->getId(),
-                Session::getUser()->getUsername(),
-                (int) Session::getUser()->getData('group')
-            );
-        }
-
-        Logger::messageDebug('Event ' . $this->getElementValue('title') . ' created by: ' . Session::getUser()->getUsername(), 'CREATE_EVENT');
-        redirect(url('event', ['id' => $eventId]), 'Event created.');
+        redirect(url('event', ['id' => $created['id']]), 'Event created.');
     }
 }

@@ -242,68 +242,33 @@ JS);
 
     public function process()
     {
-        global $db;
-
-        require_once __DIR__ . '/../functionality/edit_notifications.php';
-
-        $organizerId = (int) $this->getElementValue('id');
-        $before = fetchOrganizer($organizerId);
-        $bannerUploaded = $this->getElement('banner')->wasAnythingUploaded();
-
+        require_once __DIR__ . '/../functionality/content_writes.php';
         require_once __DIR__ . '/../functionality/lpps.php';
 
-        $sql = 'UPDATE organizers SET published = :published, title = :title, websiteUrl = :websiteUrl, assumedStale = :assumedStale, genericEmail = :genericEmail, steamGroupUrl = :steamGroupUrl, discordInviteUrl = :discordInviteUrl, lppsUrl = :lppsUrl, blurb = :blurb, useFavicon = :useFavicon, faviconRefetch = :faviconRefetch';
-        if (lanlistUserCanAdministerOrganizerLpps()) {
-            $sql .= ', lppsAdminDisabled = :lppsAdminDisabled';
-        }
-        $sql .= ' WHERE id = :id LIMIT 1';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':id', $this->getElementValue('id'));
-        $stmt->bindValue(':title', $this->getElementValue('title'));
-        $stmt->bindValue(':websiteUrl', $this->getElementValue('websiteUrl'));
-        $stmt->bindValue(
-            ':assumedStale',
-            Session::getUser()->hasPriv('MODERATOR') ? $this->getElementValue('assumedStale') : $before['assumedStale']
-        );
-        $stmt->bindValue(':genericEmail', $this->getElementValue('genericEmail'));
-        $stmt->bindValue(':steamGroupUrl', $this->getElementValue('steamGroupUrl'));
-        $stmt->bindValue(':discordInviteUrl', $this->getElementValue('discordInviteUrl'));
-        $stmt->bindValue(':lppsUrl', trim((string) $this->getElementValue('lppsUrl')) ?: null);
-        $stmt->bindValue(':blurb', $this->getElementValue('blurb'));
-        $stmt->bindValue(':useFavicon', $this->getElementValue('useFavicon'));
-        $stmt->bindValue(':faviconRefetch', $this->getElementValue('faviconRefetch'));
+        $organizerId = (int) $this->getElementValue('id');
+        $user = Session::getUser();
 
-        if (Session::getUser()->hasPriv('PUBLISH_ORGANIZERS')) {
-            $stmt->bindValue(':published', $this->getElementValue('published'));
-        } else {
-            $stmt->bindValue(':published', 0);
-        }
+        lanlistUpdateOrganizer($organizerId, [
+            'published' => $user->hasPriv('PUBLISH_ORGANIZERS') ? $this->getElementValue('published') : 0,
+            'title' => $this->getElementValue('title'),
+            'websiteUrl' => $this->getElementValue('websiteUrl'),
+            'assumedStale' => $user->hasPriv('MODERATOR') ? $this->getElementValue('assumedStale') : null,
+            'genericEmail' => $this->getElementValue('genericEmail'),
+            'steamGroupUrl' => $this->getElementValue('steamGroupUrl'),
+            'discordInviteUrl' => $this->getElementValue('discordInviteUrl'),
+            'lppsUrl' => $this->getElementValue('lppsUrl'),
+            'blurb' => $this->getElementValue('blurb'),
+            'useFavicon' => $this->getElementValue('useFavicon'),
+            'faviconRefetch' => $this->getElementValue('faviconRefetch'),
+            'lppsAdminDisabled' => lanlistUserCanAdministerOrganizerLpps() ? $this->getElementValue('lppsAdminDisabled') : 0,
+        ], function (): array {
+            $bannerUploaded = $this->getElement('banner')->wasAnythingUploaded();
+            $this->saveOrganizerBanner();
 
-        if (lanlistUserCanAdministerOrganizerLpps()) {
-            $stmt->bindValue(':lppsAdminDisabled', $this->getElementValue('lppsAdminDisabled') ? 1 : 0);
-        }
+            return $bannerUploaded ? [['label' => 'Banner image', 'old' => '(previous image)', 'new' => 'Updated']] : [];
+        });
 
-        $stmt->execute();
-
-        $this->saveOrganizerBanner();
-
-        $after = fetchOrganizer($organizerId);
-        $changes = lanlistCollectOrganizerEditChanges($before, $after);
-        if ($bannerUploaded) {
-            $changes[] = [
-                'label' => 'Banner image',
-                'old' => '(previous image)',
-                'new' => 'Updated',
-            ];
-        }
-        lanlistSendOrganizerEditNotifications(
-            $organizerId,
-            Session::getUser()->getUsername(),
-            $changes
-        );
-
-        Logger::messageAudit('Organizer ' . $this->getElementValue('title') . ' (' . $this->getElementValue('id') . ') edited by: ' . Session::getUser()->getUsername(), 'EDIT_ORGANIZER');
-        redirect(url('organizer', ['id' => $this->getElementValue('id')]), 'Organizer updated.');
+        redirect(url('organizer', ['id' => $organizerId]), 'Organizer updated.');
     }
 
     private function saveOrganizerBanner(): void

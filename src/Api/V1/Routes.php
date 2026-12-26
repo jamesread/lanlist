@@ -41,6 +41,22 @@ final class Routes
             $r->addRoute('POST', '/inline-edit', $api('inlineEdit'));
             $r->addRoute('GET', '/join-requests', $api('joinRequests'));
 
+            // Content API (ContentController, docs/service-accounts.md): JSON, login or service account token.
+            $r->addRoute('GET', '/me', $api('me'));
+            $r->addRoute('GET', '/countries', $api('countries'));
+            $r->addRoute('GET', '/events', $api('listEvents'));
+            $r->addRoute('POST', '/events', $api('createEvent'));
+            $r->addRoute('GET', '/events/' . $id, $api('showEvent'));
+            $r->addRoute('PATCH', '/events/' . $id, $api('updateEvent'));
+            $r->addRoute('GET', '/organizers', $api('listOrganizers'));
+            $r->addRoute('POST', '/organizers', $api('createOrganizer'));
+            $r->addRoute('GET', '/organizers/' . $id, $api('showOrganizer'));
+            $r->addRoute('PATCH', '/organizers/' . $id, $api('updateOrganizer'));
+            $r->addRoute('GET', '/venues', $api('listVenues'));
+            $r->addRoute('POST', '/venues', $api('createVenue'));
+            $r->addRoute('GET', '/venues/' . $id, $api('showVenue'));
+            $r->addRoute('PATCH', '/venues/' . $id, $api('updateVenue'));
+
             $r->addRoute('GET', '/events.{format:' . implode('|', FeedsController::EVENT_FORMATS) . '}', $api('eventsFeed'));
             $r->addRoute('GET', '/logs.{format:' . implode('|', FeedsController::LOG_FORMATS) . '}', $api('logs'));
         });
@@ -148,5 +164,89 @@ final class Routes
     public static function logs(array $vars, Request $request): Result
     {
         return (new FeedsController())->logs($vars['format']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function me(array $vars, Request $request): Result
+    {
+        return (new ContentController())->me();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function countries(array $vars, Request $request): Result
+    {
+        return (new ContentController())->countries();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function listEvents(array $vars, Request $request): Result
+    {
+        return (new ContentController())->listEvents($_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function createEvent(array $vars, Request $request): Result
+    {
+        return (new ContentController())->createEvent($request);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function showEvent(array $vars, Request $request): Result
+    {
+        return (new ContentController())->showEvent((int) $vars['id']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function updateEvent(array $vars, Request $request): Result
+    {
+        return (new ContentController())->updateEvent((int) $vars['id'], $request);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function listOrganizers(array $vars, Request $request): Result
+    {
+        return (new ContentController())->listOrganizers($_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function createOrganizer(array $vars, Request $request): Result
+    {
+        return (new ContentController())->createOrganizer($request);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function showOrganizer(array $vars, Request $request): Result
+    {
+        return (new ContentController())->showOrganizer((int) $vars['id']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function updateOrganizer(array $vars, Request $request): Result
+    {
+        return (new ContentController())->updateOrganizer((int) $vars['id'], $request);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function listVenues(array $vars, Request $request): Result
+    {
+        return (new ContentController())->listVenues($_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function createVenue(array $vars, Request $request): Result
+    {
+        return (new ContentController())->createVenue($request);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function showVenue(array $vars, Request $request): Result
+    {
+        return (new ContentController())->showVenue((int) $vars['id']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function updateVenue(array $vars, Request $request): Result
+    {
+        return (new ContentController())->updateVenue((int) $vars['id'], $request);
     }
 }

@@ -28,6 +28,7 @@ return static function (RouteCollector $r): void {
     $page('/login', 'login.php');
     $page('/verify-email', 'verifyEmail.php');
     $page('/two-factor', 'twoFactor.php');
+    $page('/service-accounts', 'serviceAccounts.php');
     $page('/moderation', 'siteChecks.php');
     $page('/moderation/random', 'moderation-rando.php');
 

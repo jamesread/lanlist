@@ -142,86 +142,43 @@ EOF;
 
     protected function validateExtended()
     {
-        // Only moderators get the organizer field. A published event must keep an organizer
-        // (see lanlistEventPublishBlockers()); unpublish it first if it really needs none.
+        // Only moderators get the organizer field.
         if (!Session::hasPriv('MODERATE_EVENTS')) {
             return;
         }
 
-        $event = $this->getEvent();
-        if (!empty($event['published']) && (int) $this->getElementValue('organizer') <= 0) {
-            $this->setElementError('organizer', 'A published event must have an organizer. Unpublish the event first to remove its organizer.');
+        require_once __DIR__ . '/../functionality/content_writes.php';
+        $error = lanlistEventOrganizerError($this->getEvent(), $this->getElementValue('organizer'));
+        if ($error !== null) {
+            $this->setElementError('organizer', $error);
         }
     }
 
     public function process()
     {
-        global $db;
-
-        if (!canEditEvent($this->getEvent()['organizer'])) {
-            throw new libAllure\exceptions\SimpleFatalError('You do not have permission to edit this event.');
-        }
-
-        require_once __DIR__ . '/../functionality/edit_notifications.php';
+        require_once __DIR__ . '/../functionality/content_writes.php';
 
         $eventId = (int) $this->getElementValue('id');
-        $before = $this->getEvent();
+        $numberOfSeats = $this->getElementValue('numberOfSeats');
 
-		$networkMbps = $this->getElementValue('networkMbps');
+        lanlistUpdateEvent($eventId, [
+            'title' => $this->getElementValue('title'),
+            'venue' => $this->getElementValue('venue'),
+            'dateStart' => $this->getElementValue('dateStart'),
+            'dateFinish' => $this->getElementValue('dateFinish'),
+            'website' => $this->getElementValue('website'),
+            'showers' => $this->getElementValue('showers'),
+            'sleeping' => $this->getElementValue('sleeping'),
+            'ageRestrictions' => $this->getElementValue('ageRestrictions'),
+            'smoking' => $this->getElementValue('smoking'),
+            'alcohol' => $this->getElementValue('alcohol'),
+            'numberOfSeats' => $numberOfSeats === '' || $numberOfSeats === null ? null : $numberOfSeats,
+            'networkMbps' => empty($this->getElementValue('networkMbps')) ? null : $this->getElementValue('networkMbps'),
+            'internetMbps' => empty($this->getElementValue('internetMbps')) ? null : $this->getElementValue('internetMbps'),
+            'blurb' => $this->getElementValue('blurb'),
+            'organizer' => Session::hasPriv('MODERATE_EVENTS') ? $this->getElementValue('organizer') : null,
+        ]);
 
-		if (empty($networkMbps)) {
-			$networkMbps = null;
-		}
-
-		$internetMbps = $this->getElementValue('internetMbps');
-
-		if (empty($internetMbps)) {
-			$internetMbps = null;
-		}
-
-		$numberOfSeats = $this->getElementValue('numberOfSeats');
-
-		if ($numberOfSeats === '' || $numberOfSeats === null) {
-			$numberOfSeats = null;
-		}
-
-        $sql = 'UPDATE events SET title = :title, venue = :venue, dateStart = :dateStart, dateFinish = :dateFinish, website = :website, showers = :showers, sleeping = :sleeping, ageRestrictions = :ageRestrictions, smoking = :smoking, alcohol = :alcohol, numberOfSeats = :numberOfSeats, networkMbps = :networkMbps, internetMbps = :internetMbps, blurb = :blurb, organizer = :organizer WHERE id = :id';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':id', $this->getElementValue('id'));
-        $stmt->bindValue(':title', $this->getElementValue('title'));
-        $stmt->bindValue(':dateStart', $this->getElementValue('dateStart'));
-        $stmt->bindValue(':dateFinish', $this->getElementValue('dateFinish'));
-        $stmt->bindValue(':ageRestrictions', $this->getElementvalue('ageRestrictions'));
-        $stmt->bindValue(':website', $this->getElementvalue('website'));
-        $stmt->bindValue(':showers', $this->getElementvalue('showers'));
-        $stmt->bindValue(':sleeping', $this->getElementvalue('sleeping'));
-        $stmt->bindValue(':alcohol', $this->getElementValue('alcohol'));
-        $stmt->bindValue(':smoking', $this->getElementValue('smoking'));
-        $stmt->bindValue(':networkMbps', $networkMbps);
-        $stmt->bindValue(':internetMbps', $internetMbps);
-        $stmt->bindValue(':numberOfSeats', $numberOfSeats);
-        $stmt->bindValue(':blurb', $this->getElementValue('blurb'));
-        $stmt->bindValue(':venue', $this->getElementValue('venue'));
-
-        if (Session::getUser()->hasPriv('MODERATE_EVENTS')) {
-            $stmt->bindValue(':organizer', $this->getElementvalue('organizer'));
-        } else {
-            $event = $this->getEvent();
-            $stmt->bindValue(':organizer', $event['organizer']);
-        }
-
-        $stmt->execute();
-
-        $after = $this->getEvent();
-        $changes = lanlistCollectEventEditChanges($before, $after);
-        lanlistSendEventEditNotifications(
-            $eventId,
-            Session::getUser()->getUsername(),
-            $changes
-        );
-
-        Logger::messageAudit('Event ' . $this->getElementValue('title') . ' (' . $this->getElementValue('id') . ') edited by: ' . Session::getUser()->getUsername(), 'EDIT_EVENT');
-
-        redirect(url('event', ['id' => $this->getElementValue('id')]), 'Event updated.');
+        redirect(url('event', ['id' => $eventId]), 'Event updated.');
     }
 }

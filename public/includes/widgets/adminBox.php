@@ -53,6 +53,7 @@ $menuSystem->addIfPriv('MODERATOR', url('moderation'), 'Moderation ' . $eventIss
 $menuSystem->addIfPriv('SCHEDULER_LIST', 'listSchedulerTasks.php', 'Jobs', 'time.png');
 $menuSystem->addIfPriv('USERLIST', 'listUsers.php', 'Users', 'system-users.png');
 $menuSystem->addIfPriv('GROUPLIST', 'listGroups.php', 'Groups', 'system-users.png');
+$menuSystem->addIfPriv('SUPERUSER', url('serviceAccounts'), 'Service accounts', 'emblem-system.png');
 $menuSystem->addIfPriv('SUPERUSER', 'formHandler.php?formClazz=FormCreatePermission', 'Create Permission', 'create.png');
 $menuSystem->addIfPriv('NEWSLIST', 'listNews.php', 'News', 'news.png');
 $menuSystem->addIfPriv('MANAGE_LINKS', 'listUsefulRelatedSites.php', 'Related links', 'edit-find.png');

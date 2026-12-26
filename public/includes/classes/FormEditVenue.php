@@ -54,21 +54,16 @@ class FormEditVenue extends Form
 
     public function process()
     {
-        global $db;
+        require_once __DIR__ . '/../functionality/content_writes.php';
 
-        if (!Session::hasPriv('EDIT_VENUE') && !Session::hasPriv('SUPERUSER')) {
-            throw new \libAllure\exceptions\SimpleFatalError('You do not have permission to edit venues.');
-        }
+        $venueId = (int) $this->getElementValue('id');
+        lanlistUpdateVenue($venueId, [
+            'title' => $this->getElementValue('title'),
+            'lat' => $this->getElementValue('lat'),
+            'lng' => $this->getElementValue('lng'),
+            'country' => $this->getElementValue('country'),
+        ]);
 
-        $sql = 'UPDATE venues SET title = :title, lat = :lat, lng = :lng, country = :country WHERE id = :id';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':title', $this->getElementValue('title'));
-        $stmt->bindValue(':lat', $this->getElementValue('lat'));
-        $stmt->bindValue(':lng', $this->getElementValue('lng'));
-        $stmt->bindValue(':country', $this->getElementValue('country'));
-        $stmt->bindValue(':id', $this->getElementValue('id'));
-        $stmt->execute();
-
-        redirect(url('venue', ['id' => $this->getElementValue('id')]), 'Venue updated.');
+        redirect(url('venue', ['id' => $venueId]), 'Venue updated.');
     }
 }

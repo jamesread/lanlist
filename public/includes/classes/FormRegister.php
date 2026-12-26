@@ -147,6 +147,12 @@ class FormRegister extends Form
             return;
         }
 
+        if (str_starts_with(strtolower($username), LANLIST_SERVICE_USERNAME_PREFIX)) {
+            $this->setElementError('username', 'Usernames starting with "' . LANLIST_SERVICE_USERNAME_PREFIX . '" are kept for service accounts.');
+
+            return;
+        }
+
         $sql = 'SELECT username FROM users WHERE username = :username';
         $stmt = $db->prepare($sql);
         $stmt->bindValue(':username', $username);

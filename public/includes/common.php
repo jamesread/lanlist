@@ -32,6 +32,7 @@ require_once 'includes/functionality/registration_guard.php';
 require_once 'includes/functionality/login_limits.php';
 require_once 'includes/functionality/two_factor.php';
 require_once 'includes/functionality/account_data.php';
+require_once 'includes/functionality/service_accounts.php';
 require_once 'includes/functionality/email_verification.php';
 require_once 'includes/functionality/password_reset.php';
 require_once 'includes/functionality/form_rendering.php';
@@ -59,10 +60,19 @@ Session::setSessionName('lanlistUser');
 // makes the sender's own cookie stricter).
 ini_set('session.cookie_samesite', 'Lax');
 Session::$cookieSecure = lanlistRequestIsHttps();
-Session::start();
+
+// A service account token (Authorization: Bearer) logs the request in by itself: no cookie, no session.
+$lanlistTokenRequest = \Lanlist\Api\TokenAuth::bearerFrom($_SERVER) !== '';
+if (!$lanlistTokenRequest) {
+    Session::start();
+}
 
 if (lanlistIsTestMode()) {
     lanlistTestModeBootstrap($db);
+}
+
+if ($lanlistTokenRequest) {
+    lanlistAuthenticateServiceToken();
 }
 
 lanlistEndSessionOfDeletedAccount();

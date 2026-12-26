@@ -32,6 +32,7 @@ final class Urls
         'login' => ['/login', 'login.php', []],
         'verifyEmail' => ['/verify-email', 'verifyEmail.php', []],
         'twoFactor' => ['/two-factor', 'twoFactor.php', []],
+        'serviceAccounts' => ['/service-accounts', 'serviceAccounts.php', []],
         'moderation' => ['/moderation', 'siteChecks.php', []],
         'moderation.random' => ['/moderation/random', 'moderation-rando.php', []],
     ];
