@@ -56,8 +56,8 @@ function lanlistEditFormatScalar(mixed $value): string
         return '(empty)';
     }
 
-    if (strlen($normalized) > 120) {
-        return substr($normalized, 0, 117) . '...';
+    if (mb_strlen($normalized) > 120) {
+        return mb_substr($normalized, 0, 117) . '...';
     }
 
     return $normalized;
@@ -130,6 +130,32 @@ function lanlistCollectEditChanges(array $before, array $after, array $fields): 
     }
 
     return $changes;
+}
+
+/**
+ * The changes as one line for the audit log: `Title: "old" -> "new"; Venue: ...`. Values are
+ * already shortened by the formatters; the whole line is capped at $maxLength characters so the
+ * log message fits its column.
+ *
+ * @param list<array{label: string, old: string, new: string}> $changes
+ */
+function lanlistDescribeEditChanges(array $changes, int $maxLength = 1500): string
+{
+    if ($changes === []) {
+        return 'No fields changed.';
+    }
+
+    $parts = [];
+    foreach ($changes as $change) {
+        $parts[] = $change['label'] . ': "' . $change['old'] . '" -> "' . $change['new'] . '"';
+    }
+    $line = 'Changed: ' . implode('; ', $parts);
+
+    if (mb_strlen($line) > $maxLength) {
+        $line = mb_substr($line, 0, $maxLength - 3) . '...';
+    }
+
+    return $line;
 }
 
 /**

@@ -178,6 +178,28 @@ until a moderator approves it again. The response then includes a `note` saying 
 
 **`PATCH /api/v1/venues/{id}`** needs `EDIT_VENUE`, and takes the same fields as create.
 
+### Moderation
+
+The moderator control panel, the random organizer queue and join requests, as JSON. They need
+`MODERATOR` (join requests need `JOIN_REQUESTS`), the same as the pages. Give a service account
+these by putting it in the Moderators group.
+
+| Endpoint | What |
+|---|---|
+| `GET /moderation` | Counts for each list, the site health trend, whether the moderator newsletter will send, and where each list is |
+| `GET /moderation/events-with-issues` | Upcoming events failing a check, with their `issues`, and `canPublish` when the only issue is being unpublished |
+| `GET /moderation/silenced-ticket-warnings` | Events whose "no tickets" warning is silenced, and until when |
+| `GET /moderation/unpublished-organizers` | Organizers waiting for approval |
+| `GET /moderation/organizers-without-events` | Published organizers with no upcoming events, not checked for 60 days |
+| `GET /moderation/queue/next` | A random organizer due a check, with its members, events, and the requests that clear it. `organizer` is `null` when none is due |
+| `GET /moderation/impact` | The moderation team's activity over 30 days, and the caller's own |
+| `GET /moderation/join-requests` | Join requests |
+| `POST /moderation/join-requests/{id}/approve`, `/deny` | Decide one. Approving makes the user a member of the organizer, which lets them edit its events |
+
+The panel's buttons are the existing actions below: publish an event, silence its ticket warning,
+mark an organizer checked or stale, queue a favicon fetch. Approve an organizer with
+`PATCH /organizers/{id}` `{"published": true}` (needs `PUBLISH_ORGANIZERS`).
+
 ### Other actions
 
 The older `/api/v1/` actions also accept tokens, under the same permission checks:
@@ -191,7 +213,15 @@ The older `/api/v1/` actions also accept tokens, under the same permission check
 - `GET /join-requests`
 - the feeds (`/events.json` and the others)
 
-See `src/Api/V1/Routes.php`.
+## OpenAPI document
+
+Every endpoint, with its parameters, request bodies and responses, is described as OpenAPI 3.1 at
+`GET /api/v1/openapi.json` (public), with a copy in [`docs/openapi.json`](openapi.json). An
+operation's `x-lanlist-permission` names the permission it needs, as `GET /me` lists them.
+
+It is built by `src/Api/V1/OpenApi.php`. After changing a route, update that file and run
+`make openapi`. `OpenApiSpecTest` fails if a route is missing from the document or the copy is out
+of date.
 
 ## Example
 
@@ -206,7 +236,7 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application
 
 - **Rate limiting per token.** A runaway agent is stopped by revoking its token.
 - **An MCP server.** It would wrap these endpoints, one tool per endpoint, using a service account
-  token.
+  token. The OpenAPI document gives it each tool's inputs and required permission.
 
 ## Code
 
@@ -215,10 +245,12 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application
 | Tokens | `src/Auth/ServiceTokens.php` |
 | Request authentication | `functionality/service_accounts.php` (called from `includes/common.php`) and `src/Api/TokenAuth.php` |
 | Content API | `src/Api/V1/ContentController.php`, with fields checked by `Input.php` |
+| Moderation API | `src/Api/V1/ModeratorController.php`; join requests in `functionality/join_requests.php` |
+| OpenAPI document | `src/Api/V1/OpenApi.php`, copied to `docs/openapi.json` by `make openapi` |
 | Shared write rules | `functionality/content_writes.php` |
 | Admin page | `public/serviceAccounts.php` |
 | Database | Migration 28 |
-| Tests | `tests/Unit/Auth/ServiceTokensTest.php`, `tests/Unit/Api/InputTest.php`, `tests/Http/ServiceAccountsApiTest.php` |
+| Tests | `tests/Unit/Auth/ServiceTokensTest.php`, `tests/Unit/Api/InputTest.php`, `tests/Http/ServiceAccountsApiTest.php`, `tests/Http/ModeratorApiTest.php`, `tests/Unit/Api/OpenApiSpecTest.php` |
 
 In test mode the database is read-only, so `lanlist_svc_test_<username>` stands in for a token.
 That only works when the process has `LANLIST_TEST_MODE=1`, which only the test server sets.

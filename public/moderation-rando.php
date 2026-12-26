@@ -15,47 +15,24 @@ require_once 'includes/widgets/header.php';
 
 // Marking stale or checked is done with POST buttons (api.organizer.stale, api.organizer.lastChecked).
 
-$sql = 'SELECT o.id FROM organizers o WHERE (o.lastChecked < (now() - INTERVAL 45 day) OR o.lastChecked is null) AND o.assumedStale is NULL AND NOT EXISTS (SELECT 1 FROM events e WHERE e.organizer = o.id AND e.dateStart > now()) ORDER BY rand() LIMIT 1';
-$stmt = $db->prepare($sql);
-$stmt->execute();
+$organizerId = lanlistNextModerationQueueOrganizerId();
 
-$organizers = $stmt->fetchAll();
-
-if (count($organizers) == 0) {
+if ($organizerId === null) {
 	$tpl->assign('message', 'No organizers need moderation at this time!!');
 	$tpl->display('message.tpl');
 	require_once 'includes/widgets/footer.php';
 	exit;
 }
 
-$selectedOrganizer = lanlistPrepareOrganizerModeratorPanel(fetchOrganizer((int) $organizers[0]['id']), $tpl);
+$selectedOrganizer = lanlistPrepareOrganizerModeratorPanel(fetchOrganizer($organizerId), $tpl);
 $selectedOrganizer = lanlistAddOrganizerImageUrls($selectedOrganizer);
 $tpl->assign('associatedUsers', fetchOrganizerAssociatedUsers((int) $selectedOrganizer['id']));
 $tpl->assign('userlist', Session::hasPriv('USERLIST'));
 $tpl->assign('showDormant', true);
 
-$events = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, u.id as uid, u.username, v.id AS venueId, v.title AS venueTitle FROM events e LEFT JOIN venues v ON e.venue = v.id LEFT JOIN users u on e.createdBy = u.id WHERE e.organizer = :organizer ORDER BY e.dateStart DESC';
-$stmt = $db->prepare($events);
-$stmt->execute(['organizer' => $selectedOrganizer['id']]);
-
-$events = $stmt->fetchAll();
-
-$pastEvents = [];
-$futureEvents = [];
-$now = new DateTime();
-
-foreach ($events as $event) {
-	$startDate = $event['dateStart'] ? new DateTime($event['dateStart']) : null;
-
-	if ($startDate && $startDate < $now) {
-		$pastEvents[] = $event;
-	} else {
-		$futureEvents[] = $event;
-	}
-}
-
-$selectedOrganizer['pastEvents'] = $pastEvents;
-$selectedOrganizer['futureEvents'] = $futureEvents;
+$events = lanlistFetchOrganizerEventsForModeration((int) $selectedOrganizer['id']);
+$selectedOrganizer['pastEvents'] = $events['past'];
+$selectedOrganizer['futureEvents'] = $events['future'];
 
 $tpl->assign('organizer', $selectedOrganizer);
 $tpl->display('moderation.tpl');

@@ -1,0 +1,4188 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "lanlist.info API",
+        "version": "1.0.0",
+        "description": "The JSON API of lanlist.info, a list of LAN parties. Made for service accounts (programs such as LLM agents, using a token) and used by the site's own pages (using the session cookie).\n\nSuccess responses have `\"ok\": true`. Failures have `\"ok\": false` and an `error` message, with the HTTP status: 401 not logged in or a bad token, 403 lacking the permission named in `error`, 404 no such item (or one this account may not see), 409 a conflict, 422 invalid fields (listed in `fields`).\n\nDates and times are UTC. Send `YYYY-MM-DD HH:MM` (or `YYYY-MM-DD` for midnight); responses use `YYYY-MM-DD HH:MM:SS`.\n\nRequest bodies are JSON (`Content-Type: application/json`); the older action routes also take form fields. Unknown fields in a create or edit body are refused with 422.\n\nAn operation's `x-lanlist-permission` names the permission it needs, as listed by `GET /me`. Operations without one need only a login, unless their security is empty (public). Some operations check more than one permission, or membership of an organizer; their descriptions say so.\n\nSee docs/service-accounts.md in the repository for service accounts and tokens."
+    },
+    "servers": [
+        {
+            "url": "https://lanlist.info/api/v1"
+        }
+    ],
+    "security": [
+        {
+            "bearerAuth": []
+        },
+        {
+            "sessionCookie": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "account",
+            "description": "Who is calling"
+        },
+        {
+            "name": "events",
+            "description": "LAN party events"
+        },
+        {
+            "name": "organizers",
+            "description": "Groups that run events"
+        },
+        {
+            "name": "venues",
+            "description": "Places events are held"
+        },
+        {
+            "name": "moderation",
+            "description": "The moderator control panel, the organizer queue and join requests"
+        },
+        {
+            "name": "scheduler",
+            "description": "Background jobs and the email outbox"
+        },
+        {
+            "name": "feeds",
+            "description": "Event feeds and exports"
+        },
+        {
+            "name": "meta",
+            "description": "This document"
+        }
+    ],
+    "paths": {
+        "/me": {
+            "get": {
+                "operationId": "getMe",
+                "tags": [
+                    "account"
+                ],
+                "summary": "Who am I",
+                "description": "The calling account: id, username, account type, how it authenticated, its permissions and its own organizer.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Me"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    }
+                }
+            }
+        },
+        "/countries": {
+            "get": {
+                "operationId": "listCountries",
+                "tags": [
+                    "account"
+                ],
+                "summary": "Country names",
+                "description": "The country names venues use. A venue's country must be one of these.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "countries": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "countries"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    }
+                }
+            }
+        },
+        "/events": {
+            "get": {
+                "operationId": "listEvents",
+                "tags": [
+                    "events"
+                ],
+                "summary": "List events",
+                "description": "Events ending on or after `from`, ordered by start date. Shows published events, plus unpublished ones for moderators (with includeUnpublished) and the account's own organizer's.",
+                "parameters": [
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "required": false,
+                        "description": "Events ending on or after this date",
+                        "schema": {
+                            "type": "string",
+                            "default": "today"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "required": false,
+                        "description": "Events starting on or before this date",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "description": "Title contains",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 128
+                        }
+                    },
+                    {
+                        "name": "organizer",
+                        "in": "query",
+                        "required": false,
+                        "description": "Organizer id",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "venue",
+                        "in": "query",
+                        "required": false,
+                        "description": "Venue id",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "country",
+                        "in": "query",
+                        "required": false,
+                        "description": "Venue country, as /countries lists them",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "includeUnpublished",
+                        "in": "query",
+                        "required": false,
+                        "description": "Include unpublished items. Only for moderators; ignored otherwise.",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "description": "Items per page",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "description": "Items to skip; use the previous page's nextOffset",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Event"
+                                            }
+                                        },
+                                        "limit": {
+                                            "type": "integer"
+                                        },
+                                        "offset": {
+                                            "type": "integer"
+                                        },
+                                        "nextOffset": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Offset of the next page; null on the last page"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "items",
+                                        "limit",
+                                        "offset",
+                                        "nextOffset"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createEvent",
+                "tags": [
+                    "events"
+                ],
+                "summary": "Create an event",
+                "description": "Follows the website's rules. With CREATE_EVENTS the event goes to the organizer given (published only if one is given); otherwise to the account's own organizer (published if that organizer is), or to none, unpublished, with the venue dropped.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EventCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event": {
+                                            "$ref": "#/components/schemas/Event"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "event"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/events/{id}": {
+            "get": {
+                "operationId": "getEvent",
+                "tags": [
+                    "events"
+                ],
+                "summary": "Get an event",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event": {
+                                            "$ref": "#/components/schemas/Event"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "event"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "updateEvent",
+                "tags": [
+                    "events"
+                ],
+                "summary": "Edit an event",
+                "description": "Changes only the fields sent; send null to clear one. Needs MODERATE_EVENTS, or membership of the event's organizer. Changing the organizer needs MODERATE_EVENTS. The edit is audit-logged with every changed field, and the organizer's members are emailed.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EventPatch"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event": {
+                                            "$ref": "#/components/schemas/Event"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "event"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "deleteEvent",
+                "tags": [
+                    "events"
+                ],
+                "summary": "Delete an event",
+                "description": "Needs EVENT_DELETE, or membership of the event's organizer.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/events/{id}/publish": {
+            "post": {
+                "operationId": "publishEvent",
+                "tags": [
+                    "events"
+                ],
+                "summary": "Publish or unpublish an event",
+                "description": "Refused (409) when the event can't be published yet, with the reason in `error`.",
+                "x-lanlist-permission": "TOGGLE_EVENT_PUBLISHED",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "published": {
+                                        "type": "boolean",
+                                        "description": "true to publish, false to unpublish; leave out to toggle"
+                                    }
+                                },
+                                "required": [
+                                    "published"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "published": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "doneText": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "published",
+                                        "message",
+                                        "doneText"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    }
+                }
+            }
+        },
+        "/events/{id}/clone": {
+            "post": {
+                "operationId": "cloneEvent",
+                "tags": [
+                    "events"
+                ],
+                "summary": "Clone an event",
+                "description": "Copies the event (dates set to now, title suffixed \" (cloned)\") and its tickets. Needs EVENT_CLONE, or membership of the event's organizer.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "description": "The new event"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "id",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/events/{id}/tickets-not-released": {
+            "post": {
+                "operationId": "markTicketsNotReleased",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Silence the \"no tickets\" warning",
+                "description": "Hides the event's \"No tickets defined\" issue until its next milestone (60, 45, 30, 15 and 0 days before it starts). 409 when no milestone is left.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "until": {
+                                            "$ref": "#/components/schemas/DateTime"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "doneText": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "until",
+                                        "message",
+                                        "doneText"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    }
+                }
+            }
+        },
+        "/organizers": {
+            "get": {
+                "operationId": "listOrganizers",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "List organizers",
+                "description": "Ordered by title. Shows published organizers, plus unpublished ones for moderators (with includeUnpublished) and the account's own.",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "description": "Title contains",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
+                        }
+                    },
+                    {
+                        "name": "includeUnpublished",
+                        "in": "query",
+                        "required": false,
+                        "description": "Include unpublished items. Only for moderators; ignored otherwise.",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "description": "Items per page",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "description": "Items to skip; use the previous page's nextOffset",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Organizer"
+                                            }
+                                        },
+                                        "limit": {
+                                            "type": "integer"
+                                        },
+                                        "offset": {
+                                            "type": "integer"
+                                        },
+                                        "nextOffset": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Offset of the next page; null on the last page"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "items",
+                                        "limit",
+                                        "offset",
+                                        "nextOffset"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createOrganizer",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "Create an organizer",
+                "description": "With CREATE_ORGANIZERS it is published. Without it, it is unpublished and becomes the account's own organizer; 409 if the account already has one.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrganizerCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "organizer": {
+                                            "$ref": "#/components/schemas/Organizer"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "organizer"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}": {
+            "get": {
+                "operationId": "getOrganizer",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "Get an organizer",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "organizer": {
+                                            "$ref": "#/components/schemas/Organizer"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "organizer"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "updateOrganizer",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "Edit an organizer",
+                "description": "Changes only the fields sent. Needs EDIT_ORGANIZER or MODERATOR, or membership of the organizer. `published` needs PUBLISH_ORGANIZERS, `assumedStale` MODERATOR, `lppsAdminDisabled` LPPS admin rights. An edit without PUBLISH_ORGANIZERS unpublishes the organizer until a moderator approves it again (the response then has a `note`).",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrganizerPatch"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "organizer": {
+                                            "$ref": "#/components/schemas/Organizer"
+                                        },
+                                        "note": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "organizer",
+                                        "note"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "deleteOrganizer",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "Delete an organizer",
+                "x-lanlist-permission": "DELETE_ORGANIZER",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/last-checked": {
+            "post": {
+                "operationId": "markOrganizerChecked",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Mark an organizer checked",
+                "description": "Records that a moderator checked the organizer and found no events to add; it leaves the queue for 45 days.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "lastChecked": {
+                                            "$ref": "#/components/schemas/NullableDateTime"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "message",
+                                        "lastChecked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/stale": {
+            "post": {
+                "operationId": "markOrganizerStale",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Mark an organizer stale",
+                "description": "Sets assumedStale, which takes the organizer out of the queue and stops its reminder emails.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/inactive": {
+            "post": {
+                "operationId": "markOrganizerInactive",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "Mark an organizer inactive",
+                "description": "The organizer is not planning more events. Needs EDIT_ORGANIZER or MODERATOR, or membership of the organizer. 409 while it has upcoming events.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/active": {
+            "post": {
+                "operationId": "markOrganizerActive",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "Mark an organizer active again",
+                "description": "Undoes inactive or stale. Same permissions as inactive.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/banner": {
+            "post": {
+                "operationId": "uploadOrganizerBanner",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "Upload an organizer banner",
+                "description": "Replaces the banner. Needs EDIT_ORGANIZER or MODERATOR, or membership of the organizer.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "banner": {
+                                        "type": "string",
+                                        "contentMediaType": "image/*",
+                                        "description": "The image file"
+                                    }
+                                },
+                                "required": [
+                                    "banner"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "logoUrl": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "message",
+                                        "logoUrl"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/favicon-fetch": {
+            "post": {
+                "operationId": "fetchOrganizerFavicon",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Queue a favicon fetch",
+                "description": "Starts a background job that fetches the organizer's favicon from its website. 409 if one is already queued; 502 or 503 if the job runner is unavailable.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "502": {
+                        "$ref": "#/components/responses/ServerError"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/venues": {
+            "get": {
+                "operationId": "listVenues",
+                "tags": [
+                    "venues"
+                ],
+                "summary": "List venues",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "description": "Title contains",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 48
+                        }
+                    },
+                    {
+                        "name": "country",
+                        "in": "query",
+                        "required": false,
+                        "description": "Country, as /countries lists them",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "description": "Items per page",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "description": "Items to skip; use the previous page's nextOffset",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Venue"
+                                            }
+                                        },
+                                        "limit": {
+                                            "type": "integer"
+                                        },
+                                        "offset": {
+                                            "type": "integer"
+                                        },
+                                        "nextOffset": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Offset of the next page; null on the last page"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "items",
+                                        "limit",
+                                        "offset",
+                                        "nextOffset"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createVenue",
+                "tags": [
+                    "venues"
+                ],
+                "summary": "Create a venue",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VenueCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "venue": {
+                                            "$ref": "#/components/schemas/Venue"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "venue"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/venues/{id}": {
+            "get": {
+                "operationId": "getVenue",
+                "tags": [
+                    "venues"
+                ],
+                "summary": "Get a venue",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The venue's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "venue": {
+                                            "$ref": "#/components/schemas/Venue"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "venue"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "updateVenue",
+                "tags": [
+                    "venues"
+                ],
+                "summary": "Edit a venue",
+                "description": "Changes only the fields sent.",
+                "x-lanlist-permission": "EDIT_VENUE",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The venue's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VenuePatch"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "venue": {
+                                            "$ref": "#/components/schemas/Venue"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "venue"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/moderation": {
+            "get": {
+                "operationId": "getModerationSummary",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Moderator control panel summary",
+                "description": "How many items each moderation list has, the site health trend, whether the moderator newsletter will send, and where each list is. `counts.joinRequests` is null without JOIN_REQUESTS.",
+                "x-lanlist-permission": "MODERATOR",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ModerationSummary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/events-with-issues": {
+            "get": {
+                "operationId": "listEventsWithIssues",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Upcoming events with issues",
+                "description": "Upcoming events that fail a check: not published, no website, no organizer, organizer not published, no number of seats, no tickets, too short. Ordered by start date. `canPublish` is true when the only issue is that the event is unpublished: publish it with POST /events/{id}/publish. For \"No tickets defined for event\", add tickets or POST /events/{id}/tickets-not-released.",
+                "x-lanlist-permission": "MODERATOR",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ModerationEvent"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "items"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/silenced-ticket-warnings": {
+            "get": {
+                "operationId": "listSilencedTicketWarnings",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Events with the ticket warning silenced",
+                "description": "Published upcoming events without tickets whose warning is silenced, soonest to expire first.",
+                "x-lanlist-permission": "MODERATOR",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/SilencedTicketWarning"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "items"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/unpublished-organizers": {
+            "get": {
+                "operationId": "listUnpublishedOrganizers",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Organizers waiting for approval",
+                "description": "Unpublished organizers, by title. Approve one with PATCH /organizers/{id} {\"published\": true} (needs PUBLISH_ORGANIZERS).",
+                "x-lanlist-permission": "MODERATOR",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ModerationOrganizer"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "items"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/organizers-without-events": {
+            "get": {
+                "operationId": "listOrganizersWithoutEvents",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Published organizers without upcoming events",
+                "description": "Published, not stale, no event finishing in the future, and not checked for 60 days; least recently checked first. For each: add its next event, mark it checked, or mark it stale.",
+                "x-lanlist-permission": "MODERATOR",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ModerationOrganizer"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "items"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/queue/next": {
+            "get": {
+                "operationId": "getNextQueueOrganizer",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Next organizer in the moderation queue",
+                "description": "A random organizer not checked for 45 days, not stale, with no upcoming events, with its members and events and the actions that clear it. `organizer` is null when none is due. Each call may return a different organizer.",
+                "x-lanlist-permission": "MODERATOR",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ModerationQueueItem"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/impact": {
+            "get": {
+                "operationId": "getModeratorImpact",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Moderator impact",
+                "description": "The site health trend, the moderation team's activity over 30 days, and the calling account's own (with its recent actions).",
+                "x-lanlist-permission": "MODERATOR",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ModeratorImpact"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/join-requests": {
+            "get": {
+                "operationId": "listJoinRequests",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Join requests",
+                "description": "Users asking to become members of an organizer. Check the user plausibly belongs to it before approving: membership lets them edit its events.",
+                "x-lanlist-permission": "JOIN_REQUESTS",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JoinRequest"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "items"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/join-requests/{id}/approve": {
+            "post": {
+                "operationId": "approveJoinRequest",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Approve a join request",
+                "description": "Makes the user a member of the organizer (replacing any organizer they had) and removes the request.",
+                "x-lanlist-permission": "JOIN_REQUESTS",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The join request's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JoinRequestDecision"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/moderation/join-requests/{id}/deny": {
+            "post": {
+                "operationId": "denyJoinRequest",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Deny a join request",
+                "description": "Removes the request without making the user a member.",
+                "x-lanlist-permission": "JOIN_REQUESTS",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The join request's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JoinRequestDecision"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/join-requests": {
+            "get": {
+                "operationId": "listJoinRequestsLegacy",
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Join requests (older shape)",
+                "description": "A bare array of `{organization, uid}`, kept for older callers. Use /moderation/join-requests.",
+                "deprecated": true,
+                "x-lanlist-permission": "JOIN_REQUESTS",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "organization": {
+                                                "type": "integer"
+                                            },
+                                            "uid": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": [
+                                            "organization",
+                                            "uid"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/inline-edit": {
+            "post": {
+                "operationId": "inlineEdit",
+                "tags": [
+                    "organizers"
+                ],
+                "summary": "Change one organizer field",
+                "description": "The quick edits on the moderation panel. Fields: `discordInviteUrl` (needs edit rights on the organizer) and `published` (needs PUBLISH_ORGANIZERS or MODERATOR). PATCH /organizers/{id} does the same and more.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "entity": {
+                                        "type": "string",
+                                        "enum": [
+                                            "organizer"
+                                        ]
+                                    },
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "field": {
+                                        "type": "string",
+                                        "enum": [
+                                            "discordInviteUrl",
+                                            "published"
+                                        ]
+                                    },
+                                    "value": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "entity",
+                                    "id",
+                                    "field",
+                                    "value"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "entity": {
+                                            "type": "string"
+                                        },
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "field": {
+                                            "type": "string"
+                                        },
+                                        "value": {
+                                            "type": "string"
+                                        },
+                                        "display": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "entity",
+                                        "id",
+                                        "field",
+                                        "value",
+                                        "display"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/async-jobs/{id}/abandon": {
+            "post": {
+                "operationId": "abandonAsyncJob",
+                "tags": [
+                    "scheduler"
+                ],
+                "summary": "Abandon a background job",
+                "description": "409 for a completed job.",
+                "x-lanlist-permission": "SCHEDULER_LIST",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The job's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    }
+                }
+            }
+        },
+        "/email-outbox/{id}/retry": {
+            "post": {
+                "operationId": "retryEmail",
+                "tags": [
+                    "scheduler"
+                ],
+                "summary": "Retry an email",
+                "description": "Queues a failed email for another attempt.",
+                "x-lanlist-permission": "SCHEDULER_LIST",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The email's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    }
+                }
+            }
+        },
+        "/events.{format}": {
+            "get": {
+                "operationId": "eventsFeed",
+                "tags": [
+                    "feeds"
+                ],
+                "summary": "Upcoming published events feed",
+                "description": "Public. json: an array of {id, title, dateStart, dateFinish, organizer}; rss; ical; csv.",
+                "security": [],
+                "parameters": [
+                    {
+                        "name": "format",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "json",
+                                "rss",
+                                "ical",
+                                "csv"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "includePast",
+                        "in": "query",
+                        "required": false,
+                        "description": "Include finished events",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The feed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "application/rss+xml": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/calendar": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/logs.{format}": {
+            "get": {
+                "operationId": "logsExport",
+                "tags": [
+                    "feeds"
+                ],
+                "summary": "Recent logs export",
+                "description": "The latest 3000 log entries.",
+                "x-lanlist-permission": "VIEW_LOGS",
+                "parameters": [
+                    {
+                        "name": "format",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "csv"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "CSV",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/openapi.json": {
+            "get": {
+                "operationId": "getOpenApi",
+                "tags": [
+                    "meta"
+                ],
+                "summary": "This document",
+                "description": "Public.",
+                "security": [],
+                "responses": {
+                    "200": {
+                        "description": "OpenAPI 3.1",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "A service account token, `lanlist_svc_...`. Issued by an admin at /service-accounts. Token requests need no CSRF token and always get JSON."
+            },
+            "sessionCookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "lanlistUser",
+                "description": "The website's login session."
+            },
+            "csrfToken": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-CSRF-Token",
+                "description": "With the session cookie, every request that is not GET needs the page's CSRF token (`<meta name=\"csrf-token\">`). Not used with a bearer token."
+            }
+        },
+        "responses": {
+            "BadRequest": {
+                "description": "The request could not be read",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Unauthorized": {
+                "description": "Not logged in, or the token is bad, expired or revoked",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Forbidden": {
+                "description": "Lacking the permission named in error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "NotFound": {
+                "description": "No such item, or one this account may not see",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Conflict": {
+                "description": "Not done; error says why",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Invalid": {
+                "description": "Invalid fields",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        }
+                    }
+                }
+            },
+            "ServerError": {
+                "description": "Could not be done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "DateTime": {
+                "type": "string",
+                "description": "`YYYY-MM-DD HH:MM:SS`, UTC",
+                "examples": [
+                    "2027-03-12 18:00:00"
+                ]
+            },
+            "NullableDateTime": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "`YYYY-MM-DD HH:MM:SS`, UTC, or null"
+            },
+            "Error": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": false
+                    },
+                    "error": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "error"
+                ]
+            },
+            "ValidationError": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": false
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "fields": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "Each invalid field, and what is wrong with it"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "error",
+                    "fields"
+                ]
+            },
+            "ActionResult": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "message"
+                ]
+            },
+            "Me": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "username": {
+                        "type": "string"
+                    },
+                    "accountType": {
+                        "type": "string",
+                        "enum": [
+                            "human",
+                            "service"
+                        ]
+                    },
+                    "authenticatedWith": {
+                        "type": "string",
+                        "enum": [
+                            "token",
+                            "session"
+                        ]
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "organizer": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/OrganizerRef"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "ok",
+                    "id",
+                    "username",
+                    "accountType",
+                    "authenticatedWith",
+                    "permissions",
+                    "organizer"
+                ]
+            },
+            "OrganizerRef": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "published"
+                ]
+            },
+            "VenueRef": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lat": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "lng": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "country",
+                    "lat",
+                    "lng"
+                ]
+            },
+            "Event": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "Its page on lanlist.info"
+                    },
+                    "dateStart": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "dateFinish": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "website": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "organizer": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/OrganizerRef"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "venue": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/VenueRef"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "showers": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "showersText": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "sleeping": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "sleepingText": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "alcohol": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "alcoholText": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "smoking": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "smokingText": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ageRestrictions": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "numberOfSeats": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "networkMbps": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "internetMbps": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "ticketsNotReleasedUntil": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    },
+                    "blurb": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "createdDate": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "published",
+                    "url",
+                    "dateStart",
+                    "dateFinish",
+                    "website",
+                    "organizer",
+                    "venue",
+                    "showers",
+                    "showersText",
+                    "sleeping",
+                    "sleepingText",
+                    "alcohol",
+                    "alcoholText",
+                    "smoking",
+                    "smokingText",
+                    "ageRestrictions",
+                    "numberOfSeats",
+                    "networkMbps",
+                    "internetMbps",
+                    "ticketsNotReleasedUntil",
+                    "blurb",
+                    "createdDate"
+                ]
+            },
+            "EventCreate": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 128
+                    },
+                    "dateStart": {
+                        "type": "string",
+                        "description": "`YYYY-MM-DD HH:MM` or `YYYY-MM-DD`, UTC",
+                        "examples": [
+                            "2027-03-12 18:00"
+                        ]
+                    },
+                    "dateFinish": {
+                        "type": "string",
+                        "description": "`YYYY-MM-DD HH:MM` or `YYYY-MM-DD`, UTC",
+                        "examples": [
+                            "2027-03-12 18:00"
+                        ]
+                    },
+                    "website": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "description": "An http(s) URL"
+                    },
+                    "venue": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "organizer": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Only with CREATE_EVENTS"
+                    }
+                },
+                "required": [
+                    "title",
+                    "dateStart",
+                    "dateFinish"
+                ]
+            },
+            "EventPatch": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 128
+                    },
+                    "dateStart": {
+                        "type": "string",
+                        "description": "`YYYY-MM-DD HH:MM` or `YYYY-MM-DD`, UTC",
+                        "examples": [
+                            "2027-03-12 18:00"
+                        ]
+                    },
+                    "dateFinish": {
+                        "type": "string",
+                        "description": "`YYYY-MM-DD HH:MM` or `YYYY-MM-DD`, UTC",
+                        "examples": [
+                            "2027-03-12 18:00"
+                        ]
+                    },
+                    "website": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 256
+                    },
+                    "venue": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "organizer": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Only with MODERATE_EVENTS. A published event must keep an organizer."
+                    },
+                    "showers": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "enum": [
+                            0,
+                            1,
+                            2,
+                            null
+                        ],
+                        "description": "0 not at venue, 1 at venue, 2 in private rooms"
+                    },
+                    "sleeping": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "enum": [
+                            0,
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            null
+                        ],
+                        "description": "See sleepingText in responses"
+                    },
+                    "alcohol": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "enum": [
+                            0,
+                            1,
+                            2,
+                            3,
+                            null
+                        ],
+                        "description": "See alcoholText in responses"
+                    },
+                    "smoking": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "enum": [
+                            0,
+                            1,
+                            null
+                        ],
+                        "description": "0 outside the venue, 1 smoking area"
+                    },
+                    "ageRestrictions": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "Over 18s Only",
+                            "Under 18s must be accompanied",
+                            "Under 18s require parents consent",
+                            null
+                        ]
+                    },
+                    "numberOfSeats": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100000
+                    },
+                    "networkMbps": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 1000000
+                    },
+                    "internetMbps": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 1000000
+                    },
+                    "blurb": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20000
+                    }
+                }
+            },
+            "Organizer": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "websiteUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "steamGroupUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "discordInviteUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "genericEmail": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lppsUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "blurb": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assumedStale": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    },
+                    "lastChecked": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    },
+                    "useFavicon": {
+                        "type": "boolean"
+                    },
+                    "faviconRefetch": {
+                        "type": "boolean"
+                    },
+                    "lppsAdminDisabled": {
+                        "type": "boolean"
+                    },
+                    "created": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "published",
+                    "url",
+                    "websiteUrl",
+                    "steamGroupUrl",
+                    "discordInviteUrl",
+                    "genericEmail",
+                    "lppsUrl",
+                    "blurb",
+                    "assumedStale",
+                    "lastChecked",
+                    "useFavicon",
+                    "faviconRefetch",
+                    "lppsAdminDisabled",
+                    "created"
+                ]
+            },
+            "OrganizerCreate": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32,
+                        "description": "Unique"
+                    },
+                    "websiteUrl": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "blurb": {
+                        "type": "string",
+                        "maxLength": 1024
+                    }
+                },
+                "required": [
+                    "title"
+                ]
+            },
+            "OrganizerPatch": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                    },
+                    "websiteUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "blurb": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1024
+                    },
+                    "genericEmail": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 128,
+                        "format": "email"
+                    },
+                    "steamGroupUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "discordInviteUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "lppsUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 512
+                    },
+                    "useFavicon": {
+                        "type": "boolean"
+                    },
+                    "faviconRefetch": {
+                        "type": "boolean"
+                    },
+                    "published": {
+                        "type": "boolean",
+                        "description": "Needs PUBLISH_ORGANIZERS"
+                    },
+                    "assumedStale": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Needs MODERATOR. A date, or null"
+                    },
+                    "lppsAdminDisabled": {
+                        "type": "boolean",
+                        "description": "Needs LPPS admin rights"
+                    }
+                }
+            },
+            "Venue": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lat": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "lng": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "url",
+                    "country",
+                    "lat",
+                    "lng"
+                ]
+            },
+            "VenueCreate": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48
+                    },
+                    "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                    },
+                    "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                    },
+                    "country": {
+                        "type": "string",
+                        "description": "A name from GET /countries"
+                    }
+                },
+                "required": [
+                    "title",
+                    "lat",
+                    "lng",
+                    "country"
+                ]
+            },
+            "VenuePatch": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48
+                    },
+                    "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                    },
+                    "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                    },
+                    "country": {
+                        "type": "string",
+                        "description": "A name from GET /countries"
+                    }
+                }
+            },
+            "SiteHealth": {
+                "type": "object",
+                "properties": {
+                    "currentIssueCount": {
+                        "type": "integer",
+                        "description": "Events with issues, unpublished organizers and organizers without events"
+                    },
+                    "issueCount7DaysAgo": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "issueCount30DaysAgo": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "delta7Days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "delta30Days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "trend7Days": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "trend30Days": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "currentIssueCount",
+                    "issueCount7DaysAgo",
+                    "issueCount30DaysAgo",
+                    "delta7Days",
+                    "delta30Days",
+                    "trend7Days",
+                    "trend30Days"
+                ]
+            },
+            "ModerationSummary": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "generatedAt": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "counts": {
+                        "type": "object",
+                        "properties": {
+                            "eventsWithIssues": {
+                                "type": "integer"
+                            },
+                            "silencedTicketWarnings": {
+                                "type": "integer"
+                            },
+                            "unpublishedOrganizers": {
+                                "type": "integer"
+                            },
+                            "organizersWithoutEvents": {
+                                "type": "integer"
+                            },
+                            "joinRequests": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Null without JOIN_REQUESTS"
+                            }
+                        },
+                        "required": [
+                            "eventsWithIssues",
+                            "silencedTicketWarnings",
+                            "unpublishedOrganizers",
+                            "organizersWithoutEvents",
+                            "joinRequests"
+                        ]
+                    },
+                    "siteHealth": {
+                        "$ref": "#/components/schemas/SiteHealth"
+                    },
+                    "newsletterWillSend": {
+                        "type": "boolean",
+                        "description": "Whether the next moderator newsletter run sends (it does when there are issues)"
+                    },
+                    "lists": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "Where each list is"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "generatedAt",
+                    "counts",
+                    "siteHealth",
+                    "newsletterWillSend",
+                    "lists"
+                ]
+            },
+            "ModerationEvent": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "dateStart": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "dateFinish": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "organizer": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "title": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "title"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "issues": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "ticketsMissing": {
+                        "type": "boolean"
+                    },
+                    "canPublish": {
+                        "type": "boolean"
+                    },
+                    "ticketsNotReleasedUntil": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "published",
+                    "url",
+                    "dateStart",
+                    "dateFinish",
+                    "organizer",
+                    "issues",
+                    "ticketsMissing",
+                    "canPublish",
+                    "ticketsNotReleasedUntil"
+                ]
+            },
+            "SilencedTicketWarning": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "dateStart": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "dateFinish": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "organizer": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "title": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "title"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "ticketsNotReleasedUntil": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "daysRemaining": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "published",
+                    "url",
+                    "dateStart",
+                    "dateFinish",
+                    "organizer",
+                    "ticketsNotReleasedUntil",
+                    "daysRemaining"
+                ]
+            },
+            "ModerationOrganizer": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "websiteUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lastChecked": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    },
+                    "assumedStale": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    },
+                    "membersWithEmail": {
+                        "type": "integer",
+                        "description": "Members who can be emailed"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "published",
+                    "url",
+                    "websiteUrl",
+                    "lastChecked",
+                    "assumedStale",
+                    "membersWithEmail"
+                ]
+            },
+            "ModerationQueueItem": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "organizer": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "title": {
+                                        "type": "string"
+                                    },
+                                    "published": {
+                                        "type": "boolean"
+                                    },
+                                    "url": {
+                                        "type": "string"
+                                    },
+                                    "websiteUrl": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "steamGroupUrl": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "discordInviteUrl": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "lastChecked": {
+                                        "$ref": "#/components/schemas/NullableDateTime"
+                                    },
+                                    "assumedStale": {
+                                        "$ref": "#/components/schemas/NullableDateTime"
+                                    },
+                                    "members": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "username": {
+                                                    "type": "string"
+                                                },
+                                                "lastLogin": {
+                                                    "$ref": "#/components/schemas/NullableDateTime"
+                                                },
+                                                "dormant": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "username",
+                                                "lastLogin",
+                                                "dormant"
+                                            ]
+                                        }
+                                    },
+                                    "pastEvents": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/QueueEvent"
+                                        }
+                                    },
+                                    "futureEvents": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/QueueEvent"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "title",
+                                    "published",
+                                    "url",
+                                    "websiteUrl",
+                                    "steamGroupUrl",
+                                    "discordInviteUrl",
+                                    "lastChecked",
+                                    "assumedStale",
+                                    "members",
+                                    "pastEvents",
+                                    "futureEvents"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "actions": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "The requests that act on this organizer"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "organizer"
+                ]
+            },
+            "QueueEvent": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    },
+                    "dateStart": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    },
+                    "dateFinish": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    },
+                    "venue": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "title": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "title"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "createdBy": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "username": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "username"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "published",
+                    "dateStart",
+                    "dateFinish",
+                    "venue",
+                    "createdBy"
+                ]
+            },
+            "ModeratorImpact": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "generatedAt": {
+                        "$ref": "#/components/schemas/DateTime"
+                    },
+                    "siteHealth": {
+                        "$ref": "#/components/schemas/SiteHealth"
+                    },
+                    "team": {
+                        "type": "object",
+                        "properties": {
+                            "days": {
+                                "type": "integer"
+                            },
+                            "activeModerators": {
+                                "type": "integer"
+                            },
+                            "totalModerators": {
+                                "type": "integer"
+                            },
+                            "totalActions": {
+                                "type": "integer"
+                            },
+                            "organizersChecked": {
+                                "type": "integer"
+                            },
+                            "joinRequestsHandled": {
+                                "type": "integer"
+                            },
+                            "issuesAddressed": {
+                                "type": "integer"
+                            },
+                            "byModerator": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "username": {
+                                            "type": "string"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        },
+                                        "organizersChecked": {
+                                            "type": "integer"
+                                        },
+                                        "joinRequests": {
+                                            "type": "integer"
+                                        },
+                                        "issuesAddressed": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "username",
+                                        "total",
+                                        "organizersChecked",
+                                        "joinRequests",
+                                        "issuesAddressed"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "days",
+                            "activeModerators",
+                            "totalModerators",
+                            "totalActions",
+                            "organizersChecked",
+                            "joinRequestsHandled",
+                            "issuesAddressed",
+                            "byModerator"
+                        ]
+                    },
+                    "personal": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "username": {
+                                        "type": "string"
+                                    },
+                                    "userId": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "days": {
+                                        "type": "integer"
+                                    },
+                                    "totalActions": {
+                                        "type": "integer"
+                                    },
+                                    "organizersChecked": {
+                                        "type": "integer"
+                                    },
+                                    "joinRequestsHandled": {
+                                        "type": "integer"
+                                    },
+                                    "issuesAddressed": {
+                                        "type": "integer"
+                                    },
+                                    "recentActions": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "eventType": {
+                                                    "type": "string"
+                                                },
+                                                "timestamp": {
+                                                    "$ref": "#/components/schemas/DateTime"
+                                                },
+                                                "content": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "eventType",
+                                                "timestamp",
+                                                "content",
+                                                "label"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "username",
+                                    "userId",
+                                    "days",
+                                    "totalActions",
+                                    "organizersChecked",
+                                    "joinRequestsHandled",
+                                    "issuesAddressed",
+                                    "recentActions"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "ok",
+                    "generatedAt",
+                    "siteHealth",
+                    "team",
+                    "personal"
+                ]
+            },
+            "JoinRequest": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "user": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "username": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "username"
+                        ]
+                    },
+                    "organizer": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "title": {
+                                "type": "string"
+                            },
+                            "websiteUrl": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "url": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "title",
+                            "websiteUrl",
+                            "url"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "user",
+                    "organizer"
+                ]
+            },
+            "JoinRequestDecision": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "user": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "username": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "username"
+                        ]
+                    },
+                    "organizer": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "title": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "title"
+                        ]
+                    }
+                },
+                "required": [
+                    "ok",
+                    "message",
+                    "user",
+                    "organizer"
+                ]
+            }
+        }
+    }
+}

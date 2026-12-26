@@ -57,6 +57,21 @@ final class Routes
             $r->addRoute('GET', '/venues/' . $id, $api('showVenue'));
             $r->addRoute('PATCH', '/venues/' . $id, $api('updateVenue'));
 
+            // The moderator control panel (ModeratorController): MODERATOR, and JOIN_REQUESTS for join requests.
+            $r->addRoute('GET', '/moderation', $api('moderationSummary'));
+            $r->addRoute('GET', '/moderation/events-with-issues', $api('moderationEventsWithIssues'));
+            $r->addRoute('GET', '/moderation/silenced-ticket-warnings', $api('moderationSilencedTicketWarnings'));
+            $r->addRoute('GET', '/moderation/unpublished-organizers', $api('moderationUnpublishedOrganizers'));
+            $r->addRoute('GET', '/moderation/organizers-without-events', $api('moderationOrganizersWithoutEvents'));
+            $r->addRoute('GET', '/moderation/queue/next', $api('moderationQueueNext'));
+            $r->addRoute('GET', '/moderation/impact', $api('moderationImpact'));
+            $r->addRoute('GET', '/moderation/join-requests', $api('moderationJoinRequests'));
+            $r->addRoute('POST', '/moderation/join-requests/' . $id . '/approve', $api('approveJoinRequest'));
+            $r->addRoute('POST', '/moderation/join-requests/' . $id . '/deny', $api('denyJoinRequest'));
+
+            // This API described as OpenAPI 3.1 (OpenApi.php; a copy is docs/openapi.json). Public.
+            $r->addRoute('GET', '/openapi.json', $api('openApi'));
+
             $r->addRoute('GET', '/events.{format:' . implode('|', FeedsController::EVENT_FORMATS) . '}', $api('eventsFeed'));
             $r->addRoute('GET', '/logs.{format:' . implode('|', FeedsController::LOG_FORMATS) . '}', $api('logs'));
         });
@@ -248,5 +263,71 @@ final class Routes
     public static function updateVenue(array $vars, Request $request): Result
     {
         return (new ContentController())->updateVenue((int) $vars['id'], $request);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationSummary(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->summary();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationEventsWithIssues(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->eventsWithIssues();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationSilencedTicketWarnings(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->silencedTicketWarnings();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationUnpublishedOrganizers(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->unpublishedOrganizers();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationOrganizersWithoutEvents(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->organizersWithoutEvents();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationQueueNext(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->queueNext();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationImpact(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->impact();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationJoinRequests(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->joinRequests();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function approveJoinRequest(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->approveJoinRequest((int) $vars['id']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function denyJoinRequest(array $vars, Request $request): Result
+    {
+        return (new ModeratorController())->denyJoinRequest((int) $vars['id']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function openApi(array $vars, Request $request): Result
+    {
+        return Result::raw(OpenApi::json(), ['Content-Type' => 'application/json', 'Access-Control-Allow-Origin' => '*']);
     }
 }

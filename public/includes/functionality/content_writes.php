@@ -99,9 +99,10 @@ function lanlistUpdateEvent(int $eventId, array $fields): void
     $stmt->execute();
 
     $after = lanlistFetchEventRow($eventId);
-    lanlistSendEventEditNotifications($eventId, Session::getUser()->getUsername(), lanlistCollectEventEditChanges($before, $after));
+    $changes = lanlistCollectEventEditChanges($before, $after ?? []);
+    lanlistSendEventEditNotifications($eventId, Session::getUser()->getUsername(), $changes);
 
-    Logger::messageAudit('Event ' . $fields['title'] . ' (' . $eventId . ') edited by: ' . Session::getUser()->getUsername(), 'EDIT_EVENT');
+    Logger::messageAudit('Event ' . $fields['title'] . ' (' . $eventId . ') edited by: ' . Session::getUser()->getUsername() . '. ' . lanlistDescribeEditChanges($changes), 'EDIT_EVENT');
 }
 
 /** @return array<string, mixed>|null the events row as stored */

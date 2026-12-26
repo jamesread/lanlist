@@ -108,7 +108,7 @@ function logMessageToDatabase($priority, $content, $eventType, $metadata = null)
 
     $stmtLog = $db->prepare('INSERT INTO logs (priority, content, eventType, relatedUser, relatedOrganizer, timestamp) VALUES (:priority, :content, :eventType, :relatedUser, :relatedOrganizer, now()) ');
     $stmtLog->bindValue(':priority', $priority);
-    $stmtLog->bindValue(':content', $content);
+    $stmtLog->bindValue(':content', mb_substr((string) $content, 0, 2048)); // logs.content is varchar(2048)
     $stmtLog->bindValue(':eventType', $eventType);
     if ($relatedUser === null) {
         $stmtLog->bindValue(':relatedUser', null, \PDO::PARAM_NULL);

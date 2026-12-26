@@ -17,3 +17,7 @@ test-router:
 # The crawler scripts' URL guard (scripts/safe_fetch.py).
 test-python:
 	python3 -I -m unittest discover -s tests/python
+
+# docs/openapi.json, the copy of GET /api/v1/openapi.json (src/Api/V1/OpenApi.php).
+openapi:
+	php -r 'require "vendor/autoload.php"; echo Lanlist\Api\V1\OpenApi::json();' > docs/openapi.json

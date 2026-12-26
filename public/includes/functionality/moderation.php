@@ -99,3 +99,42 @@ function lanlistPrepareOrganizerModeratorPanel(array $organizer, \libAllure\Temp
     return $organizer;
 }
 
+
+/**
+ * A random organizer for the moderation queue (moderation-rando.php, GET /api/v1/moderation/queue/next):
+ * not checked for 45 days, not stale, and with no upcoming events. Null when none is due.
+ */
+function lanlistNextModerationQueueOrganizerId(): ?int
+{
+    global $db;
+
+    $sql = 'SELECT o.id FROM organizers o WHERE (o.lastChecked < (now() - INTERVAL 45 day) OR o.lastChecked is null) AND o.assumedStale is NULL AND NOT EXISTS (SELECT 1 FROM events e WHERE e.organizer = o.id AND e.dateStart > now()) ORDER BY rand() LIMIT 1';
+    $stmt = $db->prepare($sql);
+    $stmt->execute();
+    $id = $stmt->fetchColumn();
+
+    return $id === false ? null : (int) $id;
+}
+
+/**
+ * The organizer's events, newest first, split into past (started) and future (not started, or no start date).
+ *
+ * @return array{past: list<array<string, mixed>>, future: list<array<string, mixed>>}
+ */
+function lanlistFetchOrganizerEventsForModeration(int $organizerId): array
+{
+    global $db;
+
+    $sql = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, e.published, u.id as uid, u.username, v.id AS venueId, v.title AS venueTitle FROM events e LEFT JOIN venues v ON e.venue = v.id LEFT JOIN users u on e.createdBy = u.id WHERE e.organizer = :organizer ORDER BY e.dateStart DESC';
+    $stmt = $db->prepare($sql);
+    $stmt->execute(['organizer' => $organizerId]);
+
+    $split = ['past' => [], 'future' => []];
+    $now = new DateTime();
+    foreach ($stmt->fetchAll() as $event) {
+        $startDate = $event['dateStart'] ? new DateTime($event['dateStart']) : null;
+        $split[$startDate && $startDate < $now ? 'past' : 'future'][] = $event;
+    }
+
+    return $split;
+}
