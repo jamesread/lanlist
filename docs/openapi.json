@@ -44,6 +44,10 @@
             "description": "The moderator control panel, the organizer queue and join requests"
         },
         {
+            "name": "contacts",
+            "description": "Organizer contact details found by crawlers, with where each was found. Never public. Moderators approve email addresses before the site emails them"
+        },
+        {
             "name": "comments",
             "description": "Moderator comments on events and organizers, and each moderator's inbox of unread comments. Moderators and admins only"
         },
@@ -2351,6 +2355,323 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/contacts": {
+            "get": {
+                "operationId": "listOrganizerContacts",
+                "tags": [
+                    "contacts"
+                ],
+                "summary": "An organizer's contacts",
+                "description": "Its contact details, oldest first, with their status and source. Needs ADD_ORGANIZER_CONTACTS, MODERATOR, or the right to edit the organizer.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "addOrganizerContact",
+                "tags": [
+                    "contacts"
+                ],
+                "summary": "Add a contact to an organizer",
+                "description": "Adds an email address, phone number or contact page, with the page it was found on (sourceUrl; required unless you are a moderator or a member of the organizer). Contacts from moderators and members are approved; others wait for a moderator. Only approved email addresses get email: one \"claim your listing\" invitation while the organizer is listed and has no members. A contact the organizer already has is returned with 200 and created: false. Same permissions as the list.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Already there",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactAdded"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Added",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactAdded"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/moderation/contacts": {
+            "get": {
+                "operationId": "listContactsForReview",
+                "tags": [
+                    "contacts"
+                ],
+                "summary": "Contacts to review",
+                "description": "Contacts with a status: pending (the default, oldest first), approved or rejected (newest first).",
+                "x-lanlist-permission": "MODERATOR",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "description": "Which",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                            ],
+                            "default": "pending"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "description": "How many",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500,
+                            "default": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactQueue"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/contacts/{id}/approve": {
+            "post": {
+                "operationId": "approveContact",
+                "tags": [
+                    "contacts"
+                ],
+                "summary": "Approve a contact",
+                "description": "Approve an email address only if it is plainly the organizer's (a group or event address, or one it publishes for contact), not a person's private address.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The contact's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactReviewed"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/moderation/contacts/{id}/reject": {
+            "post": {
+                "operationId": "rejectContact",
+                "tags": [
+                    "contacts"
+                ],
+                "summary": "Reject a contact",
+                "description": "With {\"block\": true} (email only), the address is also never emailed by the site's contact emails.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The contact's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "block": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Also block the address"
+                                    }
+                                },
+                                "required": []
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactReviewed"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     }
                 }
             }
@@ -5180,6 +5501,284 @@
                     "verification"
                 ]
             },
+            "Contact": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "email",
+                            "phone",
+                            "contact_url"
+                        ]
+                    },
+                    "value": {
+                        "type": "string",
+                        "description": "Email addresses are stored in lower case"
+                    },
+                    "label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "sourceUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The page it was found on"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ]
+                    },
+                    "suppressed": {
+                        "type": "boolean",
+                        "description": "The address unsubscribed or was blocked: it is never emailed"
+                    },
+                    "addedAt": {
+                        "$ref": "#/components/schemas/DateTime",
+                        "description": "UTC"
+                    },
+                    "addedBy": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "username": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "username"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "reviewedAt": {
+                        "$ref": "#/components/schemas/NullableDateTime"
+                    },
+                    "reviewedBy": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "username": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "username"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "lastEmailedAt": {
+                        "$ref": "#/components/schemas/NullableDateTime",
+                        "description": "When the site last emailed this contact, UTC"
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "value",
+                    "label",
+                    "sourceUrl",
+                    "note",
+                    "status",
+                    "suppressed",
+                    "addedAt",
+                    "addedBy",
+                    "reviewedAt",
+                    "reviewedBy",
+                    "lastEmailedAt"
+                ]
+            },
+            "ContactCreate": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "email",
+                            "phone",
+                            "contact_url"
+                        ]
+                    },
+                    "value": {
+                        "type": "string",
+                        "description": "The address, number (digits, spaces, ( ) . - and an optional leading +) or http(s) URL"
+                    },
+                    "label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 64,
+                        "description": "e.g. \"Bookings\""
+                    },
+                    "sourceUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1024,
+                        "description": "The http(s) page it was found on. Required unless you are a moderator or a member of the organizer: emails to the address say where it came from"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1024
+                    }
+                },
+                "required": [
+                    "kind",
+                    "value"
+                ]
+            },
+            "ContactList": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Contact"
+                        }
+                    },
+                    "kinds": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "ok",
+                    "items",
+                    "kinds"
+                ]
+            },
+            "ContactAdded": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "created": {
+                        "type": "boolean",
+                        "description": "false when the organizer already had it"
+                    },
+                    "contact": {
+                        "$ref": "#/components/schemas/Contact"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "created",
+                    "contact"
+                ]
+            },
+            "ContactReviewed": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "contact": {
+                        "$ref": "#/components/schemas/Contact"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "contact"
+                ]
+            },
+            "ContactQueue": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/Contact"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "organizer": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "title": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "title"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "organizer"
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "pendingCount": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "items",
+                    "pendingCount"
+                ]
+            },
             "Comment": {
                 "type": "object",
                 "properties": {
@@ -5447,6 +6046,10 @@
                             "unreadComments": {
                                 "type": "integer",
                                 "description": "Moderator comments you have not read (GET /moderation/inbox)"
+                            },
+                            "pendingContacts": {
+                                "type": "integer",
+                                "description": "Organizer contacts waiting for approval (GET /moderation/contacts)"
                             }
                         },
                         "required": [
@@ -5455,7 +6058,8 @@
                             "unpublishedOrganizers",
                             "organizersWithoutEvents",
                             "joinRequests",
-                            "unreadComments"
+                            "unreadComments",
+                            "pendingContacts"
                         ]
                     },
                     "siteHealth": {

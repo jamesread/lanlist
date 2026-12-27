@@ -129,6 +129,31 @@ final class OutputEscapingTest extends ActionTestCase
         $this->assertStringContainsString('Mark all read', $inbox);
     }
 
+    public function testClaimInvitationsEscapeWhatCrawlersFound(): void
+    {
+        $smarty = new \Smarty();
+        $smarty->escape_html = true;
+        $smarty->setTemplateDir(dirname(__DIR__, 3) . '/public/includes/templates/');
+        $dir = sys_get_temp_dir() . '/lanlist-escape-' . getmypid();
+        @mkdir($dir, 0700, true);
+        $smarty->setCompileDir($dir);
+        foreach (['siteBaseUrl' => 'https://lanlist.info', 'siteTitle' => 'lanlist.info', 'organizerTitle' => self::PAYLOAD,
+            'organizerUrl' => 'https://lanlist.info/organizers/1', 'sourceUrl' => 'https://x.lan/"><script>', 'claimUrl' => 'https://lanlist.info/claim?t=a',
+            'unsubscribeUrl' => 'https://lanlist.info/unsubscribe?t=a', 'privacyUrl' => 'https://lanlist.info/privacy.php'] as $name => $value) {
+            $smarty->assign($name, $value);
+        }
+
+        $html = $smarty->fetch('email.claimListing.tpl');
+
+        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringNotContainsString('"><script>', $html);
+        $this->assertStringContainsString('we found this address' . "\n" . 'on <a href="https://x.lan/&quot;&gt;&lt;script&gt;"', $html, 'says where the address came from');
+        $this->assertStringContainsString('<a href="https://lanlist.info/unsubscribe?t=a">Unsubscribe</a>', $html);
+
+        $smarty->assign('sourceUrl', null);
+        $this->assertStringContainsString('through our volunteer moderators', $smarty->fetch('email.claimListing.tpl'));
+    }
+
     public function testCommonTurnsOnEscapeHtml(): void
     {
         $common = (string) file_get_contents(dirname(__DIR__, 3) . '/public/includes/common.php');

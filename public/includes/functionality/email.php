@@ -83,8 +83,15 @@ function lanlistStandardEmailFooterHtml(): string
         . '</small></p>';
 }
 
-function sendEmail($recipient, $content, $subject = 'Notification', $includeStandardFooter = true)
+/** Extra headers sendEmail() may add, e.g. for one-click unsubscribe (RFC 8058). */
+const LANLIST_EMAIL_EXTRA_HEADERS = ['List-Unsubscribe', 'List-Unsubscribe-Post'];
+
+/**
+ * @param array<string, string> $extraHeaders only names in LANLIST_EMAIL_EXTRA_HEADERS, values without line breaks
+ */
+function sendEmail($recipient, $content, $subject = 'Notification', $includeStandardFooter = true, array $extraHeaders = [])
 {
+    $extraHeaders = lanlistEmailExtraHeaders($extraHeaders);
     $subject = SITE_TITLE . ' - ' . $subject;
     // Addresses saved with stray spaces (e.g. pasted with a trailing space) would fail the check below.
     $recipient = trim((string) $recipient);
@@ -105,7 +112,7 @@ function sendEmail($recipient, $content, $subject = 'Notification', $includeStan
     }
 
     if (lanlistIsTestMode()) {
-        lanlistTestModeAppendLog('LANLIST_TEST_MAIL_LOG', ['to' => $recipient, 'subject' => $subject, 'content' => $content]);
+        lanlistTestModeAppendLog('LANLIST_TEST_MAIL_LOG', ['to' => $recipient, 'subject' => $subject, 'content' => $content, 'headers' => $extraHeaders]);
         return;
     }
 
@@ -113,14 +120,32 @@ function sendEmail($recipient, $content, $subject = 'Notification', $includeStan
     require_once __DIR__ . '/email_outbox.php';
     if (lanlistEmailShouldQueue()) {
         try {
-            lanlistEmailOutboxQueue($recipient, $subject, $content);
+            lanlistEmailOutboxQueue($recipient, $subject, $content, $extraHeaders);
             return;
         } catch (Throwable $e) {
             Logger::messageWarning('Email queue failed, sending inline instead: ' . $e->getMessage(), 'SEND_EMAIL_QUEUE_ERROR');
         }
     }
 
-    lanlistDeliverEmail($recipient, $content, $subject);
+    lanlistDeliverEmail($recipient, $content, $subject, $extraHeaders);
+}
+
+/**
+ * The allowed extra headers, with line breaks removed (no header injection).
+ *
+ * @param array<mixed> $headers
+ * @return array<string, string>
+ */
+function lanlistEmailExtraHeaders(array $headers): array
+{
+    $clean = [];
+    foreach ($headers as $name => $value) {
+        if (in_array($name, LANLIST_EMAIL_EXTRA_HEADERS, true) && is_string($value)) {
+            $clean[$name] = str_replace(["\r", "\n"], '', $value);
+        }
+    }
+
+    return $clean;
 }
 
 /**
@@ -130,7 +155,7 @@ function sendEmail($recipient, $content, $subject = 'Notification', $includeStan
  *
  * @return string|null null on success (or when SEND_EMAIL is off), otherwise the error message.
  */
-function lanlistDeliverEmail(string $recipient, string $content, string $subject): ?string
+function lanlistDeliverEmail(string $recipient, string $content, string $subject, array $extraHeaders = []): ?string
 {
     static $smtp = null;
 
@@ -163,7 +188,7 @@ function lanlistDeliverEmail(string $recipient, string $content, string $subject
             'MIME-Version' => '1.0',
             'Content-Type' => 'text/html; charset=UTF-8',
             'Content-Transfer-Encoding' => '8bit',
-        );
+        ) + lanlistEmailExtraHeaders($extraHeaders);
 
         $smtpResult = $smtp->send('<' . $recipient . '>', $headers, $content);
 

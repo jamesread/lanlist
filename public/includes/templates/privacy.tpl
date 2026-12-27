@@ -1,5 +1,5 @@
 <h2>Privacy policy</h2>
-<p><em>Last updated: 25 December 2026</em></p>
+<p><em>Last updated: 27 December 2026</em></p>
 
 <p>This page explains what personal data lanlist.info keeps, why, for how long, who else handles it, and what you can ask us to do with it. It applies under the UK GDPR and the EU GDPR.</p>
 
@@ -42,6 +42,16 @@
 			<td>Our legitimate interest in keeping the site and its accounts secure.</td>
 		</tr>
 		<tr>
+			<td><strong>Organizer contact details</strong>: email addresses, phone numbers and contact pages for LAN party organizers, with the page each was found on. Most come from the organizer's own website or social pages, found by our moderators or our automated tools; some are added by the organizer.</td>
+			<td>To contact an organizer about its listing: a moderator checks each email address first, and an organizer that nobody manages on the site gets one email inviting it to claim its listing. They are never shown publicly or shared.</td>
+			<td>Our legitimate interest in keeping LAN party listings accurate and letting organizers manage their own. Each email says where we found the address and has an unsubscribe link.</td>
+		</tr>
+		<tr>
+			<td><strong>Unsubscribed addresses</strong>: an address that unsubscribed from, or that we blocked from, organizer emails.</td>
+			<td>So we never email it again.</td>
+			<td>Our legal obligation to respect the objection.</td>
+		</tr>
+		<tr>
 			<td><strong>Email log</strong>: the address, subject and time of each email the site sends.</td>
 			<td>To check that emails were delivered, and to answer questions about them.</td>
 			<td>Our legitimate interest in running the site reliably.</td>
@@ -58,6 +68,8 @@
 	<li><strong>Login, registration and password reset records</strong> (with IP addresses): 30 days.</li>
 	<li><strong>Activity log and email log</strong>: 12 months.</li>
 	<li><strong>Copies of emails the site sends</strong> (kept while they are being delivered): 30 days.</li>
+	<li><strong>Organizer contact details</strong>: while the organizer is listed, or until the address unsubscribes or someone asks us to delete it. A moderator who rejects one keeps the rejection, so it isn't collected again.</li>
+	<li><strong>Unsubscribed addresses</strong>: for as long as we keep sending organizer emails, so we never email them again.</li>
 	<li><strong>Events, organizers and venues</strong>: kept as part of the public listing. If you delete your account, they stay listed under "deleted user" and a number, without your name.</li>
 </ul>
 
@@ -79,6 +91,7 @@
 	<li><strong>give it to you in a format a computer can read</strong>, to take elsewhere;</li>
 	<li><strong>stop or limit</strong> using it, where we rely on our legitimate interests.</li>
 </ul>
+<p>If we emailed you as an organizer's contact, the unsubscribe link in that email stops further emails at once. To have the address deleted, or to see what we hold, use the <a href = "contact.php">contact page</a> or reply to the email.</p>
 <p>You can download a copy of your data, or delete your account, yourself, from your <a href = "account.php">account page</a>. For anything else, use the <a href = "contact.php">contact page</a>. We will reply within one month. It is free.</p>
 <p>If you are unhappy with how we handle your data, please tell us first. You also have the right to complain to a data protection authority: in the UK, the <a href = "https://ico.org.uk/make-a-complaint/">Information Commissioner's Office (ICO)</a>; in the EU, the authority in your country.</p>
 

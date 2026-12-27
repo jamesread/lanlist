@@ -32,6 +32,9 @@ return static function (RouteCollector $r): void {
     $page('/moderation', 'siteChecks.php');
     $page('/moderation/random', 'moderation-rando.php');
     $page('/moderation/inbox', 'moderatorInbox.php');
+    $page('/moderation/contacts', 'moderatorContacts.php');
+    $page('/claim', 'claimListing.php');
+    $page('/unsubscribe', 'unsubscribe.php');
 
     \Lanlist\Api\V1\Routes::register($r);
 };

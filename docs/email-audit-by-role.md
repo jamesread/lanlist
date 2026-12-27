@@ -91,6 +91,7 @@ Moderators linked to an organizer (`users.organization` set) can **also** receiv
 | Event published / unpublished | `misc.php?action=toggleEvent` | Moderator toggles publish state | `Event: {title} has been published!` / `…unpublished.` | HTML from `email.eventToggled.tpl` |
 | Post-event reminder | `scripts/run-post-event-reminders.php` (OliveTin daily) | Published event finished ~2 days ago; organizer has no other upcoming events | `How did {title} go?` | HTML from `email.postEventReminder.tpl` |
 | Add upcoming events nag | `scripts/run-event-nags.php` (OliveTin daily; sends only when `EVENT_NAGS` is true) | Organizer not stale, no upcoming events | `Any upcoming events for {organizer}?` | HTML from `email.addUpcomingEvents.tpl` |
+| Claim your listing | `scripts/run-contact-invites.php` (OliveTin daily; sends only when `CONTACT_INVITES` is true) | Approved contact address of a listed organizer with no site users; once per address and organizer | `{organizer} is listed on lanlist.info` | HTML from `email.claimListing.tpl`; unsubscribe link and List-Unsubscribe headers; see organizer-contacts.md |
 
 **Event toggle recipients:** every user where `users.organization = event.organizer`, **regardless of primary group**. In practice mostly gid 2 Users; also includes organizer-linked moderators/admins.
 

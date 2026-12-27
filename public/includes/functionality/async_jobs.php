@@ -22,6 +22,10 @@ if (!defined('LANLIST_JOB_TYPE_EVENT_NAGS')) {
     define('LANLIST_JOB_TYPE_EVENT_NAGS', 'event_nags');
 }
 
+if (!defined('LANLIST_JOB_TYPE_CONTACT_INVITES')) {
+    define('LANLIST_JOB_TYPE_CONTACT_INVITES', 'contact_invites');
+}
+
 if (!defined('LANLIST_JOB_TYPE_EMAIL_SEND')) {
     define('LANLIST_JOB_TYPE_EMAIL_SEND', 'email_send');
 }
@@ -42,6 +46,7 @@ function lanlistAsyncJobTypeLabels(): array
         LANLIST_JOB_TYPE_ORGANIZER_LPPS_CRAWL => 'Organizer LPPS crawl',
         LANLIST_JOB_TYPE_EMAIL_SEND => 'Send queued emails',
         LANLIST_JOB_TYPE_EVENT_NAGS => 'Nag organizers to add events',
+        LANLIST_JOB_TYPE_CONTACT_INVITES => 'Invite organizer contacts to claim listings',
     ];
 }
 

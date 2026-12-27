@@ -87,6 +87,13 @@ final class Routes
             $r->addRoute('GET', '/moderation/inbox', $api('moderationInbox'));
             $r->addRoute('POST', '/moderation/inbox/read', $api('moderationInboxRead'));
 
+            // Organizer contacts (OrganizerContactsController): ADD_ORGANIZER_CONTACTS adds; MODERATOR approves.
+            $r->addRoute('GET', '/organizers/' . $id . '/contacts', $api('listOrganizerContacts'));
+            $r->addRoute('POST', '/organizers/' . $id . '/contacts', $api('createOrganizerContact'));
+            $r->addRoute('GET', '/moderation/contacts', $api('moderationContacts'));
+            $r->addRoute('POST', '/moderation/contacts/' . $id . '/approve', $api('approveOrganizerContact'));
+            $r->addRoute('POST', '/moderation/contacts/' . $id . '/reject', $api('rejectOrganizerContact'));
+
             // This API described as OpenAPI 3.1 (OpenApi.php; a copy is docs/openapi.json). Public.
             $r->addRoute('GET', '/openapi.json', $api('openApi'));
 
@@ -425,5 +432,35 @@ final class Routes
     public static function moderationInboxRead(array $vars, Request $request): Result
     {
         return (new ModeratorCommentsController())->markRead($request);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function listOrganizerContacts(array $vars, Request $request): Result
+    {
+        return (new OrganizerContactsController())->list((int) $vars['id']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function createOrganizerContact(array $vars, Request $request): Result
+    {
+        return Idempotency::run($request, static fn (): Result => (new OrganizerContactsController())->create((int) $vars['id'], $request));
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationContacts(array $vars, Request $request): Result
+    {
+        return (new OrganizerContactsController())->queue($_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function approveOrganizerContact(array $vars, Request $request): Result
+    {
+        return (new OrganizerContactsController())->review((int) $vars['id'], true, $request);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function rejectOrganizerContact(array $vars, Request $request): Result
+    {
+        return (new OrganizerContactsController())->review((int) $vars['id'], false, $request);
     }
 }

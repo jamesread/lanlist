@@ -55,6 +55,7 @@ final class OpenApi
                 ['name' => 'venues', 'description' => 'Places events are held'],
                 ['name' => 'imports', 'description' => 'Finding duplicates before creating, and recording verification evidence'],
                 ['name' => 'moderation', 'description' => 'The moderator control panel, the organizer queue and join requests'],
+                ['name' => 'contacts', 'description' => 'Organizer contact details found by crawlers, with where each was found. Never public. Moderators approve email addresses before the site emails them'],
                 ['name' => 'comments', 'description' => 'Moderator comments on events and organizers, and each moderator\'s inbox of unread comments. Moderators and admins only'],
                 ['name' => 'scheduler', 'description' => 'Background jobs and the email outbox'],
                 ['name' => 'feeds', 'description' => 'Event feeds and exports'],
@@ -181,6 +182,16 @@ final class OpenApi
             ['POST', '/events/{id}/verifications', self::op('recordEventVerification', 'imports', 'Record an event check', 'What checking the event against its source found. Outcomes: details_confirmed, details_changed, postponed, cancelled, source_unreachable. Recording changes nothing else: edit the event to fix what was found. Same permissions as the list.', parameters: [$id('event')], body: 'VerificationCreate', responses: ['201' => self::ok('VerificationRecorded', 'Recorded'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')], write: true, idempotent: true)],
             ['GET', '/organizers/{id}/verifications', self::op('listOrganizerVerifications', 'imports', 'An organizer\'s verifications', 'Checks recorded for the organizer, newest first, and the outcomes allowed. Needs MODERATOR, or the right to edit the organizer.', parameters: [$id('organizer')], responses: ['200' => self::ok('VerificationList'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')])],
             ['POST', '/organizers/{id}/verifications', self::op('recordOrganizerVerification', 'imports', 'Record an organizer check', 'What checking the organizer found. Outcomes: upcoming_events_listed, no_upcoming_events, details_confirmed, website_unreachable, organizer_inactive. The first three count as a completed check: they move lastChecked to checkedAt, which takes the organizer out of the moderation queue for 45 days. organizer_inactive records only; mark it stale to act on it.', parameters: [$id('organizer')], body: 'VerificationCreate', responses: ['201' => self::ok('VerificationRecorded', 'Recorded'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')], write: true, idempotent: true)],
+
+            // Organizer contacts
+            ['GET', '/organizers/{id}/contacts', self::op('listOrganizerContacts', 'contacts', 'An organizer\'s contacts', 'Its contact details, oldest first, with their status and source. Needs ADD_ORGANIZER_CONTACTS, MODERATOR, or the right to edit the organizer.', parameters: [$id('organizer')], responses: ['200' => self::ok('ContactList'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')])],
+            ['POST', '/organizers/{id}/contacts', self::op('addOrganizerContact', 'contacts', 'Add a contact to an organizer', 'Adds an email address, phone number or contact page, with the page it was found on (sourceUrl; required unless you are a moderator or a member of the organizer). Contacts from moderators and members are approved; others wait for a moderator. Only approved email addresses get email: one "claim your listing" invitation while the organizer is listed and has no members. A contact the organizer already has is returned with 200 and created: false. Same permissions as the list.', parameters: [$id('organizer')], body: 'ContactCreate', responses: ['201' => self::ok('ContactAdded', 'Added'), '200' => self::ok('ContactAdded', 'Already there'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')], write: true, idempotent: true)],
+            ['GET', '/moderation/contacts', self::op('listContactsForReview', 'contacts', 'Contacts to review', 'Contacts with a status: pending (the default, oldest first), approved or rejected (newest first).', parameters: [
+                self::query('status', ['type' => 'string', 'enum' => ['pending', 'approved', 'rejected'], 'default' => 'pending'], 'Which'),
+                self::query('limit', ['type' => 'integer', 'minimum' => 1, 'maximum' => 500, 'default' => 100], 'How many'),
+            ], responses: ['200' => self::ok('ContactQueue')], permission: 'MODERATOR')],
+            ['POST', '/moderation/contacts/{id}/approve', self::op('approveContact', 'contacts', 'Approve a contact', 'Approve an email address only if it is plainly the organizer\'s (a group or event address, or one it publishes for contact), not a person\'s private address.', parameters: [$id('contact')], responses: ['200' => self::ok('ContactReviewed'), '404' => self::ref('NotFound')], permission: 'MODERATOR', write: true)],
+            ['POST', '/moderation/contacts/{id}/reject', self::op('rejectContact', 'contacts', 'Reject a contact', 'With {"block": true} (email only), the address is also never emailed by the site\'s contact emails.', parameters: [$id('contact')], body: self::object(['block' => ['type' => 'boolean', 'default' => false, 'description' => 'Also block the address']], []), responses: ['200' => self::ok('ContactReviewed'), '404' => self::ref('NotFound')], permission: 'MODERATOR', write: true)],
 
             // Moderator comments
             ['GET', '/events/{id}/comments', self::op('listEventComments', 'comments', 'An event\'s moderator comments', 'The comments, oldest first, with whether you had read each. Reading them marks them read, unless markRead=false.', parameters: [$id('event'), $markRead], responses: ['200' => self::ok('CommentList'), '404' => self::ref('NotFound')], permission: 'MODERATOR')],
@@ -656,6 +667,45 @@ final class OpenApi
                 'verification' => self::schemaRef('Verification'),
                 'organizerLastChecked' => $nullableDateTime + ['description' => 'Organizers only: lastChecked after recording'],
             ], ['ok', 'verification']),
+            'Contact' => self::object([
+                'id' => $int,
+                'kind' => ['type' => 'string', 'enum' => ['email', 'phone', 'contact_url']],
+                'value' => $string + ['description' => 'Email addresses are stored in lower case'],
+                'label' => self::NULLABLE_STRING,
+                'sourceUrl' => self::NULLABLE_STRING + ['description' => 'The page it was found on'],
+                'note' => self::NULLABLE_STRING,
+                'status' => ['type' => 'string', 'enum' => ['pending', 'approved', 'rejected']],
+                'suppressed' => $bool + ['description' => 'The address unsubscribed or was blocked: it is never emailed'],
+                'addedAt' => $dateTime + ['description' => 'UTC'],
+                'addedBy' => ['oneOf' => [$userRef, ['type' => 'null']]],
+                'reviewedAt' => $nullableDateTime,
+                'reviewedBy' => ['oneOf' => [$userRef, ['type' => 'null']]],
+                'lastEmailedAt' => $nullableDateTime + ['description' => 'When the site last emailed this contact, UTC'],
+            ]),
+            'ContactCreate' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'properties' => [
+                    'kind' => ['type' => 'string', 'enum' => ['email', 'phone', 'contact_url']],
+                    'value' => ['type' => 'string', 'description' => 'The address, number (digits, spaces, ( ) . - and an optional leading +) or http(s) URL'],
+                    'label' => ['type' => ['string', 'null'], 'maxLength' => 64, 'description' => 'e.g. "Bookings"'],
+                    'sourceUrl' => ['type' => ['string', 'null'], 'maxLength' => 1024, 'description' => 'The http(s) page it was found on. Required unless you are a moderator or a member of the organizer: emails to the address say where it came from'],
+                    'note' => ['type' => ['string', 'null'], 'maxLength' => 1024],
+                ],
+                'required' => ['kind', 'value'],
+            ],
+            'ContactList' => self::object([
+                'ok' => ['const' => true],
+                'items' => ['type' => 'array', 'items' => self::schemaRef('Contact')],
+                'kinds' => ['type' => 'object', 'additionalProperties' => $string],
+            ]),
+            'ContactAdded' => self::object(['ok' => ['const' => true], 'created' => $bool + ['description' => 'false when the organizer already had it'], 'contact' => self::schemaRef('Contact')]),
+            'ContactReviewed' => self::object(['ok' => ['const' => true], 'contact' => self::schemaRef('Contact')]),
+            'ContactQueue' => self::object([
+                'ok' => ['const' => true],
+                'items' => ['type' => 'array', 'items' => ['allOf' => [self::schemaRef('Contact'), self::object(['organizer' => self::object(['id' => $int, 'title' => self::NULLABLE_STRING])])]]],
+                'pendingCount' => $int,
+            ]),
             'Comment' => self::object([
                 'id' => $int,
                 'body' => $string + ['description' => 'Plain text'],
@@ -693,6 +743,7 @@ final class OpenApi
                     'organizersWithoutEvents' => $int,
                     'joinRequests' => self::NULLABLE_INT + ['description' => 'Null without JOIN_REQUESTS'],
                     'unreadComments' => $int + ['description' => 'Moderator comments you have not read (GET /moderation/inbox)'],
+                    'pendingContacts' => $int + ['description' => 'Organizer contacts waiting for approval (GET /moderation/contacts)'],
                 ]),
                 'siteHealth' => self::schemaRef('SiteHealth'),
                 'newsletterWillSend' => $bool + ['description' => 'Whether the next moderator newsletter run sends (it does when there are issues)'],

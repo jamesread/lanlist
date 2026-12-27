@@ -232,6 +232,26 @@ ignoring case, accents and punctuation. Only items the account may see are retur
 - A retry while the first request is still running gets 409.
 - Failed requests are not remembered, so fix the request and retry with the same key.
 
+### Organizer contacts
+
+Contact details for organizers, including those with no site users: email addresses, phone numbers and
+contact pages, each with the page it was found on. Never public. See
+[organizer-contacts.md](organizer-contacts.md) for approval and the "claim your listing" invitation.
+
+| Endpoint | What |
+|---|---|
+| `GET /api/v1/organizers/{id}/contacts` | The organizer's contacts, with status (`pending`, `approved`, `rejected`), source, and whether the address unsubscribed (`suppressed`) |
+| `POST /api/v1/organizers/{id}/contacts` | Add one: `{"kind": "email" \| "phone" \| "contact_url", "value": "...", "label": "...", "sourceUrl": "https://...", "note": "..."}`. 201 when added; 200 with `created: false` when the organizer already has it. Takes `Idempotency-Key` |
+| `GET /api/v1/moderation/contacts` | `MODERATOR`: the review queue (`status=pending` by default), with `pendingCount` |
+| `POST /api/v1/moderation/contacts/{id}/approve` | `MODERATOR` |
+| `POST /api/v1/moderation/contacts/{id}/reject` | `MODERATOR`; `{"block": true}` also stops the address ever being emailed |
+
+- The contact endpoints need `ADD_ORGANIZER_CONTACTS` (give a crawler only this), `MODERATOR`, or the right to edit the organizer.
+- `sourceUrl` is required, except from moderators and the organizer's members: the email to the address says where it was found.
+- Contacts from moderators and members are approved straight away; others wait for a moderator. Only approved email addresses get email.
+- Email addresses are stored in lower case. Phone numbers take digits, spaces, `( ) . -` and a leading `+`. Contact pages must be http(s) URLs.
+- `GET /moderation` includes `counts.pendingContacts`.
+
 ### Moderator comments
 
 Moderators and admins can leave comments on events and organizers: a feed only they see, never
@@ -351,6 +371,7 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 | Tokens | `src/Auth/ServiceTokens.php` |
 | Request authentication | `functionality/service_accounts.php` (called from `includes/common.php`) and `src/Api/TokenAuth.php` |
 | Content API | `src/Api/V1/ContentController.php`, with fields checked by `Input.php` |
+| Organizer contacts | `src/Api/V1/OrganizerContactsController.php`, `functionality/organizer_contacts.php`, `moderatorContacts.php`, `claimListing.php`, `unsubscribe.php`, `scripts/run-contact-invites.php` |
 | Moderator comments | `src/Api/V1/ModeratorCommentsController.php`, `functionality/moderator_comments.php`, `moderatorInbox.php` |
 | Duplicates, verifications | `src/Api/V1/DuplicatesController.php`, `src/Api/V1/VerificationsController.php`, `functionality/verifications.php` |
 | Idempotency-Key | `src/Api/Idempotency.php` |
@@ -358,8 +379,8 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 | OpenAPI document | `src/Api/V1/OpenApi.php`, copied to `docs/openapi.json` by `make openapi` |
 | Shared write rules | `functionality/content_writes.php` |
 | Admin page | `public/serviceAccounts.php` |
-| Database | Migrations 28, 29 and 31 |
-| Tests | `tests/Unit/Auth/ServiceTokensTest.php`, `tests/Unit/Api/InputTest.php`, `tests/Http/ServiceAccountsApiTest.php`, `tests/Http/ModeratorApiTest.php`, `tests/Http/ImportApiTest.php`, `tests/Http/ModeratorCommentsApiTest.php`, `tests/Unit/Api/IdempotencyTest.php`, `tests/Unit/Api/OpenApiSpecTest.php` |
+| Database | Migrations 28, 29, 31 and 32 |
+| Tests | `tests/Unit/Auth/ServiceTokensTest.php`, `tests/Unit/Api/InputTest.php`, `tests/Http/ServiceAccountsApiTest.php`, `tests/Http/ModeratorApiTest.php`, `tests/Http/ImportApiTest.php`, `tests/Http/ModeratorCommentsApiTest.php`, `tests/Http/OrganizerContactsApiTest.php`, `tests/Unit/Api/IdempotencyTest.php`, `tests/Unit/Api/OpenApiSpecTest.php` |
 
 In test mode the database is read-only, so `lanlist_svc_test_<username>` stands in for a token.
 That only works when the process has `LANLIST_TEST_MODE=1`, which only the test server sets.

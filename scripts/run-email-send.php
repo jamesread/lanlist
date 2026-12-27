@@ -71,7 +71,8 @@ try {
 
         foreach ($rows as $row) {
             $outboxId = (int) $row['id'];
-            $error = lanlistDeliverEmail((string) $row['recipient'], (string) $row['body'], (string) $row['subject']);
+            $headers = json_decode((string) ($row['headers'] ?? ''), true);
+            $error = lanlistDeliverEmail((string) $row['recipient'], (string) $row['body'], (string) $row['subject'], is_array($headers) ? $headers : []);
 
             if ($error === null) {
                 lanlistEmailOutboxMarkSent($outboxId);

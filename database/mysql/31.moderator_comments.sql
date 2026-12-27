@@ -10,7 +10,7 @@ CREATE TABLE `moderator_comments` (
     PRIMARY KEY (`id`),
     KEY `entity` (`entityType`, `entityId`, `postedAt`),
     KEY `postedAt` (`postedAt`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Which moderator has read which comment (a row means read).
 CREATE TABLE `moderator_comment_reads` (
@@ -19,7 +19,7 @@ CREATE TABLE `moderator_comment_reads` (
     `readAt` datetime NOT NULL,
     PRIMARY KEY (`userId`, `commentId`),
     KEY `commentId` (`commentId`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- +migrate Down
 DROP TABLE `moderator_comment_reads`;

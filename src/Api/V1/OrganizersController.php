@@ -25,6 +25,11 @@ final class OrganizersController
             ':id' => $id,
         ]);
 
+        // Its contact details, and the record of emails to them, go with it (the privacy policy keeps
+        // them only while it is listed). Unsubscribed addresses stay suppressed.
+        App::db()->prepare('DELETE FROM organizer_contacts WHERE organizerId = :id')->execute([':id' => $id]);
+        App::db()->prepare('DELETE FROM organizer_contact_emails WHERE organizerId = :id')->execute([':id' => $id]);
+
         Logger::messageAudit(
             'Organizer ' . $org['title'] . ' (' . $id . ') deleted by ' . $user->getUsername(),
             'DELETE_ORGANIZER',

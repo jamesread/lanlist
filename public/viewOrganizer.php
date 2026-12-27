@@ -86,6 +86,9 @@ if (Session::isLoggedIn() && (int) Session::getUser()->getData('organization') =
 $tpl->assign('organizerInactiveControl', $organizerInactiveControl);
 $tpl->display('viewOrganizer.tpl');
 
+require_once 'includes/functionality/organizer_contacts.php';
+lanlistDisplayOrganizerContacts($tpl, $organizer);
+
 require_once 'includes/functionality/moderator_comments.php';
 lanlistDisplayModeratorComments($tpl, 'organizer', (int) $organizer['id']);
 

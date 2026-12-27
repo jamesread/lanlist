@@ -96,7 +96,11 @@ final class SchedulerAndOrganizersControllerTest extends ActionTestCase
 
         $result = (new OrganizersController())->delete(319);
 
-        $this->assertSame([['sql' => 'DELETE FROM organizers WHERE id = :id LIMIT 1', 'params' => [':id' => 319]]], $this->db->writes());
+        $this->assertSame([
+            ['sql' => 'DELETE FROM organizers WHERE id = :id LIMIT 1', 'params' => [':id' => 319]],
+            ['sql' => 'DELETE FROM organizer_contacts WHERE organizerId = :id', 'params' => [':id' => 319]],
+            ['sql' => 'DELETE FROM organizer_contact_emails WHERE organizerId = :id', 'params' => [':id' => 319]],
+        ], $this->db->writes());
         $this->assertSame(['Organizer deleted', 'listOrganizers.php'], [$result->message, $result->redirect]);
         $this->assertSame('DELETE_ORGANIZER', $this->appLog()[0]['eventType']);
     }

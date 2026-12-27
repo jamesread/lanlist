@@ -44,11 +44,12 @@ function lanlistEmailSendOliveTinBindingId(): string
 /**
  * Queue an email (subject, footer and wrapping already applied by sendEmail()). Returns the outbox id.
  */
-function lanlistEmailOutboxQueue(string $recipient, string $subject, string $body): int
+function lanlistEmailOutboxQueue(string $recipient, string $subject, string $body, array $headers = []): int
 {
     global $db;
 
-    $stmt = $db->prepare('INSERT INTO email_outbox (recipient, subject, body, status) VALUES (:r, :s, :b, \'pending\')');
+    $stmt = $db->prepare('INSERT INTO email_outbox (recipient, subject, body, status, headers) VALUES (:r, :s, :b, \'pending\', :h)');
+    $stmt->bindValue(':h', $headers === [] ? null : json_encode($headers, JSON_THROW_ON_ERROR));
     $stmt->bindValue(':r', $recipient);
     $stmt->bindValue(':s', mb_substr($subject, 0, 255));
     $stmt->bindValue(':b', $body);
@@ -177,7 +178,7 @@ function lanlistEmailOutboxClaim(int $limit, ?int $jobId): array
     $up->bindValue(':jid', $jobId, $jobId === null ? \PDO::PARAM_NULL : \PDO::PARAM_INT);
     $up->execute();
 
-    $sel = $db->prepare('SELECT id, recipient, subject, body, attempts FROM email_outbox WHERE claim_token = :tok ORDER BY id');
+    $sel = $db->prepare('SELECT id, recipient, subject, body, attempts, headers FROM email_outbox WHERE claim_token = :tok ORDER BY id');
     $sel->bindValue(':tok', $token);
     $sel->execute();
 

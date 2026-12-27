@@ -53,6 +53,9 @@ $menuSystem->addIfPriv('MODERATOR', url('moderation'), 'Moderation ' . $eventIss
 if (Session::hasPriv('MODERATOR')) {
     require_once __DIR__ . '/../functionality/moderator_comments.php';
     $unreadModeratorComments = lanlistUnreadModeratorCommentCount((int) Session::getUser()->getId());
+    require_once __DIR__ . '/../functionality/organizer_contacts.php';
+    $pendingContacts = lanlistPendingContactCount();
+    $menuSystem->add(url('moderation.contacts'), 'Organizer contacts' . ($pendingContacts > 0 ? ' (' . $pendingContacts . ')' : ''), 'system-users.png');
     $menuSystem->add(url('moderation.inbox'), 'Moderator inbox' . ($unreadModeratorComments > 0 ? ' (' . $unreadModeratorComments . ')' : ''), 'news.png');
 }
 $menuSystem->addIfPriv('SCHEDULER_LIST', 'listSchedulerTasks.php', 'Jobs', 'time.png');

@@ -34,6 +34,9 @@ final class UserDataTest extends TestCase
             'CREATE TABLE verifications (id INTEGER PRIMARY KEY, entityType TEXT, entityId INTEGER, outcome TEXT, sourceUrl TEXT, note TEXT, checkedAt TEXT, createdBy INTEGER, createdAt TEXT)',
             'CREATE TABLE moderator_comments (id INTEGER PRIMARY KEY, entityType TEXT, entityId INTEGER, author INTEGER, body TEXT, postedAt TEXT)',
             'CREATE TABLE moderator_comment_reads (commentId INTEGER, userId INTEGER, readAt TEXT)',
+            'CREATE TABLE organizer_contacts (id INTEGER PRIMARY KEY, organizerId INTEGER, kind TEXT, value TEXT, sourceUrl TEXT, status TEXT, addedAt TEXT)',
+            'CREATE TABLE organizer_contact_emails (id INTEGER PRIMARY KEY, organizerId INTEGER, kind TEXT, email TEXT, sentAt TEXT, claimedAt TEXT)',
+            'CREATE TABLE email_suppressions (email TEXT PRIMARY KEY, reason TEXT, createdAt TEXT)',
             'CREATE TABLE organizer_event_nags (id INTEGER PRIMARY KEY, organizer_id INTEGER, user_id INTEGER, sent_at TEXT)',
             'CREATE TABLE user_recovery_codes (id INTEGER PRIMARY KEY, userId INTEGER, codeHash TEXT, usedAt TEXT)',
             'CREATE TABLE email_log (id INTEGER PRIMARY KEY, emailAddress TEXT, subject TEXT, sent TEXT)',
@@ -59,6 +62,9 @@ final class UserDataTest extends TestCase
         $this->db->exec("INSERT INTO events VALUES (100, 'Pleb LAN', '2026-01-01', '2026-01-02', '2025-12-01', 5), (101, 'Other LAN', '2026-01-01', '2026-01-02', '2025-12-01', 6)");
         $this->db->exec('INSERT INTO event_reviews VALUES (1, 5, 100)');
         $this->db->exec("INSERT INTO news VALUES (1, 'Hello', 5)");
+        $this->db->exec("INSERT INTO organizer_contacts VALUES (1, 9, 'email', 'pleb@example.com', 'https://some.lan', 'approved', '2026-12-01'), (2, 9, 'email', 'other@example.com', NULL, 'approved', '2026-12-01')");
+        $this->db->exec("INSERT INTO organizer_contact_emails VALUES (1, 9, 'claim_invite', 'pleb@example.com', '2026-12-02', NULL)");
+        $this->db->exec("INSERT INTO email_suppressions VALUES ('pleb@example.com', 'unsubscribed', '2026-12-03')");
         $this->db->exec("INSERT INTO moderator_comments VALUES (1, 'event', 101, 5, 'Dates look wrong', '2026-12-02'), (2, 'event', 101, 6, 'Fixed', '2026-12-03')");
         $this->db->exec("INSERT INTO moderator_comment_reads VALUES (2, 5, '2026-12-04'), (1, 6, '2026-12-04')");
         $this->db->exec("INSERT INTO verifications VALUES (1, 'organizer', 9, 'no_upcoming_events', 'https://some.lan', NULL, '2026-12-01', 5, '2026-12-01'), (2, 'event', 101, 'details_confirmed', NULL, NULL, '2026-12-01', 6, '2026-12-01')");
@@ -105,6 +111,9 @@ final class UserDataTest extends TestCase
         $this->assertCount(1, $export['eventReviews']);
         $this->assertCount(1, $export['newsWritten']);
         $this->assertSame([['entityType' => 'event', 'entityId' => 101, 'body' => 'Dates look wrong', 'postedAt' => '2026-12-02']], $export['moderatorComments']);
+        $this->assertSame([['organizerId' => 9, 'kind' => 'email', 'value' => 'pleb@example.com', 'sourceUrl' => 'https://some.lan', 'status' => 'approved', 'addedAt' => '2026-12-01']], $export['organizerContactsWithYourEmail']);
+        $this->assertSame([['organizerId' => 9, 'kind' => 'claim_invite', 'sentAt' => '2026-12-02', 'claimedAt' => null]], $export['organizerContactEmailsToYou']);
+        $this->assertSame(['reason' => 'unsubscribed', 'createdAt' => '2026-12-03'], $export['emailSuppressed']);
         $this->assertSame([['entityType' => 'organizer', 'entityId' => 9, 'outcome' => 'no_upcoming_events', 'sourceUrl' => 'https://some.lan', 'note' => null, 'checkedAt' => '2026-12-01', 'createdAt' => '2026-12-01']], $export['verificationsRecorded']);
         $this->assertCount(1, $export['organizerReminderEmails']);
         $this->assertSame(1, $export['unusedRecoveryCodes']);
