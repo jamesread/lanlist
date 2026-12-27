@@ -1,5 +1,5 @@
 <div class = "box">
-	<h2>Job Adverts</h2>
+	<h1 class = "pageTitle">Job Adverts</h1>
 
 	<p><strong>Note: </strong> These are volunteer positions, not paid! </p>
 

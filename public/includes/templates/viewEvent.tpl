@@ -1,4 +1,4 @@
-<h2>Event: {$event.eventTitle}</h2>
+<h1 class = "pageTitle">Event: {$event.eventTitle}</h1>
 
 {if $event.published eq 0}
 <p class = "alert">This event is not published, an admin will approve it soon.</p>
@@ -15,13 +15,13 @@
 	<br />
 	<ul class = "property-list">
 		<li>
-			<img src = "resources/images/svg/calendar.svg" /><strong>Dates: </strong> {$event.dateStartHuman} - {$event.dateFinishHuman}
+			<img src = "resources/images/svg/calendar.svg" alt = "" /><strong>Dates: </strong> {$event.dateStartHuman} - {$event.dateFinishHuman}
 		</li>
 		<li>
-			<img src = "resources/images/svg/people.svg" /><strong>Number of seats: </strong> {if $event.numberOfSeats < 1}Unknown{else}{$event.numberOfSeats}{/if}
+			<img src = "resources/images/svg/people.svg" alt = "" /><strong>Number of seats: </strong> {if $event.numberOfSeats < 1}Unknown{else}{$event.numberOfSeats}{/if}
 		</li>
 		<li>
-			<img src = "resources/images/svg/age.svg" /><strong>Age restrictions: </strong> {if $event.ageRestrictions == ''}Not known{else}{$event.ageRestrictions}{/if}
+			<img src = "resources/images/svg/age.svg" alt = "" /><strong>Age restrictions: </strong> {if $event.ageRestrictions == ''}Not known{else}{$event.ageRestrictions}{/if}
 		</li>
 	</ul>
 
@@ -88,23 +88,23 @@
 	<h3>Facilities</h3>
 	<ul class = "property-list">
 		<li>
-			<img src = "resources/images/svg/sleep.svg" /><strong>Sleeping: </strong> {$event.sleeping|lookupField:'sleeping'}
+			<img src = "resources/images/svg/sleep.svg" alt = "" /><strong>Sleeping: </strong> {$event.sleeping|lookupField:'sleeping'}
 		</li>
 		<li>
-			<img src = "resources/images/svg/shower.svg" /><strong>Showers?: </strong> {$event.showers|lookupField:'showers'}
+			<img src = "resources/images/svg/shower.svg" alt = "" /><strong>Showers?: </strong> {$event.showers|lookupField:'showers'}
 		</li>
 		<li>
-			<img src = "resources/images/svg/smoking.svg" /><strong>Smoking policy: </strong> {$event.smoking|lookupField:'smoking'} 
+			<img src = "resources/images/svg/smoking.svg" alt = "" /><strong>Smoking policy: </strong> {$event.smoking|lookupField:'smoking'} 
 		</li>
 		<li>
-			<img src = "resources/images/svg/alcohol.svg" /><strong>Alcohol policy: </strong> {$event.alcohol|lookupField:'alcohol'} 
+			<img src = "resources/images/svg/alcohol.svg" alt = "" /><strong>Alcohol policy: </strong> {$event.alcohol|lookupField:'alcohol'} 
 		</li>
 		<li>
-			<img src = "resources/images/svg/network.svg" /><strong>Network connection: </strong> {$event.networkMbpsHuman|default:"None"}
+			<img src = "resources/images/svg/network.svg" alt = "" /><strong>Network connection: </strong> {$event.networkMbpsHuman|default:"None"}
 		</li>
 
 		<li>
-			<img src = "resources/images/svg/network.svg" /><strong>Internet connection: </strong> {$event.internetMbpsHuman|default:"None"}
+			<img src = "resources/images/svg/network.svg" alt = "" /><strong>Internet connection: </strong> {$event.internetMbpsHuman|default:"None"}
 		</li>
 	</ul>
 	</div>

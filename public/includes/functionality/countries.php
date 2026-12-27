@@ -189,3 +189,24 @@ function getGeoIpCountryWithUpcomingEvents(): ?string
 
     return null;
 }
+
+/**
+ * Country names as the site stores them (venues.country) => ISO 3166-1 alpha-2, for structured data.
+ * Covers every country in use; a name not here (or "Unknown") has no code.
+ */
+const LANLIST_COUNTRY_ISO_CODES = [
+    'Australia' => 'AU', 'Austria' => 'AT', 'Bangladesh' => 'BD', 'Belgium' => 'BE', 'Brazil' => 'BR',
+    'Canada' => 'CA', 'Croatia' => 'HR', 'Czech Republic' => 'CZ', 'Czechia' => 'CZ', 'Denmark' => 'DK',
+    'Estonia' => 'EE', 'Finland' => 'FI', 'France' => 'FR', 'Germany' => 'DE', 'Greece' => 'GR',
+    'Hungary' => 'HU', 'Iceland' => 'IS', 'India' => 'IN', 'Ireland' => 'IE', 'Italy' => 'IT',
+    'Latvia' => 'LV', 'Lithuania' => 'LT', 'Luxembourg' => 'LU', 'Malaysia' => 'MY', 'Netherlands' => 'NL',
+    'New Zealand' => 'NZ', 'Norway' => 'NO', 'Pakistan' => 'PK', 'Poland' => 'PL', 'Portugal' => 'PT',
+    'Qatar' => 'QA', 'Romania' => 'RO', 'Singapore' => 'SG', 'Slovakia' => 'SK', 'Slovenia' => 'SI',
+    'South Africa' => 'ZA', 'Spain' => 'ES', 'Sweden' => 'SE', 'Switzerland' => 'CH', 'Turkey' => 'TR',
+    'United Kingdom' => 'GB', 'United States' => 'US',
+];
+
+function lanlistCountryIsoCode(?string $country): ?string
+{
+    return LANLIST_COUNTRY_ISO_CODES[trim((string) $country)] ?? null;
+}

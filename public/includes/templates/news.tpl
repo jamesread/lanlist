@@ -1,4 +1,4 @@
-<h2>News</h2>
+<h1 class = "pageTitle">News</h1>
 <p>{$news|@count} article(s).</p>
 
 {foreach from = $news item = article}

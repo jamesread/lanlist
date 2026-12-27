@@ -1,4 +1,4 @@
-<h2>Privacy policy</h2>
+<h1 class = "pageTitle">Privacy policy</h1>
 <p><em>Last updated: 27 December 2026</em></p>
 
 <p>This page explains what personal data lanlist.info keeps, why, for how long, who else handles it, and what you can ask us to do with it. It applies under the UK GDPR and the EU GDPR.</p>

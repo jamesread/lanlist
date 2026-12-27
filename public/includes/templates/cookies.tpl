@@ -1,4 +1,4 @@
-<h2>Cookies</h2>
+<h1 class = "pageTitle">Cookies</h1>
 <p><em>Last updated: 25 December 2026</em></p>
 
 <p>lanlist.info sets a single cookie, which it needs to work: it keeps you logged in. There are no tracking, advertising or analytics cookies, so there is no cookie consent banner.</p>

@@ -1,4 +1,4 @@
-<h2>Organizers list</h2>
+<h1 class = "pageTitle">Organizers list</h1>
 
 <table class = "sortable">
 	<thead>

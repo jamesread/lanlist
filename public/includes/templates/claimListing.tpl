@@ -1,5 +1,5 @@
 {if $contactEmail === null}
-	<h2>Claim a listing</h2>
+	<h1 class = "pageTitle">Claim a listing</h1>
 	<p>This link isn't valid any more. To manage an organizer's listing, log in and use <a href = "formHandler.php?formClazz=FormJoinOrganizer">Join an organizer</a>.</p>
 {else}
 	<h2>Claim {$contactEmail.organizerTitle}</h2>

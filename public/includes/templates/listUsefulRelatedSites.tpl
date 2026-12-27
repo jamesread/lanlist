@@ -1,4 +1,4 @@
-<h2>Related site links</h2>
+<h1 class = "pageTitle">Related site links</h1>
 
 <p><a href="formHandler.php?formClazz=FormNewUsefulRelatedSite">Add link</a> &middot; <a href="usefulRelatedSites.php">View public page</a></p>
 

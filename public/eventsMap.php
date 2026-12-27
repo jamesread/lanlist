@@ -25,7 +25,7 @@ require_once 'includes/widgets/header.php';
 
 use libAllure\Session;
 ?>
-<h2>LAN Parties On A Map...</h2>
+<h1 class = "pageTitle">LAN Parties On A Map...</h1>
 <div>
     <div class = "content">
         <div id = "map" style = "width: 100%; height: 600px;border: 1px solid LightGray;" >

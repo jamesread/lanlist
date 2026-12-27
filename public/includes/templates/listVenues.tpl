@@ -1,4 +1,4 @@
-<h2>Venues</h2>
+<h1 class = "pageTitle">Venues</h1>
 <p>These venues are halls, rooms and places that host LAN Parties. You can view venues by country below, or <a href = "{url to=events mode=country}">browse upcoming LAN parties by country</a>.</p>
 
 <table class = "sortable">

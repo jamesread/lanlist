@@ -1,4 +1,4 @@
-<h2>Useful related sites</h2>
+<h1 class = "pageTitle">Useful related sites</h1>
 
 {if $relatedSiteGroups|@count == 0}
 <p><em>No related site links have been added yet.</em></p>

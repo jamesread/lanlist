@@ -90,14 +90,58 @@ function seoPlainDescriptionFromEvent(array $event, int $maxLength): string
         return seoTruncateMeta(html_entity_decode($fromBlurb, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $maxLength);
     }
 
-    $title = '';
-    if (!empty($event['organizerTitle'])) {
-        $title .= $event['organizerTitle'] . ' — ';
-    }
-    $title .= ($event['eventTitle'] ?? 'LAN party') . '. Dates: '
-        . ($event['dateStartHuman'] ?? '') . '–' . ($event['dateFinishHuman'] ?? '');
+    return seoTruncateMeta(seoEventFactsDescription($event), $maxLength);
+}
 
-    return seoTruncateMeta($title, $maxLength);
+/**
+ * The event's name as people know it: "Organizer — Event", or just the event title when it already
+ * starts with the organizer's name ("The Basement LAN 2027", not "The Basement LAN — The Basement LAN 2027").
+ */
+function seoEventDisplayName(array $event, string $separator = ' — '): string
+{
+    $organizer = trim((string) ($event['organizerTitle'] ?? ''));
+    $eventTitle = trim((string) ($event['eventTitle'] ?? ''));
+
+    if ($eventTitle === '') {
+        return $organizer !== '' ? $organizer : 'LAN party';
+    }
+    if ($organizer === '' || mb_stripos($eventTitle, $organizer, 0, 'UTF-8') === 0) {
+        return $eventTitle;
+    }
+
+    return $organizer . $separator . $eventTitle;
+}
+
+/**
+ * A description from what the site knows when there is no blurb: where, when, seats and age limit.
+ * "The Basement LAN 2027: a LAN party at Westhoes, Netherlands. Fri 30th Apr 2027 – Sun 2nd May 2027. 120 seats."
+ */
+function seoEventFactsDescription(array $event): string
+{
+    $where = array_values(array_filter(array_map(
+        static fn ($v): string => trim((string) $v),
+        [$event['venueTitle'] ?? '', $event['venueLocality'] ?? '', ($event['country'] ?? '') === 'Unknown' ? '' : ($event['country'] ?? '')]
+    ), static fn (string $v): bool => $v !== ''));
+
+    $text = seoEventDisplayName($event) . ': a LAN party' . ($where === [] ? '' : ' at ' . implode(', ', array_unique($where))) . '.';
+
+    $start = trim((string) ($event['dateStartHuman'] ?? ''));
+    $finish = trim((string) ($event['dateFinishHuman'] ?? ''));
+    if ($start !== '') {
+        $text .= ' ' . ($finish !== '' && $finish !== $start ? $start . ' – ' . $finish : $start) . '.';
+    }
+
+    $seats = (int) ($event['numberOfSeats'] ?? 0);
+    if ($seats > 0) {
+        $text .= ' ' . $seats . ' seats.';
+    }
+
+    $age = trim((string) ($event['ageRestrictions'] ?? ''));
+    if ($age !== '') {
+        $text .= ' ' . rtrim($age, '.') . '.';
+    }
+
+    return $text;
 }
 
 function seoEventMetaDescription(array $event): string
@@ -107,15 +151,7 @@ function seoEventMetaDescription(array $event): string
 
 function seoEventPageTitle(array $event): string
 {
-    $organizer = trim((string)($event['organizerTitle'] ?? ''));
-    $eventTitle = trim((string)($event['eventTitle'] ?? ''));
-    $eventName = $eventTitle !== '' ? $eventTitle : 'LAN party';
-
-    if ($organizer !== '') {
-        return 'Event: ' . $organizer . ' - ' . $eventName;
-    }
-
-    return 'Event: ' . $eventName;
+    return 'Event: ' . seoEventDisplayName($event, ' - ');
 }
 
 function buildWebSiteJsonLd(): array
@@ -330,16 +366,7 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
     $base = rtrim(SITE_BASE_URL, '/');
     $eventUrl = urlAbsolute('event', ['id' => (int)$event['id'], 'title' => $event['eventTitle'] ?? null]);
 
-    $nameParts = [];
-
-    if (!empty($event['organizerTitle'])) {
-        $nameParts[] = $event['organizerTitle'];
-    }
-    if (!empty($event['eventTitle'])) {
-        $nameParts[] = $event['eventTitle'];
-    }
-
-    $name = implode(' — ', array_filter($nameParts)) ?: (($event['eventTitle'] ?? '') ?: 'LAN party');
+    $name = seoEventDisplayName($event);
 
     $description = seoPlainDescriptionFromEvent($event, 2800);
 
@@ -351,6 +378,7 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
         'startDate' => seoEventDate((string) $event['dateStart'], $event),
         'endDate' => seoEventDate((string) $event['dateFinish'], $event),
         'eventStatus' => 'https://schema.org/EventScheduled',
+        'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
     ];
 
     if ($description !== '') {
@@ -359,8 +387,12 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
 
     $ogImage = seoOrganizerOpenGraphAbsoluteImageUrl(isset($event['organizerId']) ? (int)$event['organizerId'] : null);
 
-    if ($ogImage !== null) {
-        $node['image'] = [$ogImage];
+    // Google wants an image for event results: the organizer's banner, or the site's social banner.
+    $node['image'] = [$ogImage ?? seoSocialBannerUrl()];
+
+    $offers = seoEventOffers($event, $eventUrl);
+    if ($offers !== []) {
+        $node['offers'] = count($offers) === 1 ? $offers[0] : $offers;
     }
 
     if (!empty($event['organizerTitle'])) {
@@ -371,6 +403,10 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
 
         if (!empty($event['website']) && filter_var(preg_replace('/\s+/', '', (string)$event['website']), FILTER_VALIDATE_URL)) {
             $org['url'] = preg_replace('/\s+/', '', (string)$event['website']);
+        }
+
+        if (!empty($event['organizerId'])) {
+            $org['sameAs'] = urlAbsolute('organizer', ['id' => (int) $event['organizerId'], 'title' => $event['organizerTitle']]);
         }
 
         $node['organizer'] = $org;
@@ -400,7 +436,7 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
             'addressLocality' => trim((string) ($event['venueLocality'] ?? '')),
             'addressRegion' => trim((string) ($event['venueRegion'] ?? '')),
             'postalCode' => trim((string) ($event['venuePostalCode'] ?? '')),
-            'addressCountry' => trim((string) ($event['country'] ?? '')),
+            'addressCountry' => (string) lanlistCountryIsoCode($event['country'] ?? null),
         ], static fn (string $v): bool => $v !== '');
         if ($address !== []) {
             $place['address'] = ['@type' => 'PostalAddress'] + $address;
@@ -410,6 +446,60 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
     }
 
     return seoJsonLdStripNulls($node);
+}
+
+function seoSocialBannerUrl(): string
+{
+    return rtrim(SITE_BASE_URL, '/') . '/resources/images/social-banner.png';
+}
+
+/** schema.org availability for the event's ticket status, or null when unknown. */
+const LANLIST_TICKET_STATUS_AVAILABILITY = [
+    'open' => 'https://schema.org/InStock',
+    'sold_out' => 'https://schema.org/SoldOut',
+    'not_released' => 'https://schema.org/PreOrder',
+    'closed' => 'https://schema.org/Discontinued',
+];
+
+/**
+ * schema.org Offers for an event: one per ticket type with a price in a real currency code, or one from
+ * the ticket link and status when there are none. Empty when there is nothing to say.
+ *
+ * @return list<array<string, mixed>>
+ */
+function seoEventOffers(array $event, string $eventUrl): array
+{
+    $status = (string) ($event['ticketStatus'] ?? '');
+    $ticketUrl = preg_replace('/\s+/', '', (string) ($event['ticketUrl'] ?? ''));
+    $ticketUrl = $ticketUrl !== '' && filter_var($ticketUrl, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $ticketUrl) ? $ticketUrl : null;
+
+    $common = array_filter([
+        '@type' => 'Offer',
+        'url' => $ticketUrl ?? $eventUrl,
+        'availability' => LANLIST_TICKET_STATUS_AVAILABILITY[$status] ?? null,
+    ]);
+    if ($status === 'not_released' && !empty($event['ticketsNotReleasedUntil'])) {
+        $common['validFrom'] = seoEventDate((string) $event['ticketsNotReleasedUntil'], ['venueTimezone' => $event['venueTimezone'] ?? null]);
+    }
+
+    $offers = [];
+    foreach ((array) ($event['tickets'] ?? []) as $ticket) {
+        $currency = strtoupper(trim((string) ($ticket['currency'] ?? '')));
+        if (!isset($ticket['cost']) || !is_numeric($ticket['cost']) || !preg_match('/^[A-Z]{3}$/', $currency)) {
+            continue;
+        }
+        $offers[] = $common + array_filter([
+            'name' => trim((string) ($ticket['title'] ?? '')),
+            'price' => number_format((float) $ticket['cost'], 2, '.', ''),
+            'priceCurrency' => $currency,
+        ], static fn (string $v): bool => $v !== '');
+    }
+
+    if ($offers === [] && ($ticketUrl !== null || isset($common['availability']))) {
+        $offers[] = $common;
+    }
+
+    return $offers;
 }
 
 /**

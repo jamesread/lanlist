@@ -1,4 +1,4 @@
-<h2>Sitemap</h2>
+<h1 class = "pageTitle">Sitemap</h1>
 
 <p>Whether you are a human or a robot, here is a sitemap for you to read.</p>
 

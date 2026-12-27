@@ -1,5 +1,5 @@
 <div>
-	<h2>{if $eventsListMode == 'country' && $eventsListCountry != ''}LAN Parties in {$eventsListCountry}{elseif $eventsListMode == 'country'}Upcoming LAN parties by country{else}LAN Parties in a list...{/if}</h2>
+	<h1 class = "pageTitle">{if $eventsListMode == 'country' && $eventsListCountry != ''}LAN Parties in {$eventsListCountry}{elseif $eventsListMode == 'country'}Upcoming LAN parties by country{else}LAN Parties in a list...{/if}</h1>
 
 	{if $eventsListMode == 'country' && $eventsListCountry != ''}
 	<p class="eventsList-countryIntro">

@@ -1,4 +1,4 @@
-<h2>Lan Party Publishing Standard (LPPS)</h2>
+<h1 class = "pageTitle">Lan Party Publishing Standard (LPPS)</h1>
 
 <p>
 	<strong>LPPS is entirely optional.</strong> Most organizers add and update events on lanlist by hand from their

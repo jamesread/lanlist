@@ -1,4 +1,4 @@
-<h2>Venue: {$venue.title}</h2>
+<h1 class = "pageTitle">Venue: {$venue.title}</h1>
 
 <div class = "paralellContainer">
 	<h3>Location</h3>

@@ -10,7 +10,7 @@
 	<meta name = "description" content = "{$metaDescription}" />
 	<meta name = "keywords" content = "lan party, lan, list" />
 
-	<meta name = "viewport" content = "width=device-width" />
+	<meta name = "viewport" content = "width=device-width, initial-scale=1" />
 
 	{if !empty($metaRobots)}
 	<meta name = "robots" content = "{$metaRobots}" />
@@ -18,7 +18,7 @@
 
 	<link rel = "canonical" href = "{$canonicalUrl}" />
 
-	<link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261225a" />
+	<link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261227a" />
 	<link rel = "shortcut icon" type = "image/png" href = "resources/images/favicon.png" />
 	<link rel = "alternate" type = "application/rss+xml" title = "{$siteTitle} - A list of LAN Parties" href = "{url to="api.events" format=rss}" />
 {if $isLoggedIn}
@@ -59,7 +59,7 @@
 
 <body>
 	<header>
-		<h1><a href = "/">{$siteTitleDomain}<span class = "tld">{$siteTitleTld}</span></a></h1>
+		<div class = "siteTitle"><a href = "/">{$siteTitleDomain}<span class = "tld">{$siteTitleTld}</span></a></div>
 		<nav>
 			<ul id = "mainNavigation">
 				<li><a href = "{url to=map}">Map</a></li>

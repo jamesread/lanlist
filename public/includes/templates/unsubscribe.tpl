@@ -1,4 +1,4 @@
-<h2>Unsubscribe</h2>
+<h1 class = "pageTitle">Unsubscribe</h1>
 {if $contactEmail === null}
 	<p>This unsubscribe link isn't valid. It may have been copied incompletely: try the link in the email again, or reply to the email and we'll remove the address by hand.</p>
 {elseif $contactEmail.suppressed}

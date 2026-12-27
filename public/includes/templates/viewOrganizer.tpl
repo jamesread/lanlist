@@ -1,4 +1,4 @@
-{include file='organizerHeading.tpl'}
+{include file='organizerHeading.tpl' pageTitle=true}
 
 <div class = "paralellContainer">
 	<strong>Website: </strong> {$organizer.websiteUrl|externUrlOr:"None" nofilter}<br />
