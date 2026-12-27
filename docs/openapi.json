@@ -44,6 +44,10 @@
             "description": "The moderator control panel, the organizer queue and join requests"
         },
         {
+            "name": "comments",
+            "description": "Moderator comments on events and organizers, and each moderator's inbox of unread comments. Moderators and admins only"
+        },
+        {
             "name": "scheduler",
             "description": "Background jobs and the email outbox"
         },
@@ -2347,6 +2351,416 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/events/{id}/comments": {
+            "get": {
+                "operationId": "listEventComments",
+                "tags": [
+                    "comments"
+                ],
+                "summary": "An event's moderator comments",
+                "description": "The comments, oldest first, with whether you had read each. Reading them marks them read, unless markRead=false.",
+                "x-lanlist-permission": "MODERATOR",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "markRead",
+                        "in": "query",
+                        "required": false,
+                        "description": "Mark the comments returned read; false to look without marking",
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createEventComment",
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Comment on an event",
+                "description": "Adds a comment to the event's feed. Only moderators and admins see it; it is read by you, and unread for every other moderator until they read it.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CommentCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Posted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentPosted"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/comments": {
+            "get": {
+                "operationId": "listOrganizerComments",
+                "tags": [
+                    "comments"
+                ],
+                "summary": "An organizer's moderator comments",
+                "description": "The comments, oldest first, with whether you had read each. Reading them marks them read, unless markRead=false.",
+                "x-lanlist-permission": "MODERATOR",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "markRead",
+                        "in": "query",
+                        "required": false,
+                        "description": "Mark the comments returned read; false to look without marking",
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createOrganizerComment",
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Comment on an organizer",
+                "description": "Adds a comment to the organizer's feed. Only moderators and admins see it.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CommentCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Posted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentPosted"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    }
+                }
+            }
+        },
+        "/moderation/inbox": {
+            "get": {
+                "operationId": "getModeratorInbox",
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Your moderator inbox",
+                "description": "Comments on every event and organizer, newest first: by default only those you have not read. Listing does not mark them read: read the item's feed, or POST /moderation/inbox/read. Page with before=nextBefore.",
+                "x-lanlist-permission": "MODERATOR",
+                "parameters": [
+                    {
+                        "name": "unread",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only comments you have not read; false for all",
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "description": "How many",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200,
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "before",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only comments older than this comment id (nextBefore from the last page)",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/moderation/inbox/read": {
+            "post": {
+                "operationId": "markCommentsRead",
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Mark comments read",
+                "description": "Marks the comments given, or every comment, read for you.",
+                "x-lanlist-permission": "MODERATOR",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": [],
+                        "csrfToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer",
+                                            "minimum": 1
+                                        },
+                                        "maxItems": 500,
+                                        "description": "Comment ids"
+                                    },
+                                    "all": {
+                                        "type": "boolean",
+                                        "description": "true to mark every comment read"
+                                    }
+                                },
+                                "required": [],
+                                "additionalProperties": false,
+                                "minProperties": 1
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "markedRead": {
+                                            "type": "integer",
+                                            "description": "How many were newly marked read"
+                                        },
+                                        "unreadCount": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "markedRead",
+                                        "unreadCount"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
                     }
                 }
             }
@@ -4766,6 +5180,185 @@
                     "verification"
                 ]
             },
+            "Comment": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "body": {
+                        "type": "string",
+                        "description": "Plain text"
+                    },
+                    "postedAt": {
+                        "$ref": "#/components/schemas/DateTime",
+                        "description": "UTC"
+                    },
+                    "author": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "username": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "username"
+                        ]
+                    },
+                    "isRead": {
+                        "type": "boolean",
+                        "description": "Whether you had read it"
+                    }
+                },
+                "required": [
+                    "id",
+                    "body",
+                    "postedAt",
+                    "author",
+                    "isRead"
+                ]
+            },
+            "CommentCreate": {
+                "type": "object",
+                "properties": {
+                    "body": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000,
+                        "description": "Plain text; line breaks are kept"
+                    }
+                },
+                "required": [
+                    "body"
+                ]
+            },
+            "CommentList": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Comment"
+                        }
+                    },
+                    "markedRead": {
+                        "type": "integer",
+                        "description": "How many this request marked read"
+                    },
+                    "unreadCount": {
+                        "type": "integer",
+                        "description": "Your unread comments, everywhere"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "items",
+                    "markedRead",
+                    "unreadCount"
+                ]
+            },
+            "CommentPosted": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "comment": {
+                        "$ref": "#/components/schemas/Comment"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "comment"
+                ]
+            },
+            "Inbox": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "const": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/Comment"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "about": {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "event",
+                                                        "organizer"
+                                                    ]
+                                                },
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "title": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Null if it has been deleted"
+                                                },
+                                                "url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Its page on the site"
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "id",
+                                                "title",
+                                                "url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "about"
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "unreadCount": {
+                        "type": "integer"
+                    },
+                    "nextBefore": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Pass as before for the next page; null on the last"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "items",
+                    "unreadCount",
+                    "nextBefore"
+                ]
+            },
             "SiteHealth": {
                 "type": "object",
                 "properties": {
@@ -4850,6 +5443,10 @@
                                     "null"
                                 ],
                                 "description": "Null without JOIN_REQUESTS"
+                            },
+                            "unreadComments": {
+                                "type": "integer",
+                                "description": "Moderator comments you have not read (GET /moderation/inbox)"
                             }
                         },
                         "required": [
@@ -4857,7 +5454,8 @@
                             "silencedTicketWarnings",
                             "unpublishedOrganizers",
                             "organizersWithoutEvents",
-                            "joinRequests"
+                            "joinRequests",
+                            "unreadComments"
                         ]
                     },
                     "siteHealth": {

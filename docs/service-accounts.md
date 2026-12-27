@@ -232,6 +232,25 @@ ignoring case, accents and punctuation. Only items the account may see are retur
 - A retry while the first request is still running gets 409.
 - Failed requests are not remembered, so fix the request and retry with the same key.
 
+### Moderator comments
+
+Moderators and admins can leave comments on events and organizers: a feed only they see, never
+organizers or visitors. Each comment has its text, author and posting time (UTC). The site records who
+has read which comment, and each moderator has an inbox of the ones they have not read (the website's
+"Moderator inbox", under System). All need `MODERATOR`; service accounts can't be admins, so give one
+`MODERATOR` to use these.
+
+| Endpoint | What |
+|---|---|
+| `GET /api/v1/events/{id}/comments` | The event's comments, oldest first, each with `isRead`. Reading them marks them read; add `?markRead=false` to look without marking |
+| `POST /api/v1/events/{id}/comments` | Post one: `{"body": "..."}`, plain text up to 4000 characters. Takes `Idempotency-Key` |
+| `GET`, `POST /api/v1/organizers/{id}/comments` | The same for an organizer |
+| `GET /api/v1/moderation/inbox` | Comments on everything, newest first: only unread ones unless `unread=false`. Each has `about` (type, id, title, url). `limit` (1–200, default 50); page with `before=nextBefore`. Listing does not mark them read |
+| `POST /api/v1/moderation/inbox/read` | Mark read: `{"ids": [1, 2]}` or `{"all": true}` |
+
+Your own comments are read by you. `GET /api/v1/moderation` includes `counts.unreadComments`. The text
+is not written to the site log (the log only says a comment was posted, by whom, on what).
+
 ### Verification evidence
 
 Record what a check found, so the next check knows what the last one saw.
@@ -332,14 +351,15 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 | Tokens | `src/Auth/ServiceTokens.php` |
 | Request authentication | `functionality/service_accounts.php` (called from `includes/common.php`) and `src/Api/TokenAuth.php` |
 | Content API | `src/Api/V1/ContentController.php`, with fields checked by `Input.php` |
+| Moderator comments | `src/Api/V1/ModeratorCommentsController.php`, `functionality/moderator_comments.php`, `moderatorInbox.php` |
 | Duplicates, verifications | `src/Api/V1/DuplicatesController.php`, `src/Api/V1/VerificationsController.php`, `functionality/verifications.php` |
 | Idempotency-Key | `src/Api/Idempotency.php` |
 | Moderation API | `src/Api/V1/ModeratorController.php`; join requests in `functionality/join_requests.php` |
 | OpenAPI document | `src/Api/V1/OpenApi.php`, copied to `docs/openapi.json` by `make openapi` |
 | Shared write rules | `functionality/content_writes.php` |
 | Admin page | `public/serviceAccounts.php` |
-| Database | Migrations 28 and 29 |
-| Tests | `tests/Unit/Auth/ServiceTokensTest.php`, `tests/Unit/Api/InputTest.php`, `tests/Http/ServiceAccountsApiTest.php`, `tests/Http/ModeratorApiTest.php`, `tests/Http/ImportApiTest.php`, `tests/Unit/Api/IdempotencyTest.php`, `tests/Unit/Api/OpenApiSpecTest.php` |
+| Database | Migrations 28, 29 and 31 |
+| Tests | `tests/Unit/Auth/ServiceTokensTest.php`, `tests/Unit/Api/InputTest.php`, `tests/Http/ServiceAccountsApiTest.php`, `tests/Http/ModeratorApiTest.php`, `tests/Http/ImportApiTest.php`, `tests/Http/ModeratorCommentsApiTest.php`, `tests/Unit/Api/IdempotencyTest.php`, `tests/Unit/Api/OpenApiSpecTest.php` |
 
 In test mode the database is read-only, so `lanlist_svc_test_<username>` stands in for a token.
 That only works when the process has `LANLIST_TEST_MODE=1`, which only the test server sets.

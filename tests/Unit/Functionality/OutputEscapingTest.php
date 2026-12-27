@@ -93,6 +93,42 @@ final class OutputEscapingTest extends ActionTestCase
         $this->assertSame(self::PAYLOAD, $smarty->fetch('string:{$title nofilter}'));
     }
 
+    public function testModeratorCommentsAreEscapedWithTheirLineBreaksKept(): void
+    {
+        $smarty = new \Smarty();
+        $smarty->escape_html = true;
+        $smarty->setTemplateDir(dirname(__DIR__, 3) . '/public/includes/templates/');
+        $dir = sys_get_temp_dir() . '/lanlist-escape-' . getmypid();
+        @mkdir($dir, 0700, true);
+        $smarty->setCompileDir($dir);
+        $smarty->registerPlugin('modifier', 'nl2br', 'nl2br');
+        $smarty->registerPlugin('modifier', 'count', 'count');
+        $smarty->registerPlugin('function', 'csrf', static fn (): string => '<input type="hidden" name="csrf" value="t" />');
+        $smarty->registerPlugin('function', 'url', static fn (array $p): string => '/' . $p['to']);
+        $smarty->assign('moderatorComments', [['id' => 1, 'authorUsername' => '<b>mod</b>', 'body' => self::PAYLOAD . "\nline two", 'postedAt' => '2026-12-27 10:00:00', 'isRead' => false]]);
+        $smarty->assign('moderatorCommentsType', 'event');
+        $smarty->assign('moderatorCommentsId', 760);
+
+        $html = $smarty->fetch('moderatorComments.tpl');
+
+        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringNotContainsString('<b>mod', $html);
+        $this->assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;<br />' . "\nline two", $html);
+        $this->assertStringContainsString('<span class = "moderator-comment-new">new</span>', $html);
+
+        $smarty->assign('comments', [['id' => 1, 'authorUsername' => 'mod', 'body' => self::PAYLOAD, 'postedAt' => '2026-12-27 10:00:00', 'isRead' => false,
+            'entityType' => 'organizer', 'entityId' => 319, 'entityTitle' => '<i>LAN</i>', 'url' => '/organizers/319#moderator-comments']]);
+        $smarty->assign('showAll', false);
+        $smarty->assign('unreadCount', 1);
+        $smarty->assign('nextBefore', null);
+        $inbox = $smarty->fetch('moderatorInbox.tpl');
+
+        $this->assertStringNotContainsString('<img', $inbox);
+        $this->assertStringNotContainsString('<i>LAN', $inbox);
+        $this->assertStringContainsString('&lt;i&gt;LAN&lt;/i&gt;', $inbox);
+        $this->assertStringContainsString('Mark all read', $inbox);
+    }
+
     public function testCommonTurnsOnEscapeHtml(): void
     {
         $common = (string) file_get_contents(dirname(__DIR__, 3) . '/public/includes/common.php');

@@ -99,6 +99,9 @@ $marker = jsMapMarker($event, true);
 $tpl->assign('markers', array($marker));
 $tpl->display('viewEvent.tpl');
 
+require_once 'includes/functionality/moderator_comments.php';
+lanlistDisplayModeratorComments($tpl, 'event', (int) $event['id']);
+
 /*
 Html::h2('Rating');
 if (strtotime($event['dateStart']) > time()) {

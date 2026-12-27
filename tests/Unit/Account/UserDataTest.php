@@ -32,6 +32,8 @@ final class UserDataTest extends TestCase
             'CREATE TABLE event_reviews (id INTEGER PRIMARY KEY, user INTEGER, event INTEGER)',
             'CREATE TABLE news (id INTEGER PRIMARY KEY, title TEXT, author INTEGER)',
             'CREATE TABLE verifications (id INTEGER PRIMARY KEY, entityType TEXT, entityId INTEGER, outcome TEXT, sourceUrl TEXT, note TEXT, checkedAt TEXT, createdBy INTEGER, createdAt TEXT)',
+            'CREATE TABLE moderator_comments (id INTEGER PRIMARY KEY, entityType TEXT, entityId INTEGER, author INTEGER, body TEXT, postedAt TEXT)',
+            'CREATE TABLE moderator_comment_reads (commentId INTEGER, userId INTEGER, readAt TEXT)',
             'CREATE TABLE organizer_event_nags (id INTEGER PRIMARY KEY, organizer_id INTEGER, user_id INTEGER, sent_at TEXT)',
             'CREATE TABLE user_recovery_codes (id INTEGER PRIMARY KEY, userId INTEGER, codeHash TEXT, usedAt TEXT)',
             'CREATE TABLE email_log (id INTEGER PRIMARY KEY, emailAddress TEXT, subject TEXT, sent TEXT)',
@@ -57,6 +59,8 @@ final class UserDataTest extends TestCase
         $this->db->exec("INSERT INTO events VALUES (100, 'Pleb LAN', '2026-01-01', '2026-01-02', '2025-12-01', 5), (101, 'Other LAN', '2026-01-01', '2026-01-02', '2025-12-01', 6)");
         $this->db->exec('INSERT INTO event_reviews VALUES (1, 5, 100)');
         $this->db->exec("INSERT INTO news VALUES (1, 'Hello', 5)");
+        $this->db->exec("INSERT INTO moderator_comments VALUES (1, 'event', 101, 5, 'Dates look wrong', '2026-12-02'), (2, 'event', 101, 6, 'Fixed', '2026-12-03')");
+        $this->db->exec("INSERT INTO moderator_comment_reads VALUES (2, 5, '2026-12-04'), (1, 6, '2026-12-04')");
         $this->db->exec("INSERT INTO verifications VALUES (1, 'organizer', 9, 'no_upcoming_events', 'https://some.lan', NULL, '2026-12-01', 5, '2026-12-01'), (2, 'event', 101, 'details_confirmed', NULL, NULL, '2026-12-01', 6, '2026-12-01')");
         $this->db->exec("INSERT INTO organizer_event_nags VALUES (1, 9, 5, '2026-11-01')");
         $this->db->exec("INSERT INTO user_recovery_codes VALUES (1, 5, 'h1', null), (2, 5, 'h2', '2026-12-02'), (3, 6, 'h3', null)");
@@ -100,6 +104,7 @@ final class UserDataTest extends TestCase
         $this->assertSame([100], array_column($export['eventsCreated'], 'id'));
         $this->assertCount(1, $export['eventReviews']);
         $this->assertCount(1, $export['newsWritten']);
+        $this->assertSame([['entityType' => 'event', 'entityId' => 101, 'body' => 'Dates look wrong', 'postedAt' => '2026-12-02']], $export['moderatorComments']);
         $this->assertSame([['entityType' => 'organizer', 'entityId' => 9, 'outcome' => 'no_upcoming_events', 'sourceUrl' => 'https://some.lan', 'note' => null, 'checkedAt' => '2026-12-01', 'createdAt' => '2026-12-01']], $export['verificationsRecorded']);
         $this->assertCount(1, $export['organizerReminderEmails']);
         $this->assertSame(1, $export['unusedRecoveryCodes']);
@@ -133,7 +138,7 @@ final class UserDataTest extends TestCase
         $this->assertStringNotContainsString('pleb', json_encode($user, JSON_THROW_ON_ERROR));
 
         foreach (['group_memberships WHERE user = 5', 'privileges_u WHERE user = 5', 'organization_join_requests WHERE user = 5',
-            'organizer_event_nags WHERE user_id = 5', 'user_recovery_codes WHERE userId = 5', "email_log WHERE emailAddress = 'pleb@example.com'",
+            'organizer_event_nags WHERE user_id = 5', 'user_recovery_codes WHERE userId = 5', 'moderator_comment_reads WHERE userId = 5', "email_log WHERE emailAddress = 'pleb@example.com'",
             "email_outbox WHERE recipient = 'pleb@example.com'", "login_attempts WHERE username IN ('pleb', 'pleb@example.com')", "registration_attempts WHERE username = 'Pleb'"] as $where) {
             $this->assertSame(0, $this->rows('SELECT COUNT(*) FROM ' . $where), $where);
         }
@@ -142,6 +147,8 @@ final class UserDataTest extends TestCase
         $this->assertSame(5, (int) $this->db->query('SELECT createdBy FROM events WHERE id = 100')->fetchColumn());
         $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM event_reviews WHERE user = 5'));
         $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM news WHERE author = 5'));
+        $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM moderator_comments WHERE author = 5'), 'comments stay, by the anonymised account');
+        $this->assertSame(1, $this->rows('SELECT COUNT(*) FROM moderator_comment_reads WHERE userId = 6'));
 
         $logs = $this->db->query('SELECT id, content, relatedUser FROM logs ORDER BY id')->fetchAll(\PDO::FETCH_ASSOC);
         $this->assertSame('Failed login for deleted user #5, password wrong.', $logs[0]['content']);

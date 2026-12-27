@@ -39,6 +39,7 @@ final class ModeratorController
                 'unpublishedOrganizers' => count($panel['unpublishedOrganizers']),
                 'organizersWithoutEvents' => count($panel['organizersWithNoEvents']),
                 'joinRequests' => $user->hasPriv('JOIN_REQUESTS') ? $this->joinRequestCount() : null,
+                'unreadComments' => $this->unreadCommentCount((int) $user->getId()),
             ],
             'siteHealth' => $this->siteHealthJson($health),
             'newsletterWillSend' => $health['currentIssueCount'] > 0,
@@ -50,8 +51,16 @@ final class ModeratorController
                 'queueNext' => '/api/v1/moderation/queue/next',
                 'joinRequests' => '/api/v1/moderation/join-requests',
                 'impact' => '/api/v1/moderation/impact',
+                'inbox' => '/api/v1/moderation/inbox',
             ],
         ]);
+    }
+
+    private function unreadCommentCount(int $userId): int
+    {
+        App::load('moderator_comments.php');
+
+        return lanlistUnreadModeratorCommentCount($userId);
     }
 
     public function eventsWithIssues(): Result

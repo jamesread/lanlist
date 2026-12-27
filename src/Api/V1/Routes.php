@@ -79,6 +79,14 @@ final class Routes
             $r->addRoute('POST', '/moderation/join-requests/' . $id . '/approve', $api('approveJoinRequest'));
             $r->addRoute('POST', '/moderation/join-requests/' . $id . '/deny', $api('denyJoinRequest'));
 
+            // Moderator comments on events and organizers, and the inbox (ModeratorCommentsController): MODERATOR.
+            $r->addRoute('GET', '/events/' . $id . '/comments', $api('listEventComments'));
+            $r->addRoute('POST', '/events/' . $id . '/comments', $api('createEventComment'));
+            $r->addRoute('GET', '/organizers/' . $id . '/comments', $api('listOrganizerComments'));
+            $r->addRoute('POST', '/organizers/' . $id . '/comments', $api('createOrganizerComment'));
+            $r->addRoute('GET', '/moderation/inbox', $api('moderationInbox'));
+            $r->addRoute('POST', '/moderation/inbox/read', $api('moderationInboxRead'));
+
             // This API described as OpenAPI 3.1 (OpenApi.php; a copy is docs/openapi.json). Public.
             $r->addRoute('GET', '/openapi.json', $api('openApi'));
 
@@ -381,5 +389,41 @@ final class Routes
     public static function createOrganizerVerification(array $vars, Request $request): Result
     {
         return Idempotency::run($request, static fn (): Result => (new VerificationsController())->create('organizer', (int) $vars['id'], $request));
+    }
+
+    /** @param array<string, string> $vars */
+    public static function listEventComments(array $vars, Request $request): Result
+    {
+        return (new ModeratorCommentsController())->list('event', (int) $vars['id'], $_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function createEventComment(array $vars, Request $request): Result
+    {
+        return Idempotency::run($request, static fn (): Result => (new ModeratorCommentsController())->create('event', (int) $vars['id'], $request));
+    }
+
+    /** @param array<string, string> $vars */
+    public static function listOrganizerComments(array $vars, Request $request): Result
+    {
+        return (new ModeratorCommentsController())->list('organizer', (int) $vars['id'], $_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function createOrganizerComment(array $vars, Request $request): Result
+    {
+        return Idempotency::run($request, static fn (): Result => (new ModeratorCommentsController())->create('organizer', (int) $vars['id'], $request));
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationInbox(array $vars, Request $request): Result
+    {
+        return (new ModeratorCommentsController())->inbox($_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function moderationInboxRead(array $vars, Request $request): Result
+    {
+        return (new ModeratorCommentsController())->markRead($request);
     }
 }

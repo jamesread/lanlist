@@ -98,6 +98,7 @@ $tpl->registerPlugin('function', 'csrf', 'smartyFunctionCsrf');
 $tpl->registerPlugin('function', 'csrf_token', 'lanlistCsrfToken');
 $tpl->registerPlugin('function', 'action_button', 'smartyFunctionActionButton');
 $tpl->registerModifier('count', 'count');
+$tpl->registerModifier('nl2br', 'nl2br');
 $tpl->registerModifier('floatToMoney', 'floatToMoney');
 $tpl->registerModifier('stripslashes', 'stripslashes');
 $tpl->registerModifier('relative_date', 'lanlistRelativeDate');

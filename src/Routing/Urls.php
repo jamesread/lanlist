@@ -35,6 +35,7 @@ final class Urls
         'serviceAccounts' => ['/service-accounts', 'serviceAccounts.php', []],
         'moderation' => ['/moderation', 'siteChecks.php', []],
         'moderation.random' => ['/moderation/random', 'moderation-rando.php', []],
+        'moderation.inbox' => ['/moderation/inbox', 'moderatorInbox.php', []],
     ];
 
     /**

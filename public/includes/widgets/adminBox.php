@@ -50,6 +50,11 @@ $issuesChecker->checkAllEvents();
 $eventIssuesNotification = $issuesChecker->getCount();
 $eventIssuesNotification = empty($eventIssuesNotification) ? null : '(' . $eventIssuesNotification . ')';
 $menuSystem->addIfPriv('MODERATOR', url('moderation'), 'Moderation ' . $eventIssuesNotification, 'edit-find.png');
+if (Session::hasPriv('MODERATOR')) {
+    require_once __DIR__ . '/../functionality/moderator_comments.php';
+    $unreadModeratorComments = lanlistUnreadModeratorCommentCount((int) Session::getUser()->getId());
+    $menuSystem->add(url('moderation.inbox'), 'Moderator inbox' . ($unreadModeratorComments > 0 ? ' (' . $unreadModeratorComments . ')' : ''), 'news.png');
+}
 $menuSystem->addIfPriv('SCHEDULER_LIST', 'listSchedulerTasks.php', 'Jobs', 'time.png');
 $menuSystem->addIfPriv('USERLIST', 'listUsers.php', 'Users', 'system-users.png');
 $menuSystem->addIfPriv('GROUPLIST', 'listGroups.php', 'Groups', 'system-users.png');

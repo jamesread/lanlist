@@ -55,6 +55,7 @@ final class OpenApi
                 ['name' => 'venues', 'description' => 'Places events are held'],
                 ['name' => 'imports', 'description' => 'Finding duplicates before creating, and recording verification evidence'],
                 ['name' => 'moderation', 'description' => 'The moderator control panel, the organizer queue and join requests'],
+                ['name' => 'comments', 'description' => 'Moderator comments on events and organizers, and each moderator\'s inbox of unread comments. Moderators and admins only'],
                 ['name' => 'scheduler', 'description' => 'Background jobs and the email outbox'],
                 ['name' => 'feeds', 'description' => 'Event feeds and exports'],
                 ['name' => 'meta', 'description' => 'This document'],
@@ -104,6 +105,7 @@ final class OpenApi
     /** @return list<array{0: string, 1: string, 2: array<string, mixed>}> */
     private static function operations(): array
     {
+        $markRead = self::query('markRead', ['type' => 'boolean', 'default' => true], 'Mark the comments returned read; false to look without marking');
         $id = static fn (string $what): array => ['name' => 'id', 'in' => 'path', 'required' => true, 'description' => 'The ' . $what . '\'s id', 'schema' => ['type' => 'integer', 'minimum' => 1]];
         $paging = [
             self::query('limit', ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 50], 'Items per page'),
@@ -179,6 +181,21 @@ final class OpenApi
             ['POST', '/events/{id}/verifications', self::op('recordEventVerification', 'imports', 'Record an event check', 'What checking the event against its source found. Outcomes: details_confirmed, details_changed, postponed, cancelled, source_unreachable. Recording changes nothing else: edit the event to fix what was found. Same permissions as the list.', parameters: [$id('event')], body: 'VerificationCreate', responses: ['201' => self::ok('VerificationRecorded', 'Recorded'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')], write: true, idempotent: true)],
             ['GET', '/organizers/{id}/verifications', self::op('listOrganizerVerifications', 'imports', 'An organizer\'s verifications', 'Checks recorded for the organizer, newest first, and the outcomes allowed. Needs MODERATOR, or the right to edit the organizer.', parameters: [$id('organizer')], responses: ['200' => self::ok('VerificationList'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')])],
             ['POST', '/organizers/{id}/verifications', self::op('recordOrganizerVerification', 'imports', 'Record an organizer check', 'What checking the organizer found. Outcomes: upcoming_events_listed, no_upcoming_events, details_confirmed, website_unreachable, organizer_inactive. The first three count as a completed check: they move lastChecked to checkedAt, which takes the organizer out of the moderation queue for 45 days. organizer_inactive records only; mark it stale to act on it.', parameters: [$id('organizer')], body: 'VerificationCreate', responses: ['201' => self::ok('VerificationRecorded', 'Recorded'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')], write: true, idempotent: true)],
+
+            // Moderator comments
+            ['GET', '/events/{id}/comments', self::op('listEventComments', 'comments', 'An event\'s moderator comments', 'The comments, oldest first, with whether you had read each. Reading them marks them read, unless markRead=false.', parameters: [$id('event'), $markRead], responses: ['200' => self::ok('CommentList'), '404' => self::ref('NotFound')], permission: 'MODERATOR')],
+            ['POST', '/events/{id}/comments', self::op('createEventComment', 'comments', 'Comment on an event', 'Adds a comment to the event\'s feed. Only moderators and admins see it; it is read by you, and unread for every other moderator until they read it.', parameters: [$id('event')], body: 'CommentCreate', responses: ['201' => self::ok('CommentPosted', 'Posted'), '404' => self::ref('NotFound')], permission: 'MODERATOR', write: true, idempotent: true)],
+            ['GET', '/organizers/{id}/comments', self::op('listOrganizerComments', 'comments', 'An organizer\'s moderator comments', 'The comments, oldest first, with whether you had read each. Reading them marks them read, unless markRead=false.', parameters: [$id('organizer'), $markRead], responses: ['200' => self::ok('CommentList'), '404' => self::ref('NotFound')], permission: 'MODERATOR')],
+            ['POST', '/organizers/{id}/comments', self::op('createOrganizerComment', 'comments', 'Comment on an organizer', 'Adds a comment to the organizer\'s feed. Only moderators and admins see it.', parameters: [$id('organizer')], body: 'CommentCreate', responses: ['201' => self::ok('CommentPosted', 'Posted'), '404' => self::ref('NotFound')], permission: 'MODERATOR', write: true, idempotent: true)],
+            ['GET', '/moderation/inbox', self::op('getModeratorInbox', 'comments', 'Your moderator inbox', 'Comments on every event and organizer, newest first: by default only those you have not read. Listing does not mark them read: read the item\'s feed, or POST /moderation/inbox/read. Page with before=nextBefore.', parameters: [
+                self::query('unread', ['type' => 'boolean', 'default' => true], 'Only comments you have not read; false for all'),
+                self::query('limit', ['type' => 'integer', 'minimum' => 1, 'maximum' => 200, 'default' => 50], 'How many'),
+                self::query('before', ['type' => 'integer', 'minimum' => 1], 'Only comments older than this comment id (nextBefore from the last page)'),
+            ], responses: ['200' => self::ok('Inbox')], permission: 'MODERATOR')],
+            ['POST', '/moderation/inbox/read', self::op('markCommentsRead', 'comments', 'Mark comments read', 'Marks the comments given, or every comment, read for you.', body: self::object([
+                'ids' => ['type' => 'array', 'items' => ['type' => 'integer', 'minimum' => 1], 'maxItems' => 500, 'description' => 'Comment ids'],
+                'all' => ['type' => 'boolean', 'description' => 'true to mark every comment read'],
+            ], []) + ['additionalProperties' => false, 'minProperties' => 1], responses: ['200' => self::ok(self::object(['ok' => ['const' => true], 'markedRead' => ['type' => 'integer', 'description' => 'How many were newly marked read'], 'unreadCount' => ['type' => 'integer']]))], permission: 'MODERATOR', write: true)],
 
             // Moderation
             ['GET', '/moderation', self::op('getModerationSummary', 'moderation', 'Moderator control panel summary', 'How many items each moderation list has, the site health trend, whether the moderator newsletter will send, and where each list is. `counts.joinRequests` is null without JOIN_REQUESTS.', responses: ['200' => self::ok('ModerationSummary')], permission: 'MODERATOR')],
@@ -639,6 +656,32 @@ final class OpenApi
                 'verification' => self::schemaRef('Verification'),
                 'organizerLastChecked' => $nullableDateTime + ['description' => 'Organizers only: lastChecked after recording'],
             ], ['ok', 'verification']),
+            'Comment' => self::object([
+                'id' => $int,
+                'body' => $string + ['description' => 'Plain text'],
+                'postedAt' => $dateTime + ['description' => 'UTC'],
+                'author' => self::object(['id' => $int, 'username' => self::NULLABLE_STRING]),
+                'isRead' => $bool + ['description' => 'Whether you had read it'],
+            ]),
+            'CommentCreate' => self::object(['body' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 4000, 'description' => 'Plain text; line breaks are kept']], ['body']),
+            'CommentList' => self::object([
+                'ok' => ['const' => true],
+                'items' => ['type' => 'array', 'items' => self::schemaRef('Comment')],
+                'markedRead' => $int + ['description' => 'How many this request marked read'],
+                'unreadCount' => $int + ['description' => 'Your unread comments, everywhere'],
+            ]),
+            'CommentPosted' => self::object(['ok' => ['const' => true], 'comment' => self::schemaRef('Comment')]),
+            'Inbox' => self::object([
+                'ok' => ['const' => true],
+                'items' => ['type' => 'array', 'items' => ['allOf' => [self::schemaRef('Comment'), self::object(['about' => self::object([
+                    'type' => ['type' => 'string', 'enum' => ['event', 'organizer']],
+                    'id' => $int,
+                    'title' => self::NULLABLE_STRING + ['description' => 'Null if it has been deleted'],
+                    'url' => self::NULLABLE_STRING + ['description' => 'Its page on the site'],
+                ])])]]],
+                'unreadCount' => $int,
+                'nextBefore' => self::NULLABLE_INT + ['description' => 'Pass as before for the next page; null on the last'],
+            ]),
             'SiteHealth' => $siteHealth,
             'ModerationSummary' => self::object([
                 'ok' => ['const' => true],
@@ -649,6 +692,7 @@ final class OpenApi
                     'unpublishedOrganizers' => $int,
                     'organizersWithoutEvents' => $int,
                     'joinRequests' => self::NULLABLE_INT + ['description' => 'Null without JOIN_REQUESTS'],
+                    'unreadComments' => $int + ['description' => 'Moderator comments you have not read (GET /moderation/inbox)'],
                 ]),
                 'siteHealth' => self::schemaRef('SiteHealth'),
                 'newsletterWillSend' => $bool + ['description' => 'Whether the next moderator newsletter run sends (it does when there are issues)'],
