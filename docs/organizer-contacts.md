@@ -12,6 +12,9 @@ never shown publicly. The code is in `public/includes/functionality/organizer_co
 | Members of the organizer | See its contacts, and add them (approved straight away) |
 | `MODERATOR` | All of the above (approved straight away), and approve, reject, or reject and block |
 
+Service accounts are never trusted to approve, whatever their permissions or organizer membership:
+their contacts always wait for review, and they get 403 on approve (they may still reject and block).
+
 The permission is new (migration 32). To set up a crawler, create a service account and grant it
 `ADD_ORGANIZER_CONTACTS` only. It needs no edit or publish rights.
 
@@ -24,6 +27,9 @@ count in the menu), or on the organizer's page, which also has a form to add one
 Approve an email address only when it is plainly the organizer's: a group or event address, or one it
 publishes for contact. Use **Reject and block** for a person's private address that shouldn't have been
 collected: the address goes in `email_suppressions` and is never emailed.
+
+Only a person (a human moderator) can approve. A contact marked approved with no reviewer, or approved
+by a service account, shows as **Needs review** and is never invited.
 
 ## The invitation
 
@@ -70,8 +76,8 @@ Without it, the script only prints who it would email. A dry run sends nothing a
 php scripts/run-contact-invites.php --dry-run
 ```
 
-Switching it on also invites the organizer emails that were already on the site (copied in by migration
-32 as approved contacts) where those organizers have no members. Check the dry run first.
+The organizer emails that were already on the site (copied in by migration 32) have no reviewer, so they
+are in the review queue and are not invited until a moderator approves them. Check the dry run first.
 
 ## OliveTin actions (add to `30-lanlist-actions.yaml` in the GitOps repo)
 

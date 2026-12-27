@@ -53,9 +53,10 @@ INSERT INTO `permissions` (`key`, `description`)
 SELECT 'ADD_ORGANIZER_CONTACTS', 'Add contact details to organizers (moderators approve emails)' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `permissions` WHERE `key` = 'ADD_ORGANIZER_CONTACTS');
 
--- The organizers' existing generic emails, as approved contacts.
-INSERT INTO `organizer_contacts` (`organizerId`, `kind`, `value`, `note`, `status`, `addedAt`, `reviewedAt`)
-SELECT o.id, 'email', LOWER(TRIM(o.genericEmail)), 'The organizer''s generic email, entered on the site before contacts existed', 'approved', NOW(), NOW()
+-- The organizers' existing generic emails, as contacts for a moderator to review (only contacts a person
+-- approved get email).
+INSERT INTO `organizer_contacts` (`organizerId`, `kind`, `value`, `note`, `status`, `addedAt`)
+SELECT o.id, 'email', LOWER(TRIM(o.genericEmail)), 'The organizer''s generic email, entered on the site before contacts existed', 'pending', NOW()
 FROM `organizers` o WHERE o.genericEmail IS NOT NULL AND TRIM(o.genericEmail) <> '';
 
 -- +migrate Down

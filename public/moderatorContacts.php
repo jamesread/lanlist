@@ -61,6 +61,7 @@ $status = in_array($_GET['status'] ?? 'pending', LANLIST_CONTACT_STATUSES, true)
 $tpl->assign('status', $status);
 $tpl->assign('contacts', lanlistFetchContactsByStatus($status, 200));
 $tpl->assign('contactKinds', LANLIST_CONTACT_KINDS);
+$tpl->assign('contactCanApprove', lanlistUserCanApproveContacts());
 $tpl->assign('invitesEnabled', lanlistContactInvitesEnabled());
 $tpl->display('moderatorContacts.tpl');
 

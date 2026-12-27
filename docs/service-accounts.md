@@ -248,7 +248,7 @@ contact pages, each with the page it was found on. Never public. See
 
 - The contact endpoints need `ADD_ORGANIZER_CONTACTS` (give a crawler only this), `MODERATOR`, or the right to edit the organizer.
 - `sourceUrl` is required, except from moderators and the organizer's members: the email to the address says where it was found.
-- Contacts from moderators and members are approved straight away; others wait for a moderator. Only approved email addresses get email.
+- Contacts from human moderators and members are approved straight away; others wait for a moderator. Contacts from service accounts always wait, and service accounts get 403 on approve (reject is allowed). Only email addresses a person approved get email.
 - Email addresses are stored in lower case. Phone numbers take digits, spaces, `( ) . -` and a leading `+`. Contact pages must be http(s) URLs.
 - `GET /moderation` includes `counts.pendingContacts`.
 

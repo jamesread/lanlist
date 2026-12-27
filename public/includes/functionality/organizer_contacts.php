@@ -58,9 +58,23 @@ function lanlistUserCanSeeOrganizerContacts(int $organizerId): bool
     return Session::hasPriv('MODERATOR') || Session::hasPriv('ADD_ORGANIZER_CONTACTS') || lanlistUserCanEditOrganizer($organizerId);
 }
 
-/** Contacts added by moderators and by the organizer's own members need no approval. */
+/** Whether the logged-in user is a service account (a bot or crawler, users.accountType 'service'). */
+function lanlistCurrentUserIsServiceAccount(): bool
+{
+    // getDataAll(), not getData(): that warns (fatal here) on a session user loaded without the column.
+    return Session::isLoggedIn() && (Session::getUser()->getDataAll()['accountType'] ?? null) === 'service';
+}
+
+/**
+ * Contacts added by moderators and by the organizer's own members need no approval, unless a service
+ * account added them: a bot's contacts always wait for a person, whatever its permissions.
+ */
 function lanlistContactAddedApproved(int $organizerId): bool
 {
+    if (lanlistCurrentUserIsServiceAccount()) {
+        return false;
+    }
+
     if (Session::hasPriv('MODERATOR')) {
         return true;
     }
@@ -183,13 +197,27 @@ function lanlistFetchOrganizerContact(int $contactId): ?array
     return is_array($row) ? $row : null;
 }
 
-/** @return list<array<string, mixed>> contacts with this status, oldest first (the review queue) */
+/** Contacts waiting for a person: pending, or marked approved without a reviewer (imported by migration 32). */
+const LANLIST_CONTACT_NEEDS_REVIEW_SQL = '(c.status = \'pending\' OR (c.status = \'approved\' AND c.reviewedBy IS NULL))';
+
+/**
+ * Contacts with this status, oldest first for the review queue. 'pending' includes those that need review.
+ *
+ * @return list<array<string, mixed>>
+ */
 function lanlistFetchContactsByStatus(string $status, int $limit = 100): array
 {
     global $db;
 
-    $stmt = $db->prepare(LANLIST_CONTACT_SELECT . ' WHERE c.status = :status ORDER BY c.id ' . ($status === 'pending' ? 'ASC' : 'DESC') . ' LIMIT ' . max(1, min(500, $limit)));
-    $stmt->bindValue(':status', $status);
+    $where = match ($status) {
+        'pending' => LANLIST_CONTACT_NEEDS_REVIEW_SQL,
+        'approved' => 'c.status = :status AND c.reviewedBy IS NOT NULL',
+        default => 'c.status = :status',
+    };
+    $stmt = $db->prepare(LANLIST_CONTACT_SELECT . ' WHERE ' . $where . ' ORDER BY c.id ' . ($status === 'pending' ? 'ASC' : 'DESC') . ' LIMIT ' . max(1, min(500, $limit)));
+    if ($status !== 'pending') {
+        $stmt->bindValue(':status', $status);
+    }
     $stmt->execute();
 
     return $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -199,7 +227,7 @@ function lanlistPendingContactCount(): int
 {
     global $db;
 
-    return (int) $db->query('SELECT COUNT(*) FROM organizer_contacts WHERE status = \'pending\'')->fetchColumn();
+    return (int) $db->query('SELECT COUNT(*) FROM organizer_contacts c WHERE ' . LANLIST_CONTACT_NEEDS_REVIEW_SQL)->fetchColumn();
 }
 
 /**
@@ -211,6 +239,10 @@ function lanlistPendingContactCount(): int
 function lanlistReviewOrganizerContact(array $contact, bool $approve, bool $suppress = false): void
 {
     global $db;
+
+    if ($approve && !lanlistUserCanApproveContacts()) {
+        throw new \libAllure\exceptions\SimpleFatalError('Contacts are approved by people: service accounts can reject them, not approve them.');
+    }
 
     $user = Session::getUser();
     $stmt = $db->prepare('UPDATE organizer_contacts SET status = :status, reviewedBy = :user, reviewedAt = UTC_TIMESTAMP() WHERE id = :id');
@@ -229,6 +261,12 @@ function lanlistReviewOrganizerContact(array $contact, bool $approve, bool $supp
         $approve ? 'ORGANIZER_CONTACT_APPROVED' : 'ORGANIZER_CONTACT_REJECTED',
         ['relatedOrganizer' => (int) $contact['organizerId']]
     );
+}
+
+/** Approving lets the site email an address, so only a person can: a moderator, not a service account. */
+function lanlistUserCanApproveContacts(): bool
+{
+    return Session::isLoggedIn() && Session::hasPriv('MODERATOR') && !lanlistCurrentUserIsServiceAccount();
 }
 
 function lanlistEmailIsSuppressed(string $email): bool
@@ -270,6 +308,8 @@ function lanlistFetchContactInviteCandidates(): array
         . ' EXISTS (SELECT 1 FROM users u2 WHERE LOWER(TRIM(u2.email)) = c.value) AS hasAccount'
         . ' FROM organizer_contacts c'
         . ' JOIN organizers o ON o.id = c.organizerId'
+        // Approved by a person: never by a service account, and never without a reviewer.
+        . ' JOIN users reviewer ON reviewer.id = c.reviewedBy AND COALESCE(reviewer.accountType, \'\') <> \'service\''
         . ' LEFT JOIN email_suppressions s ON s.email = c.value'
         . ' WHERE c.kind = \'email\' AND c.status = \'approved\' AND o.assumedStale IS NULL'
         . ' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.organization = o.id)'
@@ -474,5 +514,6 @@ function lanlistDisplayOrganizerContacts(object $tpl, array $organizer): void
     $tpl->assign('organizerContacts', lanlistFetchOrganizerContacts($organizerId));
     $tpl->assign('contactKinds', LANLIST_CONTACT_KINDS);
     $tpl->assign('contactCanReview', Session::hasPriv('MODERATOR'));
+    $tpl->assign('contactCanApprove', lanlistUserCanApproveContacts());
     $tpl->display('organizerContacts.tpl');
 }

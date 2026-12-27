@@ -117,6 +117,10 @@ final class OrganizerContactsController
             throw ApiException::invalid(['block' => 'Only email addresses can be blocked.']);
         }
 
+        if ($approve && !lanlistUserCanApproveContacts()) {
+            throw ApiException::forbidden('Contacts are approved by people: service accounts can reject them, not approve them.');
+        }
+
         lanlistReviewOrganizerContact($contact, $approve, $block);
 
         return Result::json(['ok' => true, 'contact' => self::json((array) lanlistFetchOrganizerContact($contactId))]);

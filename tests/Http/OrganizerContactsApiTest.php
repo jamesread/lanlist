@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lanlist\Tests\Http;
 
 use Lanlist\Tests\Support\AppTestCase;
+use Lanlist\Tests\Support\Db;
 use Lanlist\Tests\Support\Http;
 use Lanlist\Tests\Support\Response;
 use Lanlist\Tests\Support\TestServer;
@@ -91,6 +92,26 @@ final class OrganizerContactsApiTest extends AppTestCase
         $this->api('POST', $path, self::MODERATOR, ['kind' => 'email', 'value' => 'Bookings@Some.LAN', 'label' => 'Bookings']);
         $this->assertReachedDbWrite();
         $this->api('POST', '/api/v1/organizers/' . self::OTHER_ORGANIZER_ID . '/contacts', self::ORGANIZER_USER, ['kind' => 'phone', 'value' => '+44 1234 567890']);
+        $this->assertReachedDbWrite();
+    }
+
+    public function testModeratorServiceAccountsCannotApprove(): void
+    {
+        // A real service account with MODERATOR (such as svc-abathur), if the live data has one.
+        $bot = Db::value("SELECT u.username FROM users u WHERE u.accountType = 'service' AND u.deletedAt IS NULL AND EXISTS ("
+            . "SELECT 1 FROM permissions p LEFT JOIN privileges_u pu ON pu.permission = p.id AND pu.user = u.id LEFT JOIN privileges_g pg ON pg.permission = p.id AND pg.`group` = u.`group` "
+            . "WHERE p.`key` = 'MODERATOR' AND (pu.user IS NOT NULL OR pg.`group` IS NOT NULL)) ORDER BY u.id LIMIT 1");
+        if ($bot === null || $bot === false || $bot === '') {
+            $this->markTestSkipped('No service account with MODERATOR in the data.');
+        }
+
+        $body = $this->json($this->api('POST', '/api/v1/moderation/contacts/1/approve', (string) $bot), 403);
+        $this->assertStringContainsString('approved by people', $body['error']);
+        $this->api('POST', '/api/v1/moderation/contacts/1/reject', (string) $bot);
+        $this->assertReachedDbWrite();
+
+        // A person who is a moderator can.
+        $this->api('POST', '/api/v1/moderation/contacts/1/approve', self::MODERATOR);
         $this->assertReachedDbWrite();
     }
 

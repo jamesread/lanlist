@@ -28,6 +28,14 @@ final class OrganizerContactsTest extends ActionTestCase
             'suppressed' => 0, 'alreadyInvited' => 0, 'lastEmailedAt' => null, 'hasAccount' => 0];
     }
 
+    /** Sets a column on the logged-in user (loginAs() sets id, username and organization). */
+    private function setUserData(string $field, mixed $value): void
+    {
+        $user = $_SESSION['user'];
+        $data = new \ReflectionProperty($user, 'data');
+        $data->setValue($user, [$field => $value] + $data->getValue($user));
+    }
+
     public function testValuesAreNormalized(): void
     {
         $this->assertSame(['info@some.lan', null], lanlistNormalizeContactValue('email', ' Info@Some.LAN '));
@@ -55,6 +63,39 @@ final class OrganizerContactsTest extends ActionTestCase
 
         $this->loginAs('pleb', [], 43);
         $this->assertFalse(lanlistUserCanSeeOrganizerContacts(338));
+    }
+
+    public function testServiceAccountsNeverApproveEvenAsModerators(): void
+    {
+        $this->loginAs('svc-bot', ['MODERATOR', 'ADD_ORGANIZER_CONTACTS'], 44, 338);
+        $this->setUserData('accountType', 'service');
+        $this->assertTrue(lanlistUserCanSeeOrganizerContacts(338));
+        $this->assertFalse(lanlistContactAddedApproved(338), 'a bot\'s contacts wait, even with MODERATOR or membership');
+        $this->assertFalse(lanlistUserCanApproveContacts());
+
+        $contact = ['id' => 1, 'kind' => 'email', 'value' => 'info@some.lan', 'organizerId' => 338, 'organizerTitle' => 'Some LAN'];
+        try {
+            lanlistReviewOrganizerContact($contact, true);
+            $this->fail('a service account approved a contact');
+        } catch (\libAllure\exceptions\SimpleFatalError) {
+            $this->assertSame([], $this->db->writes());
+        }
+
+        lanlistReviewOrganizerContact($contact, false, true);
+        $this->assertSame('rejected', $this->db->writes()[0]['params'][':status'], 'rejecting and blocking only reduce email, so bots may');
+
+        $this->loginAs('person', ['MODERATOR'], 45);
+        $this->assertTrue(lanlistUserCanApproveContacts());
+        $this->assertTrue(lanlistContactAddedApproved(338));
+    }
+
+    public function testOnlyContactsAPersonApprovedAreInvited(): void
+    {
+        $this->db->on('/FROM organizer_contacts c JOIN organizers o/', []);
+        lanlistRunContactInvites(true, 20);
+
+        $sql = implode("\n", array_column($this->db->executed, 'sql'));
+        $this->assertStringContainsString("JOIN users reviewer ON reviewer.id = c.reviewedBy AND COALESCE(reviewer.accountType, '') <> 'service'", $sql);
     }
 
     public function testACrawlersContactIsPending(): void
