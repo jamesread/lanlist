@@ -9,21 +9,27 @@ require_once 'includes/common.php';
 
 use Lanlist\Api\Kernel;
 use Lanlist\Api\V1\FeedsController;
-use libAllure\Sanitizer;
 
-$sanitizer = new Sanitizer();
-
-if (!isset($_REQUEST['function'])) {
-    throw new Exception('The request argument "function" is required.');
+/** A bad request (missing or unknown arguments, often a scanner): 400 in plain text, not an error alert. */
+function lanlistApiBadRequest(string $message): never
+{
+    http_response_code(400);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo $message . "\n";
+    exit;
 }
 
-$function = $sanitizer->filterIdentifier('function');
-
-if (!isset($_REQUEST['format'])) {
-    throw new Exception('Format is required.');
+$function = $_REQUEST['function'] ?? null;
+if (!is_string($function) || $function === '') {
+    lanlistApiBadRequest('The request argument "function" is required.');
 }
 
-$format = strtolower(trim((string) $_REQUEST['format']));
+$format = $_REQUEST['format'] ?? null;
+if (!is_string($format) || trim($format) === '') {
+    lanlistApiBadRequest('Format is required.');
+}
+
+$format = strtolower(trim($format));
 
 switch ($function) {
     case 'logs':
@@ -31,11 +37,11 @@ switch ($function) {
         break;
     case 'events':
         if (!in_array($format, FeedsController::EVENT_FORMATS, true)) {
-            throw new Exception('Format not supported.');
+            lanlistApiBadRequest('Format not supported.');
         }
 
         Kernel::run(static fn () => (new FeedsController())->events($format, !empty($_REQUEST['includePast'])), Kernel::HTML, false);
         break;
     default:
-        throw new Exception('Func not supported: ' . $function);
+        lanlistApiBadRequest('Function not supported.');
 }

@@ -235,10 +235,12 @@ $cases = [
     ['path' => '/formHandler.php?formClazz=FormResetPassword', 'user' => $plain, 'error' => 'It makes no sense to reset your password while logged in.'],
 
     // api.php: argument errors and the logs export (the event feeds are in ApiTest).
-    ['path' => '/api.php', 'error' => 'The request argument "function" is required.'],
-    ['path' => '/api.php?function=events', 'error' => 'Format is required.'],
-    ['path' => '/api.php?function=events&format=xml', 'error' => 'Format not supported.'],
-    ['path' => '/api.php?function=bogus&format=json', 'error' => 'Func not supported: bogus'],
+    ['path' => '/api.php', 'status' => 400, 'type' => 'text/plain', 'contains' => ['The request argument "function" is required.']],
+    ['path' => '/api.php?action=query&meta=siteinfo&format=json', 'status' => 400, 'type' => 'text/plain', 'contains' => ['The request argument "function" is required.']],
+    ['path' => '/api.php?function=events', 'status' => 400, 'type' => 'text/plain', 'contains' => ['Format is required.']],
+    ['path' => '/api.php?function=events&format=xml', 'status' => 400, 'type' => 'text/plain', 'contains' => ['Format not supported.']],
+    ['path' => '/api.php?function=<script>&format=json', 'status' => 400, 'type' => 'text/plain', 'contains' => ['Function not supported.']],
+    ['path' => '/api.php?function[]=events&format=json', 'status' => 400, 'type' => 'text/plain', 'contains' => ['The request argument "function" is required.']],
     ['path' => '/api.php?function=events&format=ical&serial=20110628', 'type' => 'text/calendar'],
     ['path' => '/api.php?function=logs&format=csv', 'redirect' => $loginRedirect],
     ['path' => '/api.php?function=logs&format=csv', 'user' => $mod, 'denied' => 'You dont have the VIEW_LOGS permission.'],
