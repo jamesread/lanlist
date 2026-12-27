@@ -34,6 +34,11 @@ addHistoryLink(url('venue', ['id' => $venueId]), 'View venue: ' . $venue['title'
 define('INCLUDE_GOOGLE_MAPS', true);
 define('TITLE', 'Venue: ' . $venue['title']);
 define('META_DESCRIPTION', seoVenueMetaDescription($venue));
+
+// No published events here: nothing for search engines (the sitemap leaves it out too).
+if (!lanlistVenueIsIndexable((int) $venue['id'])) {
+    define('META_ROBOTS', 'noindex, follow');
+}
 require_once 'includes/widgets/header.php';
 
 $associatedOrganizers = [];

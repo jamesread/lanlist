@@ -44,7 +44,7 @@ ID: {$itemGroup.id}
 			{if $canDropGroupPermissions}
 			<td>
 				{if !empty($itemPermission.permissionId)}
-				<a href="formHandler.php?formClazz=FormRemovePermissionFromGroup&amp;formRemovePermissionFromGroup-usergroup={$itemGroup.id}&amp;formRemovePermissionFromGroup-permission={$itemPermission.permissionId}">Drop</a>
+				<a rel = "nofollow" href="formHandler.php?formClazz=FormRemovePermissionFromGroup&amp;formRemovePermissionFromGroup-usergroup={$itemGroup.id}&amp;formRemovePermissionFromGroup-permission={$itemPermission.permissionId}">Drop</a>
 				{else}
 				<span class="subtle">&mdash;</span>
 				{/if}

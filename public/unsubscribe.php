@@ -34,6 +34,9 @@ if ($contactEmail === null) {
 }
 
 define('TITLE', 'Unsubscribe');
+if (!defined('META_ROBOTS')) {
+    define('META_ROBOTS', 'noindex, nofollow'); // a form or a link from an email, not a page to find in search
+}
 require_once 'includes/widgets/header.php';
 
 $tpl->assign('contactEmail', $contactEmail);

@@ -41,7 +41,7 @@
 		<td>
 		{action_button to="api.event.clone" id=$event.id label=Clone}
 		|
-		<a href = "formHandler.php?formClazz=FormEditEvent&amp;formEditEvent-id={$event.id}">Edit</a>
+		<a rel = "nofollow" href = "formHandler.php?formClazz=FormEditEvent&amp;formEditEvent-id={$event.id}">Edit</a>
 		</td>
 		</tr>
 	{/foreach}
@@ -80,7 +80,7 @@
 		<td>
 		{action_button to="api.event.clone" id=$event.id label=Clone}
 		|
-		<a href = "formHandler.php?formClazz=FormEditEvent&amp;formEditEvent-id={$event.id}">Edit</a>
+		<a rel = "nofollow" href = "formHandler.php?formClazz=FormEditEvent&amp;formEditEvent-id={$event.id}">Edit</a>
 		</td>
 		</tr>
 	{/foreach}

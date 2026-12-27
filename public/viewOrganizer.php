@@ -41,6 +41,11 @@ addHistoryLink(url('organizer', ['id' => $organizer['id'], 'title' => $organizer
 define('TITLE', 'Organizer: ' . $organizer['title']);
 define('META_DESCRIPTION', seoOrganizerMetaDescription($organizer));
 
+// Not listed, or no published events yet: nothing for search engines (the sitemap leaves it out too).
+if (!lanlistOrganizerIsIndexable((int) $organizer['id'])) {
+    define('META_ROBOTS', 'noindex, follow');
+}
+
 $ogImageAbs = seoOrganizerOpenGraphAbsoluteImageUrl((int)$organizer['id']);
 
 if ($ogImageAbs !== null) {

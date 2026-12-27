@@ -35,8 +35,8 @@
 <h3>Manual listing is fine</h3>
 <p>
 	Never used a JSON API? No problem. Use
-	<a href="formHandler.php?formClazz=FormNewEvent">add event</a> and
-	<a href="formHandler.php?formClazz=FormNewVenue">add venue</a> like everyone else.
+	<a rel = "nofollow" href="formHandler.php?formClazz=FormNewEvent">add event</a> and
+	<a rel = "nofollow" href="formHandler.php?formClazz=FormNewVenue">add venue</a> like everyone else.
 	LPPS is a convenience for teams that already publish structured data — not a requirement to be listed on lanlist.
 </p>
 

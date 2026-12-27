@@ -1,6 +1,6 @@
 {if $contactEmail === null}
 	<h1 class = "pageTitle">Claim a listing</h1>
-	<p>This link isn't valid any more. To manage an organizer's listing, log in and use <a href = "formHandler.php?formClazz=FormJoinOrganizer">Join an organizer</a>.</p>
+	<p>This link isn't valid any more. To manage an organizer's listing, log in and use <a rel = "nofollow" href = "formHandler.php?formClazz=FormJoinOrganizer">Join an organizer</a>.</p>
 {else}
 	<h2>Claim {$contactEmail.organizerTitle}</h2>
 	<p><a href = "{$organizerUrl}">{$contactEmail.organizerTitle}</a> is listed on lanlist.info, and nobody from it manages the listing yet. Members of an organizer can add and edit its events, update its details and add its logo.</p>

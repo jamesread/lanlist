@@ -1,6 +1,6 @@
 <h1 class = "pageTitle">Related site links</h1>
 
-<p><a href="formHandler.php?formClazz=FormNewUsefulRelatedSite">Add link</a> &middot; <a href="usefulRelatedSites.php">View public page</a></p>
+<p><a rel = "nofollow" href="formHandler.php?formClazz=FormNewUsefulRelatedSite">Add link</a> &middot; <a href="usefulRelatedSites.php">View public page</a></p>
 
 {if $relatedSites|@count == 0}
 <p><em>No related site links yet.</em></p>
@@ -23,9 +23,9 @@
 			<td>{$site.countrySummary nofilter}</td>
 			<td>{$site.sortOrder}</td>
 			<td>
-				<a href="formHandler.php?formClazz=FormEditUsefulRelatedSite&amp;formEditUsefulRelatedSite-id={$site.id}">Edit</a>
+				<a rel = "nofollow" href="formHandler.php?formClazz=FormEditUsefulRelatedSite&amp;formEditUsefulRelatedSite-id={$site.id}">Edit</a>
 				&middot;
-				<a href="formHandler.php?formClazz=FormDeleteUsefulRelatedSite&amp;formDeleteUsefulRelatedSite-id={$site.id}">Delete</a>
+				<a rel = "nofollow" href="formHandler.php?formClazz=FormDeleteUsefulRelatedSite&amp;formDeleteUsefulRelatedSite-id={$site.id}">Delete</a>
 			</td>
 		</tr>
 	{/foreach}

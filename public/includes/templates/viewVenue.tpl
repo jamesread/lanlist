@@ -19,7 +19,7 @@
 	{/foreach}
 	</ul>
 {/if}
-	<a href = "formHandler.php?formClazz=FormNewEvent&formNewEvent-venue={$venue.id}">Create event</a>
+	<a rel = "nofollow" href = "formHandler.php?formClazz=FormNewEvent&formNewEvent-venue={$venue.id}">Create event</a>
 
 {if !empty($associatedOrganizers)}
 	<h3>Organizers that use this venue</h3>

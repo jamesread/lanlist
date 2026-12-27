@@ -75,7 +75,7 @@ $cases = [
     ['path' => '/robots.txt', 'type' => 'text/plain', 'contains' => ['Sitemap: https://lanlist.info/sitemap.xml']],
 
     // Login, register, logout.
-    ['path' => '/login.php', 'contains' => ['Log in to your account', 'autocomplete = "current-password"', '<title>Log in &bull; ']],
+    ['path' => '/login.php', 'contains' => ['Log in to your account', 'autocomplete = "current-password"', '<title>Log in &bull; ', '<meta name = "robots" content = "noindex, nofollow" />']],
     ['path' => '/login.php', 'user' => $plain, 'redirect' => 'index.php'],
     ['path' => '/login.php?formLogin-username=pleb', 'contains' => ['Log in to your account', 'value = "pleb"']],
     ['path' => '/register.php', 'contains' => ['Create your account', 'name="website"', 'name="csrfToken"', 'send a link to this address', 'type = "email"', 'autocomplete = "new-password"', '<title>Create an account &bull; ']],
@@ -95,7 +95,7 @@ $cases = [
     ['path' => '/viewEvent.php?id=' . T::EVENT_PUBLISHED, 'user' => $mod, 'title' => 'Event: Test Organizer - '],
     ['path' => '/viewEvent.php?id=' . T::EVENT_PUBLISHED, 'user' => $admin, 'title' => 'Event: Test Organizer - '],
     ['path' => '/viewEvent.php?id=' . T::EVENT_UNPUBLISHED, 'user' => $mod, 'title' => 'Event: Test Organizer - '],
-    ['path' => '/viewOrganizer.php?id=' . $organizer, 'title' => 'Organizer: ', 'dbText' => 'SELECT title FROM organizers WHERE id = ' . $organizer, 'canonical' => 'https://lanlist.info/viewOrganizer.php?id=' . $organizer],
+    ['path' => '/viewOrganizer.php?id=' . $organizer, 'title' => 'Organizer: ', 'dbText' => 'SELECT title FROM organizers WHERE id = ' . $organizer, 'canonical' => 'https://lanlist.info/viewOrganizer.php?id=' . $organizer, 'notContains' => ['name = "robots"']],
     ['path' => '/viewOrganizer.php?id=' . $organizer, 'user' => $mod, 'title' => 'Organizer: '],
     ['path' => '/viewOrganizer.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Organizer not found'],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'status' => 404, 'title' => 'Organizer not found'],
@@ -107,8 +107,12 @@ $cases = [
     (int) Db::value('SELECT COUNT(*) FROM events WHERE organizer = ' . T::OTHER_ORGANIZER_ID . ' AND dateFinish > now()') === 0
         ? ['path' => '/viewOrganizer.php?id=' . T::OTHER_ORGANIZER_ID, 'user' => $orgUser, 'title' => 'Organizer: ', 'contains' => ['id = "inactive"', 'mark as inactive']]
         : ['path' => '/viewOrganizer.php?id=' . T::OTHER_ORGANIZER_ID, 'user' => $orgUser, 'title' => 'Organizer: ', 'notContains' => ['mark as inactive']],
-    ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue, 'canonical' => 'https://lanlist.info/viewVenue.php?id=' . $venue],
+    ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue, 'canonical' => 'https://lanlist.info/viewVenue.php?id=' . $venue, 'notContains' => ['name = "robots"']],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'title' => 'Venue: '],
+    // Search engines: pages with published events are indexed; organizers and venues without, and account
+    // and form pages, say noindex (the sitemap agrees).
+    ['path' => '/viewOrganizer.php?id=347', 'title' => 'Organizer: ', 'contains' => ['<meta name = "robots" content = "noindex, follow" />']],
+    ['path' => '/viewVenue.php?id=276', 'title' => 'Venue: ', 'contains' => ['<meta name = "robots" content = "noindex, follow" />']],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'user' => $admin, 'title' => 'Venue: '],
     ['path' => '/viewVenue.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Venue not found'],
     ['path' => '/viewUser.php?id=' . T::USER_ID, 'redirect' => $loginRedirect],
@@ -198,7 +202,7 @@ $cases = [
     ['path' => '/formHandler.php?formClazz=FormHelpers', 'error' => 'Cannot instantiate abstract class FormHelpers'],
     ['path' => '/formHandler.php?formClazz=FormLogin', 'title' => 'Form: Log in to your account'],
     ['path' => '/formHandler.php?formClazz=FormRegister', 'title' => 'Form: Create your account'],
-    ['path' => '/formHandler.php?formClazz=FormRequestPasswordReset', 'title' => 'Form: Request password reset'],
+    ['path' => '/formHandler.php?formClazz=FormRequestPasswordReset', 'title' => 'Form: Request password reset', 'contains' => ['<meta name = "robots" content = "noindex, nofollow" />']],
     ['path' => '/formHandler.php?formClazz=FormRequestPasswordReset', 'user' => $plain, 'error' => 'It makes no sense to request a password reset if you are already logged in.'],
     ['path' => '/formHandler.php?formClazz=FormChangePassword', 'error' => 'You need to be logged in to change your password.'],
     ['path' => '/formHandler.php?formClazz=FormChangePassword', 'user' => $plain, 'title' => 'Form: Change password'],

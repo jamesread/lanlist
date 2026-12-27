@@ -23,7 +23,7 @@ $tpl->display('infobox.otherFormats.tpl');
 
 if (Session::hasPriv('NEW_ORGANIZER')) {
     echo '<div class = "infobox"><h2>Organizer admin</h2>';
-    echo '<a href = "formHandler.php?formClazz=FormNewOrganizer">New Organizer</a>';
+    echo '<a rel = "nofollow" href = "formHandler.php?formClazz=FormNewOrganizer">New Organizer</a>';
     echo '</div>';
 }
 

@@ -10,9 +10,11 @@
 <?php $minimalTitle = (!defined('REDIRECT') && defined('TITLE')) ? (string) TITLE : 'Redirecting'; ?>
 <title><?php echo htmlspecialchars($minimalTitle, ENT_QUOTES, 'UTF-8'); ?> &bull; <?php echo SITE_TITLE; ?></title>
 
-    <link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261225a" />
+    <link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261227a" />
     <link rel = "shortcut icon" type = "image/png" href = "resources/images/favicon.png" />
-    <meta name = "viewport" content = "width=device-width" />
+    <meta name = "viewport" content = "width=device-width, initial-scale=1" />
+    <!-- Log in, register, two-factor, email confirmation and redirect pages: nothing for search engines. -->
+    <meta name = "robots" content = "noindex, nofollow" />
 
     <?php
 

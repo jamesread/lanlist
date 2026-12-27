@@ -14,8 +14,8 @@
 		<button type = "submit">Mark organizer stale</button>
 	</form>
 	{/if}
-	<a href = "formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id={$organizer.id}">Edit organizer</a>
-	<a href = "formHandler.php?formClazz=FormNewEvent&amp;formNewEvent-organizer={$organizer.id}">Create new event</a>
+	<a rel = "nofollow" href = "formHandler.php?formClazz=FormEditOrganizer&amp;formEditOrganizer-id={$organizer.id}">Edit organizer</a>
+	<a rel = "nofollow" href = "formHandler.php?formClazz=FormNewEvent&amp;formNewEvent-organizer={$organizer.id}">Create new event</a>
 </div>
 
 <dl>
@@ -55,7 +55,7 @@
 
 	{if !empty($organizer.genericEmail)}
 	<dt>Generic email</dt>
-	<dd><a href = "formHandler.php?formClazz=FormSendEmailToUser&amp;formSendEmailToUser-email={$organizer.genericEmail|escape:'url'}">{$organizer.genericEmail}</a></dd>
+	<dd><a rel = "nofollow" href = "formHandler.php?formClazz=FormSendEmailToUser&amp;formSendEmailToUser-email={$organizer.genericEmail|escape:'url'}">{$organizer.genericEmail}</a></dd>
 	{/if}
 
 	<dt>Steam group</dt>
