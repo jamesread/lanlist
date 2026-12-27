@@ -199,6 +199,36 @@ final class FriendlyUrlsTest extends AppTestCase
         $this->assertStringContainsString('<base href = "/" />', $r->body, 'the redirect page sits at a nested URL too');
     }
 
+    public function testTheSitemapListsOnlyWhatShouldBeIndexed(): void
+    {
+        $this->requireRouter();
+
+        $r = $this->get('/sitemap.xml');
+        $this->assertSame(200, $r->status);
+        $xml = simplexml_load_string($r->body);
+        $this->assertNotFalse($xml, 'well-formed XML');
+
+        $eventIds = [];
+        $withLastmod = 0;
+        foreach ($xml->url as $url) {
+            if (preg_match('#/events/(\d+)#', (string) $url->loc, $m)) {
+                $eventIds[] = (int) $m[1];
+            }
+            if (isset($url->lastmod)) {
+                $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', (string) $url->lastmod);
+                $withLastmod++;
+            }
+        }
+        $this->assertNotEmpty($eventIds);
+        $this->assertGreaterThan(count($eventIds), $withLastmod, 'events, organizers and venues say when they changed');
+        $this->assertSame(
+            0,
+            (int) Db::value('SELECT COUNT(*) FROM events WHERE dateFinish < UTC_TIMESTAMP() - INTERVAL 12 MONTH AND id IN (' . implode(',', $eventIds) . ')'),
+            'events that ended over a year ago are left out'
+        );
+        $this->assertStringContainsString('Sitemap: https://lanlist.info/sitemap.xml', $this->get('/robots.txt')->body);
+    }
+
     public function testFeedsUseFriendlyLinks(): void
     {
         $this->requireRouter();

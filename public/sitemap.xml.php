@@ -1,7 +1,8 @@
 <?php
 
 /**
- * XML sitemap (published events plus main indexable URLs).
+ * XML sitemap: the main pages, country lists, and the events, organizers and venues search engines should
+ * index (functionality/seo_sitemap.php). Served at /sitemap.xml; the old .xml.php URL still works.
  */
 
 require_once __DIR__ . '/includes/common.php';
@@ -48,54 +49,26 @@ foreach (
     echo '  <url><loc>' . $h($base . $path) . "</loc></url>\n";
 }
 
-echo '  <url><loc>' . $h(urlAbsolute('events', ['mode' => 'country'])) . "</loc></url>\n";
+echo lanlistSitemapUrl(urlAbsolute('events', ['mode' => 'country']));
 
 foreach (getCountriesWithPublishedEventCounts() as $row) {
-    $country = (string)$row['country'];
-    $loc = urlAbsolute('events', ['mode' => 'country', 'country' => $country]);
-    echo '  <url><loc>' . $h($loc) . "</loc></url>\n";
-}
-
-$sql = <<<SQL
-SELECT e.id, e.title, e.createdDate FROM events e
-INNER JOIN organizers o ON e.organizer = o.id
-WHERE e.published = 1
-SQL;
-$sql .= lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY e.id ASC';
-$stmt = $db->prepare($sql);
-$stmt->execute();
-
-foreach ($stmt->fetchAll() as $row) {
-    $loc = urlAbsolute('event', ['id' => (int)$row['id'], 'title' => $row['title']]);
-    $created = strtotime($row['createdDate']);
-
-    if ($created === false) {
-        echo '  <url><loc>' . $h($loc) . "</loc></url>\n";
-
+    $country = (string) $row['country'];
+    if ($country === 'Unknown') {
         continue;
     }
-
-    $lastmod = date('c', $created);
-
-    echo '  <url><loc>' . $h($loc) . '</loc><lastmod>' . $h($lastmod) . "</lastmod></url>\n";
+    echo lanlistSitemapUrl(urlAbsolute('events', ['mode' => 'country', 'country' => $country]));
 }
 
-$sql = 'SELECT DISTINCT o.id, o.title FROM organizers o INNER JOIN events e ON e.organizer = o.id WHERE e.published = 1' . lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY o.id ASC';
-$stmt = $db->prepare($sql);
-$stmt->execute();
-
-foreach ($stmt->fetchAll() as $row) {
-    $loc = urlAbsolute('organizer', ['id' => (int)$row['id'], 'title' => $row['title']]);
-    echo '  <url><loc>' . $h($loc) . "</loc></url>\n";
+foreach (lanlistSitemapEvents() as $row) {
+    echo lanlistSitemapUrl(urlAbsolute('event', ['id' => $row['id'], 'title' => $row['title']]), $row['modified']);
 }
 
-$sql = 'SELECT DISTINCT e.venue AS id FROM events e INNER JOIN organizers o ON e.organizer = o.id WHERE e.published = 1 AND e.venue IS NOT NULL' . lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY e.venue ASC';
-$stmt = $db->prepare($sql);
-$stmt->execute();
+foreach (lanlistSitemapOrganizers() as $row) {
+    echo lanlistSitemapUrl(urlAbsolute('organizer', ['id' => $row['id'], 'title' => $row['title']]), $row['modified']);
+}
 
-foreach ($stmt->fetchAll() as $row) {
-    $loc = urlAbsolute('venue', ['id' => (int)$row['id']]);
-    echo '  <url><loc>' . $h($loc) . "</loc></url>\n";
+foreach (lanlistSitemapVenues() as $row) {
+    echo lanlistSitemapUrl(urlAbsolute('venue', ['id' => $row['id']]), $row['modified']);
 }
 
 echo "</urlset>\n";

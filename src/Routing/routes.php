@@ -35,6 +35,7 @@ return static function (RouteCollector $r): void {
     $page('/moderation/contacts', 'moderatorContacts.php');
     $page('/claim', 'claimListing.php');
     $page('/unsubscribe', 'unsubscribe.php');
+    $page('/sitemap.xml', 'sitemap.xml.php');
 
     \Lanlist\Api\V1\Routes::register($r);
 };

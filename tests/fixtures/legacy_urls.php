@@ -72,7 +72,7 @@ $cases = [
     ['path' => '/viewPermissions.php', 'user' => $plain, 'contains' => ['Source Title']],
     ['path' => '/geoip.php', 'contains' => []],
     ['path' => '/scheduler.php', 'status' => 403, 'type' => 'text/plain'],
-    ['path' => '/robots.txt', 'type' => 'text/plain', 'contains' => ['Sitemap: https://lanlist.info/sitemap.xml.php']],
+    ['path' => '/robots.txt', 'type' => 'text/plain', 'contains' => ['Sitemap: https://lanlist.info/sitemap.xml']],
 
     // Login, register, logout.
     ['path' => '/login.php', 'contains' => ['Log in to your account', 'autocomplete = "current-password"', '<title>Log in &bull; ']],
