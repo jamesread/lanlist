@@ -93,20 +93,20 @@ final class FeedsController
         $elAtomSelf->setAttribute('href', $siteOrigin . '/api.php?function=events&format=rss');
         $elAtomSelf->setAttribute('type', 'application/rss+xml');
         $elChannel->appendChild($elAtomSelf);
-        $elChannel->appendChild($doc->createElement('title'))->nodeValue = SITE_TITLE . ' - A list of LAN parties';
-        $elChannel->appendChild($doc->createElement('description'))->nodeValue = 'A list of LAN parties.';
-        $elChannel->appendChild($doc->createElement('link'))->nodeValue = $siteOrigin . '/';
-        $elChannel->appendChild($doc->createElement('lastBuildDate'))->nodeValue = date(DATE_RSS);
-        $elChannel->appendChild($doc->createElement('pubDate'))->nodeValue = date(DATE_RSS);
+        $elChannel->appendChild($doc->createElement('title'))->textContent = SITE_TITLE . ' - A list of LAN parties';
+        $elChannel->appendChild($doc->createElement('description'))->textContent = 'A list of LAN parties.';
+        $elChannel->appendChild($doc->createElement('link'))->textContent = $siteOrigin . '/';
+        $elChannel->appendChild($doc->createElement('lastBuildDate'))->textContent = date(DATE_RSS);
+        $elChannel->appendChild($doc->createElement('pubDate'))->textContent = date(DATE_RSS);
 
         foreach ($events as $event) {
             $elItem = $elChannel->appendChild($doc->createElement('item'));
 
-            $elItem->appendChild($doc->createElement('title'))->nodeValue = $event['title'];
-            $elItem->appendChild($doc->createElement('link'))->nodeValue = Urls::absolute($siteOrigin, 'event', ['id' => $event['id'], 'title' => $event['title']]);
+            $elItem->appendChild($doc->createElement('title'))->textContent = $event['title'];
+            $elItem->appendChild($doc->createElement('link'))->textContent = Urls::absolute($siteOrigin, 'event', ['id' => $event['id'], 'title' => $event['title']]);
             // The guid stays the old URL: feed readers use it to tell items apart.
-            $elItem->appendChild($doc->createElement('guid'))->nodeValue = $siteOrigin . '/viewEvent.php?id=' . $event['id'];
-            $elItem->appendChild($doc->createElement('pubDate'))->nodeValue = date(DATE_RSS, strtotime($event['dateStart']));
+            $elItem->appendChild($doc->createElement('guid'))->textContent = $siteOrigin . '/viewEvent.php?id=' . $event['id'];
+            $elItem->appendChild($doc->createElement('pubDate'))->textContent = date(DATE_RSS, strtotime($event['dateStart']));
         }
 
         return (string) $doc->saveXML();

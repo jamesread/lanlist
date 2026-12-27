@@ -11,6 +11,7 @@ declare(strict_types=1);
  *   status    expected HTTP status (default 200)
  *   title     text the <title> must contain
  *   contains  list of strings the body must contain
+ *   notContains strings the body must not contain
  *   dbText    SQL (read-only) returning one value the body must contain, e.g. an event title
  *   redirect  target of the meta refresh made by redirect()
  *   denied    text of the SimpleFatalError the app logs (the page shows "Something went wrong")
@@ -26,6 +27,7 @@ declare(strict_types=1);
  */
 
 use Lanlist\Tests\Support\AppTestCase as T;
+use Lanlist\Tests\Support\Db;
 
 $guest = null;
 $plain = T::PLAIN_USER;
@@ -100,8 +102,11 @@ $cases = [
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $mod, 'title' => 'Organizer: Test Organizer', 'contains' => ['class = "organizer-moderator-panel"', 'Mark as checked', 'data-quick-banner-form', 'quick-moderation.js']],
     // Test Organizer is stale and James belongs to it: he is offered "mark as active".
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'user' => $admin, 'title' => 'Organizer: Test Organizer', 'contains' => ['This organizer is marked as inactive', 'mark as active']],
-    // ShinyLAN has no upcoming events and Stool belongs to it: he is offered "mark as inactive".
-    ['path' => '/viewOrganizer.php?id=' . T::OTHER_ORGANIZER_ID, 'user' => $orgUser, 'title' => 'Organizer: ', 'contains' => ['id = "inactive"', 'mark as inactive']],
+    // Stool belongs to ShinyLAN: he is offered "mark as inactive" only while it has no upcoming events
+    // (real events are listed for it now and then, so this follows the data).
+    (int) Db::value('SELECT COUNT(*) FROM events WHERE organizer = ' . T::OTHER_ORGANIZER_ID . ' AND dateFinish > now()') === 0
+        ? ['path' => '/viewOrganizer.php?id=' . T::OTHER_ORGANIZER_ID, 'user' => $orgUser, 'title' => 'Organizer: ', 'contains' => ['id = "inactive"', 'mark as inactive']]
+        : ['path' => '/viewOrganizer.php?id=' . T::OTHER_ORGANIZER_ID, 'user' => $orgUser, 'title' => 'Organizer: ', 'notContains' => ['mark as inactive']],
     ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue, 'canonical' => 'https://lanlist.info/viewVenue.php?id=' . $venue],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'title' => 'Venue: '],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'user' => $admin, 'title' => 'Venue: '],

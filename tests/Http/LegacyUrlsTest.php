@@ -68,6 +68,10 @@ final class LegacyUrlsTest extends AppTestCase
             $this->assertStringContainsString($needle, $r->body);
         }
 
+        foreach ($case['notContains'] ?? [] as $needle) {
+            $this->assertStringNotContainsString($needle, $r->body);
+        }
+
         if (isset($case['dbText'])) {
             $this->assertStringContainsString(htmlspecialchars(Db::value($case['dbText']), ENT_QUOTES), $r->body, 'text from DB');
         }
