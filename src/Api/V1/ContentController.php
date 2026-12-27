@@ -205,6 +205,9 @@ final class ContentController
         return Result::json(['ok' => true, 'event' => $this->eventJson($this->visibleEvent($id))]);
     }
 
+    /** The fields POST and PATCH /venues take. */
+    private const VENUE_FIELDS = ['title', 'lat', 'lng', 'country', 'timezone', 'streetAddress', 'locality', 'region', 'postalCode'];
+
     /** What an event's tickets field takes: up to this many, each a title, cost and currency. */
     private const MAX_TICKETS = 20;
 
@@ -452,7 +455,7 @@ final class ContentController
             $params[':country'] = $country;
         }
 
-        $stmt = $db->prepare('SELECT v.id, v.title, v.lat, v.lng, v.country, v.timezone FROM venues v WHERE ' . implode(' AND ', $where) . ' ORDER BY v.title, v.id LIMIT ' . ($limit + 1) . ' OFFSET ' . $offset);
+        $stmt = $db->prepare('SELECT v.* FROM venues v WHERE ' . implode(' AND ', $where) . ' ORDER BY v.title, v.id LIMIT ' . ($limit + 1) . ' OFFSET ' . $offset);
         foreach ($params as $name => $value) {
             $stmt->bindValue($name, $value);
         }
@@ -473,7 +476,7 @@ final class ContentController
     {
         Auth::requireLogin();
         $in = new Input($request->params());
-        $in->rejectUnknown(['title', 'lat', 'lng', 'country', 'timezone']);
+        $in->rejectUnknown(self::VENUE_FIELDS);
         $fields = $this->venueFields($in, null);
         $in->check();
 
@@ -491,7 +494,7 @@ final class ContentController
         }
 
         $in = new Input($request->params());
-        $in->rejectUnknown(['title', 'lat', 'lng', 'country', 'timezone']);
+        $in->rejectUnknown(self::VENUE_FIELDS);
         $fields = $this->venueFields($in, $current);
         $in->check();
 
@@ -546,7 +549,7 @@ final class ContentController
 
     public function eventSelect(): string
     {
-        return 'SELECT e.*, o.title AS organizerTitle, o.published AS organizerPublished, v.title AS venueTitle, v.country AS venueCountry, v.lat AS venueLat, v.lng AS venueLng, v.timezone AS venueTimezone'
+        return 'SELECT e.*, o.title AS organizerTitle, o.published AS organizerPublished, v.title AS venueTitle, v.country AS venueCountry, v.lat AS venueLat, v.lng AS venueLng, v.timezone AS venueTimezone, v.streetAddress AS venueStreetAddress, v.locality AS venueLocality, v.region AS venueRegion, v.postalCode AS venuePostalCode'
             . ' FROM events e LEFT JOIN organizers o ON o.id = e.organizer LEFT JOIN venues v ON v.id = e.venue';
     }
 
@@ -595,7 +598,7 @@ final class ContentController
     /** @return array<string, mixed> */
     private function venueRow(int $id): array
     {
-        $stmt = App::db()->prepare('SELECT v.id, v.title, v.lat, v.lng, v.country, v.timezone FROM venues v WHERE v.id = :id');
+        $stmt = App::db()->prepare('SELECT v.* FROM venues v WHERE v.id = :id');
         $stmt->bindValue(':id', $id);
         $stmt->execute();
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
@@ -610,7 +613,9 @@ final class ContentController
     /**
      * timezone is set only when sent; without it a new venue gets its country's (lanlistCreateVenue()).
      *
-     * @return array{title: mixed, lat: mixed, lng: mixed, country: mixed, timezone?: ?string}
+     * Address parts are set only when sent; '' or null clears one.
+     *
+     * @return array<string, mixed>
      */
     private function venueFields(Input $in, ?array $current): array
     {
@@ -632,6 +637,12 @@ final class ContentController
                 $in->error('timezone', 'Must be an IANA time zone, such as "Europe/Paris", or null.');
             }
             $fields['timezone'] = $timezone;
+        }
+
+        foreach (LANLIST_VENUE_ADDRESS_FIELDS as $field => $max) {
+            if ($in->has($field)) {
+                $fields[$field] = $in->string($field, 0, $max, null, true);
+            }
         }
 
         return $fields;
@@ -661,7 +672,7 @@ final class ContentController
             ...$this->eventDatesJson($row),
             'website' => $row['website'] === '' ? null : $row['website'],
             'organizer' => $row['organizer'] === null ? null : ['id' => (int) $row['organizer'], 'title' => $row['organizerTitle'], 'published' => !empty($row['organizerPublished'])],
-            'venue' => $row['venue'] === null || $row['venueTitle'] === null ? null : ['id' => (int) $row['venue'], 'title' => $row['venueTitle'], 'country' => $row['venueCountry'], 'lat' => $row['venueLat'] === null ? null : (float) $row['venueLat'], 'lng' => $row['venueLng'] === null ? null : (float) $row['venueLng'], 'timezone' => $row['venueTimezone'] ?? null],
+            'venue' => $row['venue'] === null || $row['venueTitle'] === null ? null : ['id' => (int) $row['venue'], 'title' => $row['venueTitle'], 'country' => $row['venueCountry'], 'lat' => $row['venueLat'] === null ? null : (float) $row['venueLat'], 'lng' => $row['venueLng'] === null ? null : (float) $row['venueLng'], 'timezone' => $row['venueTimezone'] ?? null, ...self::addressJson($row, 'venue')],
             'showers' => $row['showers'] === null ? null : (int) $row['showers'],
             'showersText' => $label(dataShowers(), $row['showers']),
             'sleeping' => $row['sleeping'] === null || $row['sleeping'] === '' ? null : (int) $row['sleeping'],
@@ -765,7 +776,27 @@ final class ContentController
             'lat' => $row['lat'] === null ? null : (float) $row['lat'],
             'lng' => $row['lng'] === null ? null : (float) $row['lng'],
             'timezone' => $row['timezone'] ?? null,
+            ...self::addressJson($row),
         ];
+    }
+
+    /**
+     * The address parts, and the whole address on one line (null when there are none).
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, ?string>
+     */
+    public static function addressJson(array $row, string $prefix = ''): array
+    {
+        $json = [];
+        foreach (array_keys(LANLIST_VENUE_ADDRESS_FIELDS) as $field) {
+            $value = $row[$prefix === '' ? $field : $prefix . ucfirst($field)] ?? null;
+            $json[$field] = $value === null || $value === '' ? null : (string) $value;
+        }
+        $line = lanlistVenueAddressLine($row, $prefix);
+        $json['address'] = $line === '' ? null : $line;
+
+        return $json;
     }
 
     public function countries(): Result

@@ -95,6 +95,19 @@ final class OpenApiSpecTest extends TestCase
         }
     }
 
+    public function testVenueWriteFieldsMatchTheApi(): void
+    {
+        $accepted = (new \ReflectionClassConstant(\Lanlist\Api\V1\ContentController::class, 'VENUE_FIELDS'))->getValue();
+        $schemas = OpenApi::spec()['components']['schemas'];
+        sort($accepted);
+
+        foreach (['VenueCreate', 'VenuePatch'] as $schema) {
+            $documented = array_keys($schemas[$schema]['properties']);
+            sort($documented);
+            $this->assertSame($accepted, $documented, $schema);
+        }
+    }
+
     public function testTheCopyInDocsIsUpToDate(): void
     {
         $this->assertSame(OpenApi::json(), file_get_contents(dirname(__DIR__, 3) . '/docs/openapi.json'), 'Run make openapi');

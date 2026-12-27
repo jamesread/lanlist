@@ -114,15 +114,17 @@ final class DuplicatesController
         $lat = $in->float('lat', -90, 90);
         $lng = $in->float('lng', -180, 180);
         $country = $in->string('country', 0, 64, '');
-        if ($title === '' && ($lat === null || $lng === null)) {
-            $in->error('title', 'Give title, or lat and lng, or all three.');
+        $streetAddress = $in->string('streetAddress', 0, 255, '');
+        $postalCode = $in->string('postalCode', 0, 20, '');
+        if ($title === '' && $streetAddress === '' && ($lat === null || $lng === null)) {
+            $in->error('title', 'Give title, streetAddress, or lat and lng (or several).');
         }
         if (($lat === null) !== ($lng === null)) {
             $in->error($lat === null ? 'lat' : 'lng', 'Give lat and lng together.');
         }
         $in->check();
 
-        $sql = 'SELECT v.id, v.title, v.lat, v.lng, v.country, v.timezone FROM venues v';
+        $sql = 'SELECT v.* FROM venues v';
         $params = [];
         if ($country !== '' && $lat === null) {
             $sql .= ' WHERE v.country = :country';
@@ -141,6 +143,8 @@ final class DuplicatesController
             $km = $lat !== null && $row['lat'] !== null ? self::km($lat, $lng, (float) $row['lat'], (float) $row['lng']) : null;
             self::add($score, $reasons, $km !== null && $km <= 0.3, 60, 'within_300m');
             self::add($score, $reasons, $km !== null && $km > 0.3 && $km <= 2, 30, 'within_2km');
+            self::add($score, $reasons, $streetAddress !== '' && self::normalize($streetAddress) === self::normalize((string) $row['streetAddress']), 50, 'same_street_address');
+            self::add($score, $reasons, $postalCode !== '' && self::normalize($postalCode) === self::normalize((string) $row['postalCode']), 20, 'same_postal_code');
             self::titleScore($score, $reasons, $title, (string) $row['title']);
             if ($score < self::MIN_SCORE) {
                 continue;

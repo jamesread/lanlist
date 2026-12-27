@@ -367,13 +367,18 @@ function lanlistUpdateOrganizer(int $organizerId, array $fields, ?callable $afte
  * $in['timezone'] (an IANA name, or null) is optional; without it the venue gets its country's time
  * zone when the country keeps one (lanlistTimezoneForCountry()).
  *
- * @param array{title: mixed, lat: mixed, lng: mixed, country: mixed, timezone?: ?string} $in
+ * The address parts (LANLIST_VENUE_ADDRESS_FIELDS) are optional too.
+ *
+ * @param array{title: mixed, lat: mixed, lng: mixed, country: mixed, timezone?: ?string, streetAddress?: ?string, locality?: ?string, region?: ?string, postalCode?: ?string} $in
  */
 function lanlistCreateVenue(array $in): int
 {
     global $db;
 
-    $stmt = $db->prepare('INSERT INTO venues (title, lat, lng, country, timezone) VALUES (:title, :lat, :lng, :country, :timezone)');
+    $stmt = $db->prepare('INSERT INTO venues (title, lat, lng, country, timezone, streetAddress, locality, region, postalCode) VALUES (:title, :lat, :lng, :country, :timezone, :streetAddress, :locality, :region, :postalCode)');
+    foreach (array_keys(LANLIST_VENUE_ADDRESS_FIELDS) as $field) {
+        $stmt->bindValue(':' . $field, lanlistBlankToNull($in[$field] ?? null));
+    }
     $stmt->bindValue(':title', $in['title']);
     $stmt->bindValue(':lat', $in['lat']);
     $stmt->bindValue(':lng', $in['lng']);
@@ -387,6 +392,14 @@ function lanlistCreateVenue(array $in): int
     return $venueId;
 }
 
+/** Trimmed text, or null for nothing (so empty address parts are stored as NULL). */
+function lanlistBlankToNull(mixed $value): ?string
+{
+    $value = trim((string) ($value ?? ''));
+
+    return $value === '' ? null : $value;
+}
+
 function lanlistUserCanEditVenues(): bool
 {
     return Session::hasPriv('EDIT_VENUE') || Session::hasPriv('SUPERUSER');
@@ -394,7 +407,7 @@ function lanlistUserCanEditVenues(): bool
 
 /**
  * $fields['timezone'] is optional: given, it is set (null clears it); otherwise a venue without one
- * gets its country's, as lanlistCreateVenue() does.
+ * gets its country's, as lanlistCreateVenue() does. Address parts are set only when given.
  *
  * @param array{title: mixed, lat: mixed, lng: mixed, country: mixed, timezone?: ?string} $fields
  * @throws \libAllure\exceptions\SimpleFatalError without EDIT_VENUE
@@ -407,8 +420,19 @@ function lanlistUpdateVenue(int $venueId, array $fields): void
         throw new \libAllure\exceptions\SimpleFatalError('You do not have permission to edit venues.');
     }
 
+    $address = '';
+    foreach (array_keys(LANLIST_VENUE_ADDRESS_FIELDS) as $field) {
+        if (array_key_exists($field, $fields)) {
+            $address .= ', ' . $field . ' = :' . $field;
+        }
+    }
     $given = array_key_exists('timezone', $fields);
-    $stmt = $db->prepare('UPDATE venues SET title = :title, lat = :lat, lng = :lng, country = :country, timezone = ' . ($given ? ':timezone' : 'COALESCE(timezone, :timezone)') . ' WHERE id = :id');
+    $stmt = $db->prepare('UPDATE venues SET title = :title, lat = :lat, lng = :lng, country = :country, timezone = ' . ($given ? ':timezone' : 'COALESCE(timezone, :timezone)') . $address . ' WHERE id = :id');
+    foreach (array_keys(LANLIST_VENUE_ADDRESS_FIELDS) as $field) {
+        if (array_key_exists($field, $fields)) {
+            $stmt->bindValue(':' . $field, lanlistBlankToNull($fields[$field]));
+        }
+    }
     $stmt->bindValue(':timezone', $given ? $fields['timezone'] : lanlistTimezoneForCountry((string) $fields['country']));
     $stmt->bindValue(':title', $fields['title']);
     $stmt->bindValue(':lat', $fields['lat']);

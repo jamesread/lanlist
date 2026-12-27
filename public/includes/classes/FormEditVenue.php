@@ -32,6 +32,7 @@ class FormEditVenue extends Form
         $this->addElement(new ElementInput('lng', 'Lng', $venue['lng']));
         $this->getElement('lng')->setMinMaxLengths(1, 10);
         $this->addElement(FormHelpers::getElementCountry($venue['country']));
+        $this->addAddressElements($venue);
 
         $this->addDefaultButtons();
     }
@@ -62,8 +63,35 @@ class FormEditVenue extends Form
             'lat' => $this->getElementValue('lat'),
             'lng' => $this->getElementValue('lng'),
             'country' => $this->getElementValue('country'),
-        ]);
+        ] + $this->addressValues());
 
         redirect(url('venue', ['id' => $venueId]), 'Venue updated.');
     }
+
+    /** Street address, town or city, region and postcode: all optional (LANLIST_VENUE_ADDRESS_FIELDS). */
+    private function addAddressElements(array $venue): void
+    {
+        $labels = [
+            'streetAddress' => ['Street address', 'eg: 12 Rue de la Paix'],
+            'locality' => ['Town or city', null],
+            'region' => ['Region, county or state', 'Optional.'],
+            'postalCode' => ['Postcode', 'Optional; leave blank where there are none.'],
+        ];
+        foreach (LANLIST_VENUE_ADDRESS_FIELDS as $field => $max) {
+            $el = $this->addElement(new ElementInput($field, $labels[$field][0], $venue[$field] ?? null, $labels[$field][1]));
+            $el->setMinMaxLengths(0, $max);
+        }
+    }
+
+    /** @return array<string, ?string> */
+    private function addressValues(): array
+    {
+        $values = [];
+        foreach (array_keys(LANLIST_VENUE_ADDRESS_FIELDS) as $field) {
+            $values[$field] = $this->getElementValue($field);
+        }
+
+        return $values;
+    }
+
 }

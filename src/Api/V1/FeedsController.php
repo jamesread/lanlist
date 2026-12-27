@@ -21,7 +21,7 @@ final class FeedsController
 
     public function events(string $format, bool $includePast): Result
     {
-        $sql = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, o.title AS organizer, e.datePrecision FROM events e LEFT JOIN organizers o ON e.organizer = o.id WHERE e.published = 1'
+        $sql = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, o.title AS organizer, e.datePrecision, v.title AS venueTitle, v.streetAddress AS venueStreetAddress, v.locality AS venueLocality, v.region AS venueRegion, v.postalCode AS venuePostalCode, v.country AS venueCountry FROM events e LEFT JOIN organizers o ON e.organizer = o.id LEFT JOIN venues v ON e.venue = v.id WHERE e.published = 1'
             . ($includePast ? '' : ' AND e.dateFinish > now()')
             . lanlistSqlPublicOrganizerVisible('o');
 
@@ -29,12 +29,8 @@ final class FeedsController
         $siteOrigin = rtrim(SITE_BASE_URL, '/');
 
         if ($format !== 'ical') {
-            // The JSON, CSV and RSS feeds keep their columns; only iCal uses the precision.
-            $events = array_map(static function (array $event): array {
-                unset($event['datePrecision']);
-
-                return $event;
-            }, $events);
+            // The JSON, CSV and RSS feeds keep their columns; only iCal uses the precision and venue.
+            $events = array_map(static fn (array $event): array => array_intersect_key($event, array_flip(['id', 'title', 'dateStart', 'dateFinish', 'organizer'])), $events);
         }
 
         switch ($format) {
@@ -147,6 +143,10 @@ final class FeedsController
             }
             $s .= 'DESCRIPTION: Title: ' . $event['title'] . ', Organizer: ' . $event['organizer'] . ' URL: ' . $url . " \r\n";
             $s .= 'URL: ' . $url . "\r\n";
+            $location = implode(', ', array_filter([(string) $event['venueTitle'], lanlistVenueAddressLine($event, 'venue'), (string) $event['venueCountry']], static fn (string $p): bool => trim($p) !== ''));
+            if ($location !== '') {
+                $s .= 'LOCATION:' . self::icalText($location) . "\r\n";
+            }
             $s .= 'SUMMARY:' . $event['organizer'] . ' - ' . $event['title'] . "\r\n";
             $s .= 'UUID:event' . $event['id'] . '@' . $siteHost . "\r\n";
             $s .= "STATUS: CONFIRMED\r\n";
@@ -154,5 +154,11 @@ final class FeedsController
         }
 
         return $s . "END:VCALENDAR\r\n";
+    }
+
+    /** Escapes text for an iCalendar value (RFC 5545 3.3.11). */
+    private static function icalText(string $text): string
+    {
+        return str_replace(['\\', ';', ',', "\r\n", "\n", "\r"], ['\\\\', '\\;', '\\,', '\\n', '\\n', ''], $text);
     }
 }

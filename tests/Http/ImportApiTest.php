@@ -133,6 +133,23 @@ final class ImportApiTest extends AppTestCase
         $this->assertReachedDbWrite();
     }
 
+    public function testVenueAddresses(): void
+    {
+        $venue = $this->json($this->api('GET', '/api/v1/venues/' . self::VENUE_ID, self::PLAIN_USER), 200)['venue'];
+        foreach (['streetAddress', 'locality', 'region', 'postalCode', 'address'] as $field) {
+            $this->assertArrayHasKey($field, $venue);
+        }
+        $event = $this->json($this->api('GET', '/api/v1/events/' . self::EVENT_PUBLISHED, self::MODERATOR), 200)['event'];
+        $this->assertArrayHasKey('address', $event['venue']);
+
+        $address = ['streetAddress' => '12 Rue de la Paix', 'locality' => 'Paris', 'region' => 'Île-de-France', 'postalCode' => '75002'];
+        $body = $this->json($this->api('POST', '/api/v1/venues', self::PLAIN_USER, ['title' => 'Salle', 'lat' => 48.87, 'lng' => 2.33, 'country' => 'France', 'postalCode' => str_repeat('7', 21), 'street' => 'x']), 422);
+        $this->assertSame(['street', 'postalCode'], array_keys($body['fields']));
+
+        $this->api('POST', '/api/v1/venues', self::PLAIN_USER, ['title' => 'Salle', 'lat' => 48.87, 'lng' => 2.33, 'country' => 'France'] + $address);
+        $this->assertReachedDbWrite();
+    }
+
     // Duplicates
 
     public function testFindsDuplicateEvents(): void
@@ -163,6 +180,9 @@ final class ImportApiTest extends AppTestCase
         $this->assertContains(self::VENUE_ID, array_column(array_column($candidates, 'venue'), 'id'));
         $match = $candidates[array_search(self::VENUE_ID, array_column(array_column($candidates, 'venue'), 'id'), true)];
         $this->assertContains('within_300m', $match['reasons']);
+
+        $this->assertSame(['title'], array_keys($this->json($this->api('GET', '/api/v1/venues/duplicates?postalCode=75002', self::PLAIN_USER), 422)['fields']));
+        $this->assertIsArray($this->json($this->api('GET', '/api/v1/venues/duplicates?' . http_build_query(['streetAddress' => '12 Rue de la Paix', 'postalCode' => '75002']), self::PLAIN_USER), 200)['candidates']);
         $this->assertSame(0.0, (float) $match['distanceKm']);
     }
 

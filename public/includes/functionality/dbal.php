@@ -136,6 +136,28 @@ function lanlistUserIsDormant(?string $lastLogin, ?int $now = null): bool
     return $ts === false || $ts < strtotime('-' . LANLIST_DORMANT_USER_YEARS . ' years', $now ?? time());
 }
 
+/** The parts of a venue's address (venues columns) and their longest lengths. The country is venues.country. */
+const LANLIST_VENUE_ADDRESS_FIELDS = ['streetAddress' => 255, 'locality' => 100, 'region' => 100, 'postalCode' => 20];
+
+/**
+ * A venue's address on one line, from the parts it has: "12 Rue de la Paix, Paris, Île-de-France, 75002".
+ * $prefix reads prefixed keys, as fetchEvent() names them ("venue" → venueStreetAddress).
+ *
+ * @param array<string, mixed> $row
+ */
+function lanlistVenueAddressLine(array $row, string $prefix = ''): string
+{
+    $parts = [];
+    foreach (array_keys(LANLIST_VENUE_ADDRESS_FIELDS) as $field) {
+        $value = trim((string) ($row[$prefix === '' ? $field : $prefix . ucfirst($field)] ?? ''));
+        if ($value !== '') {
+            $parts[] = $value;
+        }
+    }
+
+    return implode(', ', $parts);
+}
+
 function fetchVenue($id)
 {
     global $db;
@@ -146,7 +168,12 @@ SELECT
 	v.title,
 	v.lat,
 	v.lng,
-	v.country
+	v.country,
+	v.timezone,
+	v.streetAddress,
+	v.locality,
+	v.region,
+	v.postalCode
 FROM 
 	venues v
 WHERE 
@@ -208,7 +235,11 @@ SELECT
 	v.country,
 	v.lat AS venueLat,
 	v.lng AS venueLng,
-	v.timezone AS venueTimezone
+	v.timezone AS venueTimezone,
+	v.streetAddress AS venueStreetAddress,
+	v.locality AS venueLocality,
+	v.region AS venueRegion,
+	v.postalCode AS venuePostalCode
 FROM 
 	events e 
 LEFT JOIN (users u) ON 

@@ -348,8 +348,8 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
         '@type' => 'Event',
         'name' => $name,
         'url' => $eventUrl,
-        'startDate' => date('c', strtotime($event['dateStart'])),
-        'endDate' => date('c', strtotime($event['dateFinish'])),
+        'startDate' => seoEventDate((string) $event['dateStart'], $event),
+        'endDate' => seoEventDate((string) $event['dateFinish'], $event),
         'eventStatus' => 'https://schema.org/EventScheduled',
     ];
 
@@ -395,8 +395,44 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
             }
         }
 
+        $address = array_filter([
+            'streetAddress' => trim((string) ($event['venueStreetAddress'] ?? '')),
+            'addressLocality' => trim((string) ($event['venueLocality'] ?? '')),
+            'addressRegion' => trim((string) ($event['venueRegion'] ?? '')),
+            'postalCode' => trim((string) ($event['venuePostalCode'] ?? '')),
+            'addressCountry' => trim((string) ($event['country'] ?? '')),
+        ], static fn (string $v): bool => $v !== '');
+        if ($address !== []) {
+            $place['address'] = ['@type' => 'PostalAddress'] + $address;
+        }
+
         $node['location'] = $place;
     }
 
     return seoJsonLdStripNulls($node);
+}
+
+/**
+ * An event date for schema.org: the date alone when the hours are not announced; otherwise ISO 8601
+ * with the venue's UTC offset when its time zone is known (event dates are local to the venue), or
+ * without an offset when it is not.
+ *
+ * @param array<string, mixed> $event a fetchEvent() row
+ */
+function seoEventDate(string $local, array $event): string
+{
+    if (($event['datePrecision'] ?? 'datetime') === 'date') {
+        return substr($local, 0, 10);
+    }
+
+    $timezone = (string) ($event['venueTimezone'] ?? '');
+    if ($timezone !== '') {
+        try {
+            return (new DateTimeImmutable($local, new DateTimeZone($timezone)))->format('c');
+        } catch (Exception) {
+            // An unknown zone: fall through to no offset.
+        }
+    }
+
+    return date('Y-m-d\\TH:i:s', strtotime($local));
 }

@@ -16,6 +16,24 @@ final class EventImportFieldsTest extends TestCase
         require_once $functionality . 'event_fields.php';
         require_once $functionality . 'content_writes.php';
         require_once $functionality . 'verifications.php';
+        require_once $functionality . 'dbal.php';
+        require_once $functionality . 'seo.php';
+    }
+
+    public function testVenueAddressesReadOnOneLine(): void
+    {
+        $venue = ['streetAddress' => '12 Rue de la Paix', 'locality' => 'Paris', 'region' => '', 'postalCode' => '75002'];
+        $this->assertSame('12 Rue de la Paix, Paris, 75002', lanlistVenueAddressLine($venue));
+        $this->assertSame('', lanlistVenueAddressLine(['streetAddress' => null]));
+        $this->assertSame('Paris', lanlistVenueAddressLine(['venueLocality' => ' Paris '], 'venue'));
+    }
+
+    public function testSearchEnginesGetTheVenuesOffset(): void
+    {
+        $this->assertSame('2027-04-02T18:00:00+02:00', seoEventDate('2027-04-02 18:00:00', ['venueTimezone' => 'Europe/Paris']));
+        $this->assertSame('2027-01-02T18:00:00+00:00', seoEventDate('2027-01-02 18:00:00', ['venueTimezone' => 'Europe/London']));
+        $this->assertSame('2027-04-02T18:00:00', seoEventDate('2027-04-02 18:00:00', []), 'no zone: no made-up offset');
+        $this->assertSame('2027-04-02', seoEventDate('2027-04-02 00:00:00', ['datePrecision' => 'date', 'venueTimezone' => 'Europe/Paris']));
     }
 
     public function testDateOnlyEventsDropTheirTimes(): void

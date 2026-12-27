@@ -1987,7 +1987,7 @@
                     "imports"
                 ],
                 "summary": "Find venues like this one",
-                "description": "Before creating a venue: existing ones nearby or with a similar name. Reasons: within_300m, within_2km, same_title, similar_title. Each candidate also has distanceKm.",
+                "description": "Before creating a venue: existing ones nearby, at the same address, or with a similar name. Reasons: within_300m, within_2km, same_street_address, same_postal_code, same_title, similar_title. Each candidate also has distanceKm.",
                 "parameters": [
                     {
                         "name": "title",
@@ -1997,6 +1997,26 @@
                         "schema": {
                             "type": "string",
                             "maxLength": 48
+                        }
+                    },
+                    {
+                        "name": "streetAddress",
+                        "in": "query",
+                        "required": false,
+                        "description": "Its street address",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "postalCode",
+                        "in": "query",
+                        "required": false,
+                        "description": "Its postcode",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 20
                         }
                     },
                     {
@@ -3422,6 +3442,41 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "streetAddress": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Street and number, e.g. \"12 Rue de la Paix\""
+                    },
+                    "locality": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Town or city"
+                    },
+                    "region": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Region, county or state"
+                    },
+                    "postalCode": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Postcode or ZIP code, where the country has them"
+                    },
+                    "address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The address parts on one line (the country is separate), or null when there are none"
                     }
                 },
                 "required": [
@@ -3430,7 +3485,12 @@
                     "country",
                     "lat",
                     "lng",
-                    "timezone"
+                    "timezone",
+                    "streetAddress",
+                    "locality",
+                    "region",
+                    "postalCode",
+                    "address"
                 ]
             },
             "Event": {
@@ -4375,6 +4435,41 @@
                             "null"
                         ],
                         "description": "IANA time zone; event dates at the venue are local to it"
+                    },
+                    "streetAddress": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Street and number, e.g. \"12 Rue de la Paix\""
+                    },
+                    "locality": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Town or city"
+                    },
+                    "region": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Region, county or state"
+                    },
+                    "postalCode": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Postcode or ZIP code, where the country has them"
+                    },
+                    "address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The address parts on one line (the country is separate), or null when there are none"
                     }
                 },
                 "required": [
@@ -4384,7 +4479,12 @@
                     "country",
                     "lat",
                     "lng",
-                    "timezone"
+                    "timezone",
+                    "streetAddress",
+                    "locality",
+                    "region",
+                    "postalCode",
+                    "address"
                 ]
             },
             "VenueCreate": {
@@ -4419,6 +4519,38 @@
                         "examples": [
                             "Europe/Paris"
                         ]
+                    },
+                    "streetAddress": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255,
+                        "description": "Street and number, e.g. \"12 Rue de la Paix\". Optional; null or \"\" clears it."
+                    },
+                    "locality": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100,
+                        "description": "Town or city. Optional; null or \"\" clears it."
+                    },
+                    "region": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100,
+                        "description": "Region, county or state. Optional; null or \"\" clears it."
+                    },
+                    "postalCode": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20,
+                        "description": "Postcode or ZIP code, where the country has them. Optional; null or \"\" clears it."
                     }
                 },
                 "required": [
@@ -4460,6 +4592,38 @@
                         "examples": [
                             "Europe/Paris"
                         ]
+                    },
+                    "streetAddress": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255,
+                        "description": "Street and number, e.g. \"12 Rue de la Paix\". Optional; null or \"\" clears it."
+                    },
+                    "locality": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100,
+                        "description": "Town or city. Optional; null or \"\" clears it."
+                    },
+                    "region": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100,
+                        "description": "Region, county or state. Optional; null or \"\" clears it."
+                    },
+                    "postalCode": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20,
+                        "description": "Postcode or ZIP code, where the country has them. Optional; null or \"\" clears it."
                     }
                 }
             },

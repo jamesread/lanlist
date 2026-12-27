@@ -50,6 +50,7 @@ if (Session::isLoggedIn() && Session::hasPriv('SUPERUSER')) {
 $tpl->assign('associatedOrganizers', $associatedOrganizers);
 $tpl->assign('eventsAtVenue', fetchEventsFromVenueId($venueId));
 $tpl->assign('venue', $venue);
+$tpl->assign('venueAddress', lanlistVenueAddressLine($venue));
 $tpl->display('viewVenue.tpl');
 startSidebar();
 

@@ -93,6 +93,7 @@ if ($ticketWarningSilenced) {
     $tpl->assign('ticketWarningSilencedUntil', $event['ticketsNotReleasedUntil']);
 }
 $tpl->assign('event', $event);
+$tpl->assign('venueAddress', lanlistVenueAddressLine($event, 'venue'));
 
 $marker = jsMapMarker($event, true);
 $tpl->assign('markers', array($marker));

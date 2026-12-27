@@ -145,6 +145,7 @@ becomes the account's own organizer. That fails with 409 if the account already 
 | `lat` | Required, -90 to 90 |
 | `lng` | Required, -180 to 180 |
 | `country` | Required, a name from `/countries` |
+| `streetAddress`, `locality`, `region`, `postalCode` | Optional: street and number (up to 255 characters), town or city (100), region, county or state (100), postcode (20). `null` or `""` clears one. Responses add `address`, the parts on one line |
 | `timezone` | Optional, an IANA time zone such as `Europe/Paris`. Without it, the venue gets its country's when the country keeps one time (France, Germany, the UK), and none otherwise (the United States) |
 
 ### Edit
@@ -208,7 +209,7 @@ without a time zone gets its country's when it is saved.
 |---|---|
 | `GET /api/v1/events/duplicates` | `dateStart` (required), `dateFinish`, and at least one of `title`, `organizer`, `website`; also `venue` |
 | `GET /api/v1/organizers/duplicates` | `title` and/or `websiteUrl` |
-| `GET /api/v1/venues/duplicates` | `title` and/or `lat` with `lng`; `country` narrows a name search |
+| `GET /api/v1/venues/duplicates` | `title`, `streetAddress`, and/or `lat` with `lng`; also `postalCode`; `country` narrows a search without coordinates |
 
 Each returns up to 10 `candidates`, best first, with a `score` and the `reasons` it matched:
 
@@ -218,7 +219,8 @@ Each returns up to 10 `candidates`, best first, with a `score` and the `reasons`
 | 40–69 | Worth a look |
 
 The reasons are `dates_overlap`, `dates_within_14_days`, `same_organizer`, `same_venue`,
-`same_website`, `same_title`, `similar_title`, `within_300m` and `within_2km`. Names are compared
+`same_website`, `same_title`, `similar_title`, `within_300m`, `within_2km`, `same_street_address` and
+`same_postal_code`. Names are compared
 ignoring case, accents and punctuation. Only items the account may see are returned.
 
 **Retries.** Send an `Idempotency-Key` header (a UUID, one per item) with each create:

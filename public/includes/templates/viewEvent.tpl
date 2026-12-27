@@ -78,6 +78,7 @@
 <div class = "paralellContainer">
 	<h3>Venue</h3>
 	<a href = "{url to=venue id=$event.venueId}">{$event.venueTitle|default:"???"}</a> <br />
+	{if $venueAddress != ''}{$venueAddress} <br />{/if}
 	{if $event.country != ''}
 	<strong>Country: </strong><a href = "{url to=events mode=country country=$event.country}" title = "LAN Parties in {$event.country}">{if $event.countryFlagHtml != ''}{$event.countryFlagHtml nofilter} {/if}{$event.country}</a><br />
 	{/if}

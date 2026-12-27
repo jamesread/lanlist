@@ -167,8 +167,10 @@ final class OpenApi
                 self::query('title', ['type' => 'string', 'maxLength' => 64], 'Its name'),
                 self::query('websiteUrl', ['type' => 'string'], 'Its website'),
             ], responses: ['200' => self::ok(self::candidatesOf('organizer', 'Organizer')), '422' => self::ref('Invalid')])],
-            ['GET', '/venues/duplicates', self::op('findDuplicateVenues', 'imports', 'Find venues like this one', 'Before creating a venue: existing ones nearby or with a similar name. Reasons: within_300m, within_2km, same_title, similar_title. Each candidate also has distanceKm.', parameters: [
+            ['GET', '/venues/duplicates', self::op('findDuplicateVenues', 'imports', 'Find venues like this one', 'Before creating a venue: existing ones nearby, at the same address, or with a similar name. Reasons: within_300m, within_2km, same_street_address, same_postal_code, same_title, similar_title. Each candidate also has distanceKm.', parameters: [
                 self::query('title', ['type' => 'string', 'maxLength' => 48], 'Its name'),
+                self::query('streetAddress', ['type' => 'string', 'maxLength' => 255], 'Its street address'),
+                self::query('postalCode', ['type' => 'string', 'maxLength' => 20], 'Its postcode'),
                 self::query('lat', ['type' => 'number'], 'Its latitude (with lng)'),
                 self::query('lng', ['type' => 'number'], 'Its longitude (with lat)'),
                 self::query('country', ['type' => 'string'], 'Its country, to narrow a search by name'),
@@ -389,6 +391,19 @@ final class OpenApi
         $localDate = ['type' => 'string', 'description' => 'Local time at the venue: `YYYY-MM-DD HH:MM:SS`, or `YYYY-MM-DD` when datePrecision is `date`', 'examples' => ['2027-03-12 18:00:00', '2027-03-12']];
         $ticketStatus = ['type' => ['string', 'null'], 'enum' => ['not_released', 'open', 'sold_out', 'closed', null], 'description' => 'Where ticket sales stand; null when not known. sold_out and closed clear the moderators\' "No tickets defined" issue.'];
         $timezone = ['type' => ['string', 'null'], 'description' => 'An IANA time zone, such as "Europe/Paris"', 'examples' => ['Europe/Paris']];
+        $addressParts = [
+            'streetAddress' => [255, 'Street and number, e.g. "12 Rue de la Paix"'],
+            'locality' => [100, 'Town or city'],
+            'region' => [100, 'Region, county or state'],
+            'postalCode' => [20, 'Postcode or ZIP code, where the country has them'],
+        ];
+        $addressIn = [];
+        $addressOut = [];
+        foreach ($addressParts as $field => [$max, $description]) {
+            $addressIn[$field] = ['type' => ['string', 'null'], 'maxLength' => $max, 'description' => $description . '. Optional; null or "" clears it.'];
+            $addressOut[$field] = self::NULLABLE_STRING + ['description' => $description];
+        }
+        $addressOut['address'] = self::NULLABLE_STRING + ['description' => 'The address parts on one line (the country is separate), or null when there are none'];
         $userRef = self::object(['id' => $int, 'username' => $string]);
         $eventWriteFields = [
             'title' => ['type' => 'string', 'minLength' => 5, 'maxLength' => 128],
@@ -466,7 +481,7 @@ final class OpenApi
                 'organizer' => self::nullable('OrganizerRef'),
             ]),
             'OrganizerRef' => self::object(['id' => $int, 'title' => $string, 'published' => $bool]),
-            'VenueRef' => self::object(['id' => $int, 'title' => $string, 'country' => self::NULLABLE_STRING, 'lat' => self::NULLABLE_NUMBER, 'lng' => self::NULLABLE_NUMBER, 'timezone' => self::NULLABLE_STRING]),
+            'VenueRef' => self::object(['id' => $int, 'title' => $string, 'country' => self::NULLABLE_STRING, 'lat' => self::NULLABLE_NUMBER, 'lng' => self::NULLABLE_NUMBER, 'timezone' => self::NULLABLE_STRING, ...$addressOut]),
             'Event' => self::object([
                 'id' => $int,
                 'title' => $string,
@@ -568,7 +583,7 @@ final class OpenApi
                     'lppsAdminDisabled' => $bool + ['description' => 'Needs LPPS admin rights'],
                 ],
             ],
-            'Venue' => self::object(['id' => $int, 'title' => $string, 'url' => $string, 'country' => self::NULLABLE_STRING, 'lat' => self::NULLABLE_NUMBER, 'lng' => self::NULLABLE_NUMBER, 'timezone' => self::NULLABLE_STRING + ['description' => 'IANA time zone; event dates at the venue are local to it']]),
+            'Venue' => self::object(['id' => $int, 'title' => $string, 'url' => $string, 'country' => self::NULLABLE_STRING, 'lat' => self::NULLABLE_NUMBER, 'lng' => self::NULLABLE_NUMBER, 'timezone' => self::NULLABLE_STRING + ['description' => 'IANA time zone; event dates at the venue are local to it'], ...$addressOut]),
             'VenueCreate' => [
                 'type' => 'object',
                 'additionalProperties' => false,
@@ -578,6 +593,7 @@ final class OpenApi
                     'lng' => ['type' => 'number', 'minimum' => -180, 'maximum' => 180],
                     'country' => ['type' => 'string', 'description' => 'A name from GET /countries'],
                     'timezone' => $timezone,
+                    ...$addressIn,
                 ],
                 'required' => ['title', 'lat', 'lng', 'country'],
             ],
@@ -590,6 +606,7 @@ final class OpenApi
                     'lng' => ['type' => 'number', 'minimum' => -180, 'maximum' => 180],
                     'country' => ['type' => 'string', 'description' => 'A name from GET /countries'],
                     'timezone' => $timezone,
+                    ...$addressIn,
                 ],
             ],
             'Verification' => self::object([

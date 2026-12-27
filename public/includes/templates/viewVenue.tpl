@@ -2,6 +2,7 @@
 
 <div class = "paralellContainer">
 	<h3>Location</h3>
+	{if $venueAddress != ''}<p><strong>Address</strong>: {$venueAddress}</p>{/if}
 	<p><strong>lat</strong>: {$venue.lat}</p>
 	<p><strong>lng</strong>: {$venue.lng}</p>
 	<p><strong>Country</strong>: <a href = "{url to=events mode=country country=$venue.country}" title = "LAN Parties in {$venue.country}">{if $venue.countryFlagHtml != ''}{$venue.countryFlagHtml nofilter} {/if}{$venue.country}</a></p>
