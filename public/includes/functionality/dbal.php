@@ -194,6 +194,9 @@ SELECT
         e.createdDate,
         e.ageRestrictions,
         e.ticketsNotReleasedUntil,
+        e.datePrecision,
+        e.ticketUrl,
+        e.ticketStatus,
 	u.username AS createdByUsername,
 	o.title AS organizerTitle, 
 	o.id AS organizerId, 
@@ -204,7 +207,8 @@ SELECT
 	v.title AS venueTitle,
 	v.country,
 	v.lat AS venueLat,
-	v.lng AS venueLng
+	v.lng AS venueLng,
+	v.timezone AS venueTimezone
 FROM 
 	events e 
 LEFT JOIN (users u) ON 

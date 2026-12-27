@@ -20,20 +20,20 @@ $_REQUEST['mode'] = &$_REQUEST['mode'];
 
 switch ($_REQUEST['mode']) {
     case 'perOrganizer':
-        $sql = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish, v.country FROM organizers o LEFT JOIN (events e) on e.organizer = o.id RIGHT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1 AND e.dateStart > now()' . lanlistSqlPublicOrganizerVisible('o') . ' GROUP BY o.id ORDER BY e.dateStart';
+        $sql = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish, e.datePrecision, v.country FROM organizers o LEFT JOIN (events e) on e.organizer = o.id RIGHT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1 AND e.dateStart > now()' . lanlistSqlPublicOrganizerVisible('o') . ' GROUP BY o.id ORDER BY e.dateStart';
         break;
     case 'everything':
-        $sql = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish,  v.country FROM events e LEFT JOIN (organizers o) ON e.organizer = o.id LEFT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1' . lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY e.dateStart';
+        $sql = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish, e.datePrecision, v.country FROM events e LEFT JOIN (organizers o) ON e.organizer = o.id LEFT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1' . lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY e.dateStart';
         break;
     case 'country':
-        $sql = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish, v.country FROM events e LEFT JOIN (organizers o) ON e.organizer = o.id LEFT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1 AND e.dateStart > now()' . lanlistSqlPublicOrganizerVisible('o');
+        $sql = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish, e.datePrecision, v.country FROM events e LEFT JOIN (organizers o) ON e.organizer = o.id LEFT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1 AND e.dateStart > now()' . lanlistSqlPublicOrganizerVisible('o');
         if ($eventsListCountry !== '') {
             $sql .= ' AND v.country = :country';
         }
         $sql .= ' ORDER BY e.dateStart';
         break;
     default:
-        $sql = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish,  v.country FROM events e LEFT JOIN (organizers o) ON e.organizer = o.id LEFT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1 AND e.dateStart > now()' . lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY e.dateStart';
+        $sql = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish, e.datePrecision, v.country FROM events e LEFT JOIN (organizers o) ON e.organizer = o.id LEFT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1 AND e.dateStart > now()' . lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY e.dateStart';
         break;
 }
 
@@ -46,21 +46,21 @@ $events = $stmt->fetchAll();
 $pastEvents = [];
 
 foreach ($events as $k => $event) {
-    $events[$k]['dateStartHuman'] = date_format(date_create($event['dateStart']), 'D jS M Y g:ia');
-    $events[$k]['dateFinishHuman'] = date_format(date_create($event['dateFinish']), 'D jS M Y g:ia');
+    $events[$k]['dateStartHuman'] = lanlistFormatEventDateTime($event['dateStart'], $event);
+    $events[$k]['dateFinishHuman'] = lanlistFormatEventDateTime($event['dateFinish'], $event);
     $events[$k]['countryFlagHtml'] = getCountryFlagHtml((string)$event['country']);
 }
 
 if ($eventsListMode === 'country' && $eventsListCountry !== '') {
-    $sqlPast = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish, v.country FROM events e LEFT JOIN (organizers o) ON e.organizer = o.id LEFT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1 AND e.dateStart <= now() AND v.country = :country' . lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY e.dateStart DESC';
+    $sqlPast = 'SELECT e.id, e.numberOfSeats, e.title, v.title AS venueTitle, o.id AS organizerId, o.title AS organizerTitle, e.dateStart, e.dateFinish, e.datePrecision, v.country FROM events e LEFT JOIN (organizers o) ON e.organizer = o.id LEFT JOIN (venues v) ON e.venue = v.id WHERE e.published = 1 AND e.dateStart <= now() AND v.country = :country' . lanlistSqlPublicOrganizerVisible('o') . ' ORDER BY e.dateStart DESC';
     $stmtPast = $db->prepare($sqlPast);
     $stmtPast->bindValue(':country', $eventsListCountry);
     $stmtPast->execute();
     $pastEvents = $stmtPast->fetchAll();
 
     foreach ($pastEvents as $k => $event) {
-        $pastEvents[$k]['dateStartHuman'] = date_format(date_create($event['dateStart']), 'D jS M Y g:ia');
-        $pastEvents[$k]['dateFinishHuman'] = date_format(date_create($event['dateFinish']), 'D jS M Y g:ia');
+        $pastEvents[$k]['dateStartHuman'] = lanlistFormatEventDateTime($event['dateStart'], $event);
+        $pastEvents[$k]['dateFinishHuman'] = lanlistFormatEventDateTime($event['dateFinish'], $event);
         $pastEvents[$k]['countryFlagHtml'] = getCountryFlagHtml((string)$event['country']);
     }
 }

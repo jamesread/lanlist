@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lanlist\Api\V1;
 
 use FastRoute\RouteCollector;
+use Lanlist\Api\Idempotency;
 use Lanlist\Api\Request;
 use Lanlist\Api\Result;
 
@@ -56,6 +57,15 @@ final class Routes
             $r->addRoute('POST', '/venues', $api('createVenue'));
             $r->addRoute('GET', '/venues/' . $id, $api('showVenue'));
             $r->addRoute('PATCH', '/venues/' . $id, $api('updateVenue'));
+
+            // Imports: is it already listed (DuplicatesController), and verification evidence (VerificationsController).
+            $r->addRoute('GET', '/events/duplicates', $api('eventDuplicates'));
+            $r->addRoute('GET', '/organizers/duplicates', $api('organizerDuplicates'));
+            $r->addRoute('GET', '/venues/duplicates', $api('venueDuplicates'));
+            $r->addRoute('GET', '/events/' . $id . '/verifications', $api('listEventVerifications'));
+            $r->addRoute('POST', '/events/' . $id . '/verifications', $api('createEventVerification'));
+            $r->addRoute('GET', '/organizers/' . $id . '/verifications', $api('listOrganizerVerifications'));
+            $r->addRoute('POST', '/organizers/' . $id . '/verifications', $api('createOrganizerVerification'));
 
             // The moderator control panel (ModeratorController): MODERATOR, and JOIN_REQUESTS for join requests.
             $r->addRoute('GET', '/moderation', $api('moderationSummary'));
@@ -202,7 +212,7 @@ final class Routes
     /** @param array<string, string> $vars */
     public static function createEvent(array $vars, Request $request): Result
     {
-        return (new ContentController())->createEvent($request);
+        return Idempotency::run($request, static fn (): Result => (new ContentController())->createEvent($request));
     }
 
     /** @param array<string, string> $vars */
@@ -226,7 +236,7 @@ final class Routes
     /** @param array<string, string> $vars */
     public static function createOrganizer(array $vars, Request $request): Result
     {
-        return (new ContentController())->createOrganizer($request);
+        return Idempotency::run($request, static fn (): Result => (new ContentController())->createOrganizer($request));
     }
 
     /** @param array<string, string> $vars */
@@ -250,7 +260,7 @@ final class Routes
     /** @param array<string, string> $vars */
     public static function createVenue(array $vars, Request $request): Result
     {
-        return (new ContentController())->createVenue($request);
+        return Idempotency::run($request, static fn (): Result => (new ContentController())->createVenue($request));
     }
 
     /** @param array<string, string> $vars */
@@ -329,5 +339,47 @@ final class Routes
     public static function openApi(array $vars, Request $request): Result
     {
         return Result::raw(OpenApi::json(), ['Content-Type' => 'application/json', 'Access-Control-Allow-Origin' => '*']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function eventDuplicates(array $vars, Request $request): Result
+    {
+        return (new DuplicatesController())->events($_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function organizerDuplicates(array $vars, Request $request): Result
+    {
+        return (new DuplicatesController())->organizers($_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function venueDuplicates(array $vars, Request $request): Result
+    {
+        return (new DuplicatesController())->venues($_GET);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function listEventVerifications(array $vars, Request $request): Result
+    {
+        return (new VerificationsController())->list('event', (int) $vars['id']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function createEventVerification(array $vars, Request $request): Result
+    {
+        return Idempotency::run($request, static fn (): Result => (new VerificationsController())->create('event', (int) $vars['id'], $request));
+    }
+
+    /** @param array<string, string> $vars */
+    public static function listOrganizerVerifications(array $vars, Request $request): Result
+    {
+        return (new VerificationsController())->list('organizer', (int) $vars['id']);
+    }
+
+    /** @param array<string, string> $vars */
+    public static function createOrganizerVerification(array $vars, Request $request): Result
+    {
+        return Idempotency::run($request, static fn (): Result => (new VerificationsController())->create('organizer', (int) $vars['id'], $request));
     }
 }

@@ -16,44 +16,99 @@ use libAllure\Session;
 require_once __DIR__ . '/edit_notifications.php';
 
 /**
- * Creates an event. With CREATE_EVENTS it goes to $in['organizer'] (published when there is one);
- * otherwise to the user's own organizer (published if that is), or to none, unpublished.
+ * Who a new event belongs to, and whether it is published, unless the caller says otherwise:
+ * with CREATE_EVENTS, $requestedOrganizer (published when there is one); otherwise the user's own
+ * organizer (published if that is), or none, unpublished.
  *
- * @param array{title: mixed, dateStart: mixed, dateFinish: mixed, website: mixed, organizer?: mixed, venue?: mixed} $in
+ * @return array{organizer: ?int, published: bool, keepsVenue: bool}
+ */
+function lanlistNewEventPlacement(mixed $requestedOrganizer): array
+{
+    $user = Session::getUser();
+
+    if ($user->hasPriv('CREATE_EVENTS')) {
+        $organizerId = (int) ($requestedOrganizer ?? 0) ?: null;
+
+        // An event needs an organizer before it can be published (lanlistEventPublishBlockers()).
+        return ['organizer' => $organizerId, 'published' => $organizerId !== null, 'keepsVenue' => true];
+    }
+
+    if ($user->getData('organization') != null) {
+        $organizer = fetchOrganizer($user->getData('organization'));
+
+        return ['organizer' => (int) $organizer['id'], 'published' => !empty($organizer['published']), 'keepsVenue' => true];
+    }
+
+    return ['organizer' => null, 'published' => false, 'keepsVenue' => false];
+}
+
+/**
+ * With datePrecision 'date' (hours not announced) the times are dropped: the start is stored at 00:00
+ * and the finish at 23:59, so a one-day event still lasts a day and the checks see a real duration.
+ *
+ * @param array<string, mixed> $fields with dateStart, dateFinish and maybe datePrecision
+ * @return array<string, mixed>
+ */
+function lanlistApplyDatePrecision(array $fields): array
+{
+    if (($fields['datePrecision'] ?? null) === 'date') {
+        foreach (['dateStart' => '00:00:00', 'dateFinish' => '23:59:00'] as $field => $time) {
+            if (is_string($fields[$field] ?? null) && strlen($fields[$field]) >= 10) {
+                $fields[$field] = substr($fields[$field], 0, 10) . ' ' . $time;
+            }
+        }
+    }
+
+    return $fields;
+}
+
+/** Columns a new event may set besides title, dates, website, organizer and venue. */
+const LANLIST_EVENT_CREATE_EXTRA_FIELDS = ['showers', 'sleeping', 'ageRestrictions', 'smoking', 'alcohol', 'numberOfSeats', 'networkMbps', 'internetMbps', 'blurb', 'datePrecision', 'ticketUrl', 'ticketStatus'];
+
+/**
+ * Creates an event, placed by lanlistNewEventPlacement(). Optional keys: LANLIST_EVENT_CREATE_EXTRA_FIELDS,
+ * 'tickets' (see lanlistReplaceEventTickets()) and 'published': false keeps it unpublished, true
+ * publishes it (the caller checks the user may; it needs an organizer).
+ *
+ * @param array{title: mixed, dateStart: mixed, dateFinish: mixed, website: mixed, organizer?: mixed, venue?: mixed, published?: ?bool, tickets?: list<array{title: string, cost: float, currency: string}>} $in
  * @return array{id: int, published: bool, organizer: ?int}
  */
 function lanlistCreateEvent(array $in): array
 {
     global $db;
 
+    $in = lanlistApplyDatePrecision($in);
     $user = Session::getUser();
-    $organizerId = null;
-    $published = 0;
-    $venue = $in['venue'] ?? null;
+    $placement = lanlistNewEventPlacement($in['organizer'] ?? null);
+    $organizerId = $placement['organizer'];
+    $published = isset($in['published']) ? $in['published'] && $organizerId !== null : $placement['published'];
 
-    if ($user->hasPriv('CREATE_EVENTS')) {
-        $organizerId = (int) ($in['organizer'] ?? 0) ?: null;
-        // An event needs an organizer before it can be published (lanlistEventPublishBlockers()).
-        $published = $organizerId ? 1 : 0;
-    } elseif ($user->getData('organization') != null) {
-        $organizer = fetchOrganizer($user->getData('organization'));
-        $organizerId = (int) $organizer['id'];
-        $published = $organizer['published'] ? 1 : 0;
-    } else {
-        $venue = null;
+    $columns = [
+        'title' => $in['title'],
+        'dateStart' => $in['dateStart'],
+        'dateFinish' => $in['dateFinish'],
+        'organizer' => $organizerId,
+        'venue' => $placement['keepsVenue'] ? ($in['venue'] ?? null) : null,
+        'published' => $published ? 1 : 0,
+        'website' => $in['website'],
+        'createdBy' => $user->getId(),
+    ];
+    foreach (LANLIST_EVENT_CREATE_EXTRA_FIELDS as $column) {
+        if (array_key_exists($column, $in)) {
+            $columns[$column] = $in[$column];
+        }
     }
 
-    $stmt = $db->prepare('INSERT INTO events (title, dateStart, dateFinish, organizer, venue, published, website, createdDate, createdBy) VALUES (:title, :dateStart, :dateFinish, :organizer, :venue, :published, :website, now(), :createdBy)');
-    $stmt->bindValue(':title', $in['title']);
-    $stmt->bindValue(':dateStart', $in['dateStart']);
-    $stmt->bindValue(':dateFinish', $in['dateFinish']);
-    $stmt->bindValue(':website', $in['website']);
-    $stmt->bindValue(':createdBy', $user->getId());
-    $stmt->bindValue(':organizer', $organizerId);
-    $stmt->bindValue(':published', $published);
-    $stmt->bindValue(':venue', $venue);
+    $stmt = $db->prepare('INSERT INTO events (' . implode(', ', array_keys($columns)) . ', createdDate) VALUES (:' . implode(', :', array_keys($columns)) . ', now())');
+    foreach ($columns as $column => $value) {
+        $stmt->bindValue(':' . $column, $value);
+    }
     $stmt->execute();
     $eventId = (int) $db->lastInsertId();
+
+    if (!empty($in['tickets'])) {
+        lanlistReplaceEventTickets($eventId, $in['tickets']);
+    }
 
     if ($organizerId) {
         lanlistSendNewEventNotifications($eventId, (int) $user->getId(), $user->getUsername(), (int) $user->getData('group'));
@@ -61,15 +116,19 @@ function lanlistCreateEvent(array $in): array
 
     Logger::messageDebug('Event ' . $in['title'] . ' created by: ' . $user->getUsername(), 'CREATE_EVENT');
 
-    return ['id' => $eventId, 'published' => $published === 1, 'organizer' => $organizerId];
+    return ['id' => $eventId, 'published' => $published, 'organizer' => $organizerId];
 }
 
-/** The columns lanlistUpdateEvent() sets. */
+/** The columns lanlistUpdateEvent() always sets. */
 const LANLIST_EVENT_EDIT_FIELDS = ['title', 'venue', 'dateStart', 'dateFinish', 'website', 'showers', 'sleeping', 'ageRestrictions', 'smoking', 'alcohol', 'numberOfSeats', 'networkMbps', 'internetMbps', 'blurb', 'organizer'];
 
+/** The columns lanlistUpdateEvent() sets only when given. */
+const LANLIST_EVENT_OPTIONAL_EDIT_FIELDS = ['datePrecision', 'ticketUrl', 'ticketStatus'];
+
 /**
- * Saves an event's editable fields. $fields has every key of LANLIST_EVENT_EDIT_FIELDS; organizer
- * is only changed with MODERATE_EVENTS.
+ * Saves an event's editable fields. $fields has every key of LANLIST_EVENT_EDIT_FIELDS, and may have
+ * those of LANLIST_EVENT_OPTIONAL_EDIT_FIELDS and 'tickets' (which replaces the event's tickets).
+ * organizer is only changed with MODERATE_EVENTS.
  *
  * @param array<string, mixed> $fields
  * @throws \libAllure\exceptions\SimpleFatalError when the user may not edit this event
@@ -86,13 +145,21 @@ function lanlistUpdateEvent(int $eventId, array $fields): void
     if (!Session::hasPriv('MODERATE_EVENTS')) {
         $fields['organizer'] = $before['organizer'];
     }
+    $fields = lanlistApplyDatePrecision($fields);
+
+    $columns = LANLIST_EVENT_EDIT_FIELDS;
+    foreach (LANLIST_EVENT_OPTIONAL_EDIT_FIELDS as $column) {
+        if (array_key_exists($column, $fields)) {
+            $columns[] = $column;
+        }
+    }
 
     $set = [];
-    foreach (LANLIST_EVENT_EDIT_FIELDS as $column) {
+    foreach ($columns as $column) {
         $set[] = $column . ' = :' . $column;
     }
     $stmt = $db->prepare('UPDATE events SET ' . implode(', ', $set) . ' WHERE id = :id');
-    foreach (LANLIST_EVENT_EDIT_FIELDS as $column) {
+    foreach ($columns as $column) {
         $stmt->bindValue(':' . $column, $fields[$column]);
     }
     $stmt->bindValue(':id', $eventId);
@@ -100,9 +167,69 @@ function lanlistUpdateEvent(int $eventId, array $fields): void
 
     $after = lanlistFetchEventRow($eventId);
     $changes = lanlistCollectEventEditChanges($before, $after ?? []);
+
+    if (array_key_exists('tickets', $fields)) {
+        $ticketsBefore = lanlistDescribeEventTickets(lanlistFetchEventTickets($eventId));
+        lanlistReplaceEventTickets($eventId, $fields['tickets']);
+        $ticketsAfter = lanlistDescribeEventTickets(lanlistFetchEventTickets($eventId));
+        if ($ticketsBefore !== $ticketsAfter) {
+            $changes[] = ['label' => 'Tickets', 'old' => $ticketsBefore, 'new' => $ticketsAfter];
+        }
+    }
+
     lanlistSendEventEditNotifications($eventId, Session::getUser()->getUsername(), $changes);
 
     Logger::messageAudit('Event ' . $fields['title'] . ' (' . $eventId . ') edited by: ' . Session::getUser()->getUsername() . '. ' . lanlistDescribeEditChanges($changes), 'EDIT_EVENT');
+}
+
+/** @return list<array{id: int, title: string, cost: ?float, currency: ?string}> the event's tickets, in order */
+function lanlistFetchEventTickets(int $eventId): array
+{
+    global $db;
+
+    $stmt = $db->prepare('SELECT t.id, t.title, t.cost, t.currency FROM tickets t WHERE t.event = :event ORDER BY t.id');
+    $stmt->bindValue(':event', $eventId);
+    $stmt->execute();
+
+    return array_map(static fn (array $t): array => [
+        'id' => (int) $t['id'],
+        'title' => (string) $t['title'],
+        'cost' => $t['cost'] === null ? null : (float) $t['cost'],
+        'currency' => $t['currency'] === null || $t['currency'] === '' ? null : (string) $t['currency'],
+    ], $stmt->fetchAll(\PDO::FETCH_ASSOC));
+}
+
+/**
+ * Replaces the event's tickets with $tickets, in that order.
+ *
+ * @param list<array{title: string, cost: float, currency: string}> $tickets
+ */
+function lanlistReplaceEventTickets(int $eventId, array $tickets): void
+{
+    global $db;
+
+    $stmt = $db->prepare('DELETE FROM tickets WHERE event = :event');
+    $stmt->bindValue(':event', $eventId);
+    $stmt->execute();
+
+    $stmt = $db->prepare('INSERT INTO tickets (event, title, cost, currency) VALUES (:event, :title, :cost, :currency)');
+    foreach ($tickets as $ticket) {
+        $stmt->bindValue(':event', $eventId);
+        $stmt->bindValue(':title', $ticket['title']);
+        $stmt->bindValue(':cost', $ticket['cost']);
+        $stmt->bindValue(':currency', $ticket['currency']);
+        $stmt->execute();
+    }
+}
+
+/** @param list<array{title: string, cost: ?float, currency: ?string}> $tickets */
+function lanlistDescribeEventTickets(array $tickets): string
+{
+    if ($tickets === []) {
+        return '(none)';
+    }
+
+    return implode(', ', array_map(static fn (array $t): string => $t['title'] . ' ' . number_format((float) $t['cost'], 2, '.', '') . ' ' . $t['currency'], $tickets));
 }
 
 /** @return array<string, mixed>|null the events row as stored */
@@ -237,17 +364,21 @@ function lanlistUpdateOrganizer(int $organizerId, array $fields, ?callable $afte
 }
 
 /**
- * @param array{title: mixed, lat: mixed, lng: mixed, country: mixed} $in
+ * $in['timezone'] (an IANA name, or null) is optional; without it the venue gets its country's time
+ * zone when the country keeps one (lanlistTimezoneForCountry()).
+ *
+ * @param array{title: mixed, lat: mixed, lng: mixed, country: mixed, timezone?: ?string} $in
  */
 function lanlistCreateVenue(array $in): int
 {
     global $db;
 
-    $stmt = $db->prepare('INSERT INTO venues (title, lat, lng, country) VALUES (:title, :lat, :lng, :country)');
+    $stmt = $db->prepare('INSERT INTO venues (title, lat, lng, country, timezone) VALUES (:title, :lat, :lng, :country, :timezone)');
     $stmt->bindValue(':title', $in['title']);
     $stmt->bindValue(':lat', $in['lat']);
     $stmt->bindValue(':lng', $in['lng']);
     $stmt->bindValue(':country', $in['country']);
+    $stmt->bindValue(':timezone', array_key_exists('timezone', $in) ? $in['timezone'] : lanlistTimezoneForCountry((string) $in['country']));
     $stmt->execute();
     $venueId = (int) $db->lastInsertId();
 
@@ -262,7 +393,10 @@ function lanlistUserCanEditVenues(): bool
 }
 
 /**
- * @param array{title: mixed, lat: mixed, lng: mixed, country: mixed} $fields
+ * $fields['timezone'] is optional: given, it is set (null clears it); otherwise a venue without one
+ * gets its country's, as lanlistCreateVenue() does.
+ *
+ * @param array{title: mixed, lat: mixed, lng: mixed, country: mixed, timezone?: ?string} $fields
  * @throws \libAllure\exceptions\SimpleFatalError without EDIT_VENUE
  */
 function lanlistUpdateVenue(int $venueId, array $fields): void
@@ -273,7 +407,9 @@ function lanlistUpdateVenue(int $venueId, array $fields): void
         throw new \libAllure\exceptions\SimpleFatalError('You do not have permission to edit venues.');
     }
 
-    $stmt = $db->prepare('UPDATE venues SET title = :title, lat = :lat, lng = :lng, country = :country WHERE id = :id');
+    $given = array_key_exists('timezone', $fields);
+    $stmt = $db->prepare('UPDATE venues SET title = :title, lat = :lat, lng = :lng, country = :country, timezone = ' . ($given ? ':timezone' : 'COALESCE(timezone, :timezone)') . ' WHERE id = :id');
+    $stmt->bindValue(':timezone', $given ? $fields['timezone'] : lanlistTimezoneForCountry((string) $fields['country']));
     $stmt->bindValue(':title', $fields['title']);
     $stmt->bindValue(':lat', $fields['lat']);
     $stmt->bindValue(':lng', $fields['lng']);

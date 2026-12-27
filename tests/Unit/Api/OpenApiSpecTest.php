@@ -56,7 +56,7 @@ final class OpenApiSpecTest extends TestCase
                 $label = $method . ' ' . $path;
                 $ids[] = $op['operationId'];
                 $this->assertNotEmpty($op['summary'], $label);
-                $this->assertSame($m[1], array_column(array_filter($op['parameters'] ?? [], static fn (array $p): bool => $p['in'] === 'path'), 'name'), $label . ': path parameters');
+                $this->assertSame($m[1], array_column(array_filter($op['parameters'] ?? [], static fn (array $p): bool => ($p['in'] ?? '') === 'path'), 'name'), $label . ': path parameters');
 
                 $public = ($op['security'] ?? null) === [];
                 $this->assertSame(!$public, isset($op['responses']['401']), $label . ': 401 unless public');
@@ -79,6 +79,19 @@ final class OpenApiSpecTest extends TestCase
         $this->assertNotEmpty($m);
         foreach ($m as [, $kind, $name]) {
             $this->assertArrayHasKey($name, $spec['components'][$kind], $kind . '/' . $name);
+        }
+    }
+
+    public function testEventWriteFieldsMatchTheApi(): void
+    {
+        $accepted = (new \ReflectionClassConstant(\Lanlist\Api\V1\ContentController::class, 'EVENT_FIELDS'))->getValue();
+        $schemas = OpenApi::spec()['components']['schemas'];
+
+        foreach (['EventCreate', 'EventPatch'] as $schema) {
+            $documented = array_keys($schemas[$schema]['properties']);
+            sort($documented);
+            sort($accepted);
+            $this->assertSame($accepted, $documented, $schema);
         }
     }
 

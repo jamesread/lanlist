@@ -39,7 +39,8 @@ final class OpenApi
                 'description' => implode("\n\n", [
                     'The JSON API of lanlist.info, a list of LAN parties. Made for service accounts (programs such as LLM agents, using a token) and used by the site\'s own pages (using the session cookie).',
                     'Success responses have `"ok": true`. Failures have `"ok": false` and an `error` message, with the HTTP status: 401 not logged in or a bad token, 403 lacking the permission named in `error`, 404 no such item (or one this account may not see), 409 a conflict, 422 invalid fields (listed in `fields`).',
-                    'Dates and times are UTC. Send `YYYY-MM-DD HH:MM` (or `YYYY-MM-DD` for midnight); responses use `YYYY-MM-DD HH:MM:SS`.',
+                    'Event dates are local times at the venue (its `timezone`, when known). Send `YYYY-MM-DD HH:MM`, or `YYYY-MM-DD` with `datePrecision: "date"` when the hours are not announced; responses use `YYYY-MM-DD HH:MM:SS` (or `YYYY-MM-DD`), and add the UTC instants when the time zone and times are known. Other timestamps (lastChecked, checkedAt, createdDate) are UTC.',
+                    'Creates accept an `Idempotency-Key` header: a retry with the same key within a day returns the first response (with `Idempotent-Replayed: true`) instead of creating a second item. Before importing, the `/…/duplicates` endpoints find items that are probably already listed.',
                     'Request bodies are JSON (`Content-Type: application/json`); the older action routes also take form fields. Unknown fields in a create or edit body are refused with 422.',
                     'An operation\'s `x-lanlist-permission` names the permission it needs, as listed by `GET /me`. Operations without one need only a login, unless their security is empty (public). Some operations check more than one permission, or membership of an organizer; their descriptions say so.',
                     'See docs/service-accounts.md in the repository for service accounts and tokens.',
@@ -52,6 +53,7 @@ final class OpenApi
                 ['name' => 'events', 'description' => 'LAN party events'],
                 ['name' => 'organizers', 'description' => 'Groups that run events'],
                 ['name' => 'venues', 'description' => 'Places events are held'],
+                ['name' => 'imports', 'description' => 'Finding duplicates before creating, and recording verification evidence'],
                 ['name' => 'moderation', 'description' => 'The moderator control panel, the organizer queue and join requests'],
                 ['name' => 'scheduler', 'description' => 'Background jobs and the email outbox'],
                 ['name' => 'feeds', 'description' => 'Event feeds and exports'],
@@ -77,6 +79,18 @@ final class OpenApi
                         'name' => 'X-CSRF-Token',
                         'description' => 'With the session cookie, every request that is not GET needs the page\'s CSRF token (`<meta name="csrf-token">`). Not used with a bearer token.',
                     ],
+                ],
+                'parameters' => [
+                    'IdempotencyKey' => [
+                        'name' => 'Idempotency-Key',
+                        'in' => 'header',
+                        'required' => false,
+                        'description' => 'Any unique string (a UUID is ideal), 1–255 visible ASCII characters, one per item to create. Retrying with the same key and the same body within a day returns the first response instead of creating another item. The same key with a different body is refused (422); while the first request runs, a retry gets 409. Failed requests are not remembered.',
+                        'schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 255],
+                    ],
+                ],
+                'headers' => [
+                    'IdempotentReplayed' => ['description' => '`true` when this is the stored response to an earlier request with the same Idempotency-Key', 'schema' => ['type' => 'string', 'enum' => ['true']]],
                 ],
                 'responses' => self::responses(),
                 'schemas' => self::schemas(),
@@ -113,9 +127,9 @@ final class OpenApi
                 $includeUnpublished,
                 ...$paging,
             ], responses: ['200' => self::ok(self::pageOf('Event')), '422' => self::ref('Invalid')])],
-            ['POST', '/events', self::op('createEvent', 'events', 'Create an event', 'Follows the website\'s rules. With CREATE_EVENTS the event goes to the organizer given (published only if one is given); otherwise to the account\'s own organizer (published if that organizer is), or to none, unpublished, with the venue dropped.', body: 'EventCreate', responses: ['201' => self::ok(self::wrap('event', 'Event'), 'Created'), '422' => self::ref('Invalid')], write: true)],
+            ['POST', '/events', self::op('createEvent', 'events', 'Create an event', 'Takes every field PATCH takes, so a complete event is one request (and sends no edit notifications). Placement follows the website\'s rules: with CREATE_EVENTS the event goes to the organizer given; otherwise to the account\'s own organizer, or to none (the venue is then dropped). `published: false` saves it unpublished; `published: true` publishes it, which needs an organizer and, unless the organizer is published (or the account has CREATE_EVENTS), TOGGLE_EVENT_PUBLISHED. Without `published`, it is published when its organizer is. Check /events/duplicates first, and send an Idempotency-Key.', body: 'EventCreate', responses: ['201' => self::ok(self::wrap('event', 'Event'), 'Created'), '422' => self::ref('Invalid')], write: true, idempotent: true)],
             ['GET', '/events/{id}', self::op('getEvent', 'events', 'Get an event', parameters: [$id('event')], responses: ['200' => self::ok(self::wrap('event', 'Event')), '404' => self::ref('NotFound')])],
-            ['PATCH', '/events/{id}', self::op('updateEvent', 'events', 'Edit an event', 'Changes only the fields sent; send null to clear one. Needs MODERATE_EVENTS, or membership of the event\'s organizer. Changing the organizer needs MODERATE_EVENTS. The edit is audit-logged with every changed field, and the organizer\'s members are emailed.', parameters: [$id('event')], body: 'EventPatch', responses: ['200' => self::ok(self::wrap('event', 'Event')), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound'), '422' => self::ref('Invalid')], write: true)],
+            ['PATCH', '/events/{id}', self::op('updateEvent', 'events', 'Edit an event', 'Changes only the fields sent; send null to clear one. `tickets` replaces the whole list. Needs MODERATE_EVENTS, or membership of the event\'s organizer. Changing the organizer needs MODERATE_EVENTS; changing `published` needs TOGGLE_EVENT_PUBLISHED. The edit is audit-logged with every changed field, and the organizer\'s members are emailed.', parameters: [$id('event')], body: 'EventPatch', responses: ['200' => self::ok(self::wrap('event', 'Event')), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound'), '409' => self::ref('Conflict'), '422' => self::ref('Invalid')], write: true)],
             ['DELETE', '/events/{id}', self::op('deleteEvent', 'events', 'Delete an event', 'Needs EVENT_DELETE, or membership of the event\'s organizer.', parameters: [$id('event')], responses: ['200' => self::ok('ActionResult'), '403' => self::ref('Forbidden')], write: true)],
             ['POST', '/events/{id}/publish', self::op('publishEvent', 'events', 'Publish or unpublish an event', 'Refused (409) when the event can\'t be published yet, with the reason in `error`.', parameters: [$id('event')], body: self::object(['published' => ['type' => 'boolean', 'description' => 'true to publish, false to unpublish; leave out to toggle']]), responses: ['200' => self::ok(self::object(['ok' => ['const' => true], 'published' => ['type' => 'boolean'], 'message' => ['type' => 'string'], 'doneText' => ['type' => 'string']])), '409' => self::ref('Conflict')], permission: 'TOGGLE_EVENT_PUBLISHED', write: true)],
             ['POST', '/events/{id}/clone', self::op('cloneEvent', 'events', 'Clone an event', 'Copies the event (dates set to now, title suffixed " (cloned)") and its tickets. Needs EVENT_CLONE, or membership of the event\'s organizer.', parameters: [$id('event')], responses: ['200' => self::ok(self::object(['ok' => ['const' => true], 'id' => ['type' => 'integer', 'description' => 'The new event'], 'message' => ['type' => 'string']])), '403' => self::ref('Forbidden')], write: true)],
@@ -123,7 +137,7 @@ final class OpenApi
 
             // Organizers
             ['GET', '/organizers', self::op('listOrganizers', 'organizers', 'List organizers', 'Ordered by title. Shows published organizers, plus unpublished ones for moderators (with includeUnpublished) and the account\'s own.', parameters: [self::query('q', ['type' => 'string', 'maxLength' => 64], 'Title contains'), $includeUnpublished, ...$paging], responses: ['200' => self::ok(self::pageOf('Organizer')), '422' => self::ref('Invalid')])],
-            ['POST', '/organizers', self::op('createOrganizer', 'organizers', 'Create an organizer', 'With CREATE_ORGANIZERS it is published. Without it, it is unpublished and becomes the account\'s own organizer; 409 if the account already has one.', body: 'OrganizerCreate', responses: ['201' => self::ok(self::wrap('organizer', 'Organizer'), 'Created'), '409' => self::ref('Conflict'), '422' => self::ref('Invalid')], write: true)],
+            ['POST', '/organizers', self::op('createOrganizer', 'organizers', 'Create an organizer', 'With CREATE_ORGANIZERS it is published. Without it, it is unpublished and becomes the account\'s own organizer; 409 if the account already has one.', body: 'OrganizerCreate', responses: ['201' => self::ok(self::wrap('organizer', 'Organizer'), 'Created'), '409' => self::ref('Conflict'), '422' => self::ref('Invalid')], write: true, idempotent: true)],
             ['GET', '/organizers/{id}', self::op('getOrganizer', 'organizers', 'Get an organizer', parameters: [$id('organizer')], responses: ['200' => self::ok(self::wrap('organizer', 'Organizer')), '404' => self::ref('NotFound')])],
             ['PATCH', '/organizers/{id}', self::op('updateOrganizer', 'organizers', 'Edit an organizer', 'Changes only the fields sent. Needs EDIT_ORGANIZER or MODERATOR, or membership of the organizer. `published` needs PUBLISH_ORGANIZERS, `assumedStale` MODERATOR, `lppsAdminDisabled` LPPS admin rights. An edit without PUBLISH_ORGANIZERS unpublishes the organizer until a moderator approves it again (the response then has a `note`).', parameters: [$id('organizer')], body: 'OrganizerPatch', responses: ['200' => self::ok(self::object(['ok' => ['const' => true], 'organizer' => ['$ref' => '#/components/schemas/Organizer'], 'note' => ['type' => 'string']])), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound'), '422' => self::ref('Invalid')], write: true)],
             ['DELETE', '/organizers/{id}', self::op('deleteOrganizer', 'organizers', 'Delete an organizer', parameters: [$id('organizer')], responses: ['200' => self::ok('ActionResult')], permission: 'DELETE_ORGANIZER', write: true)],
@@ -136,9 +150,33 @@ final class OpenApi
 
             // Venues
             ['GET', '/venues', self::op('listVenues', 'venues', 'List venues', parameters: [self::query('q', ['type' => 'string', 'maxLength' => 48], 'Title contains'), self::query('country', ['type' => 'string'], 'Country, as /countries lists them'), ...$paging], responses: ['200' => self::ok(self::pageOf('Venue')), '422' => self::ref('Invalid')])],
-            ['POST', '/venues', self::op('createVenue', 'venues', 'Create a venue', body: 'VenueCreate', responses: ['201' => self::ok(self::wrap('venue', 'Venue'), 'Created'), '422' => self::ref('Invalid')], write: true)],
+            ['POST', '/venues', self::op('createVenue', 'venues', 'Create a venue', 'Without a timezone, the venue gets its country\'s when the country keeps one time (France: Europe/Paris), and none otherwise (the United States).', body: 'VenueCreate', responses: ['201' => self::ok(self::wrap('venue', 'Venue'), 'Created'), '422' => self::ref('Invalid')], write: true, idempotent: true)],
             ['GET', '/venues/{id}', self::op('getVenue', 'venues', 'Get a venue', parameters: [$id('venue')], responses: ['200' => self::ok(self::wrap('venue', 'Venue')), '404' => self::ref('NotFound')])],
             ['PATCH', '/venues/{id}', self::op('updateVenue', 'venues', 'Edit a venue', 'Changes only the fields sent.', parameters: [$id('venue')], body: 'VenuePatch', responses: ['200' => self::ok(self::wrap('venue', 'Venue')), '404' => self::ref('NotFound'), '422' => self::ref('Invalid')], permission: 'EDIT_VENUE', write: true)],
+
+            // Imports: duplicates and verification evidence
+            ['GET', '/events/duplicates', self::op('findDuplicateEvents', 'imports', 'Find events like this one', 'Before creating an event: existing events around these dates that look like it, best first. Each has a score (70+ very likely the same event, 40–69 worth a look) and the reasons it matched: dates_overlap, dates_within_14_days, same_organizer, same_venue, same_website, same_title, similar_title.', parameters: [
+                self::query('dateStart', ['type' => 'string'], 'Required. The new event\'s start'),
+                self::query('dateFinish', ['type' => 'string'], 'Its finish (default: dateStart)'),
+                self::query('title', ['type' => 'string', 'maxLength' => 128], 'Its title'),
+                self::query('organizer', ['type' => 'integer'], 'Its organizer id'),
+                self::query('venue', ['type' => 'integer'], 'Its venue id'),
+                self::query('website', ['type' => 'string'], 'Its website'),
+            ], responses: ['200' => self::ok(self::candidatesOf('event', 'Event')), '422' => self::ref('Invalid')])],
+            ['GET', '/organizers/duplicates', self::op('findDuplicateOrganizers', 'imports', 'Find organizers like this one', 'Before creating an organizer: existing ones with the same website host or a similar name. Reasons: same_website, same_title, similar_title.', parameters: [
+                self::query('title', ['type' => 'string', 'maxLength' => 64], 'Its name'),
+                self::query('websiteUrl', ['type' => 'string'], 'Its website'),
+            ], responses: ['200' => self::ok(self::candidatesOf('organizer', 'Organizer')), '422' => self::ref('Invalid')])],
+            ['GET', '/venues/duplicates', self::op('findDuplicateVenues', 'imports', 'Find venues like this one', 'Before creating a venue: existing ones nearby or with a similar name. Reasons: within_300m, within_2km, same_title, similar_title. Each candidate also has distanceKm.', parameters: [
+                self::query('title', ['type' => 'string', 'maxLength' => 48], 'Its name'),
+                self::query('lat', ['type' => 'number'], 'Its latitude (with lng)'),
+                self::query('lng', ['type' => 'number'], 'Its longitude (with lat)'),
+                self::query('country', ['type' => 'string'], 'Its country, to narrow a search by name'),
+            ], responses: ['200' => self::ok(self::candidatesOf('venue', 'Venue', ['distanceKm' => self::NULLABLE_NUMBER])), '422' => self::ref('Invalid')])],
+            ['GET', '/events/{id}/verifications', self::op('listEventVerifications', 'imports', 'An event\'s verifications', 'Checks recorded for the event, newest first, and the outcomes allowed. Needs MODERATOR, or the right to edit the event.', parameters: [$id('event')], responses: ['200' => self::ok('VerificationList'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')])],
+            ['POST', '/events/{id}/verifications', self::op('recordEventVerification', 'imports', 'Record an event check', 'What checking the event against its source found. Outcomes: details_confirmed, details_changed, postponed, cancelled, source_unreachable. Recording changes nothing else: edit the event to fix what was found. Same permissions as the list.', parameters: [$id('event')], body: 'VerificationCreate', responses: ['201' => self::ok('VerificationRecorded', 'Recorded'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')], write: true, idempotent: true)],
+            ['GET', '/organizers/{id}/verifications', self::op('listOrganizerVerifications', 'imports', 'An organizer\'s verifications', 'Checks recorded for the organizer, newest first, and the outcomes allowed. Needs MODERATOR, or the right to edit the organizer.', parameters: [$id('organizer')], responses: ['200' => self::ok('VerificationList'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')])],
+            ['POST', '/organizers/{id}/verifications', self::op('recordOrganizerVerification', 'imports', 'Record an organizer check', 'What checking the organizer found. Outcomes: upcoming_events_listed, no_upcoming_events, details_confirmed, website_unreachable, organizer_inactive. The first three count as a completed check: they move lastChecked to checkedAt, which takes the organizer out of the moderation queue for 45 days. organizer_inactive records only; mark it stale to act on it.', parameters: [$id('organizer')], body: 'VerificationCreate', responses: ['201' => self::ok('VerificationRecorded', 'Recorded'), '403' => self::ref('Forbidden'), '404' => self::ref('NotFound')], write: true, idempotent: true)],
 
             // Moderation
             ['GET', '/moderation', self::op('getModerationSummary', 'moderation', 'Moderator control panel summary', 'How many items each moderation list has, the site health trend, whether the moderator newsletter will send, and where each list is. `counts.joinRequests` is null without JOIN_REQUESTS.', responses: ['200' => self::ok('ModerationSummary')], permission: 'MODERATOR')],
@@ -195,6 +233,7 @@ final class OpenApi
         bool $write = false,
         bool $public = false,
         bool $deprecated = false,
+        bool $idempotent = false,
     ): array {
         $op = ['operationId' => $operationId, 'tags' => [$tag], 'summary' => $summary];
         if ($description !== '') {
@@ -210,6 +249,19 @@ final class OpenApi
             $op['security'] = [];
         } elseif ($write) {
             $op['security'] = self::WRITE;
+        }
+        if ($idempotent) {
+            $parameters[] = ['$ref' => '#/components/parameters/IdempotencyKey'];
+            $responses += [
+                '400' => self::ref('BadRequest'),
+                '409' => self::ref('Conflict'),
+                '422' => self::ref('Invalid'),
+            ];
+            foreach ($responses as $status => $response) {
+                if ((int) $status < 300 && isset($response['content'])) {
+                    $responses[$status]['headers'] = ['Idempotent-Replayed' => ['$ref' => '#/components/headers/IdempotentReplayed']];
+                }
+            }
         }
         if ($parameters !== []) {
             $op['parameters'] = $parameters;
@@ -288,6 +340,20 @@ final class OpenApi
         ]);
     }
 
+    /** @param array<string, mixed> $extra more properties of each candidate */
+    private static function candidatesOf(string $key, string $schema, array $extra = []): array
+    {
+        return self::object([
+            'ok' => ['const' => true],
+            'candidates' => ['type' => 'array', 'maxItems' => 10, 'items' => self::object([
+                'score' => ['type' => 'integer', 'minimum' => 40, 'maximum' => 100],
+                'reasons' => ['type' => 'array', 'items' => ['type' => 'string']],
+                ...$extra,
+                $key => self::schemaRef($schema),
+            ])],
+        ]);
+    }
+
     private static function nullable(string $schema): array
     {
         return ['oneOf' => [self::schemaRef($schema), ['type' => 'null']]];
@@ -317,10 +383,44 @@ final class OpenApi
         $bool = ['type' => 'boolean'];
         $dateTime = self::schemaRef('DateTime');
         $nullableDateTime = self::schemaRef('NullableDateTime');
-        $writeDate = ['type' => 'string', 'description' => '`YYYY-MM-DD HH:MM` or `YYYY-MM-DD`, UTC', 'examples' => ['2027-03-12 18:00']];
+        $writeDate = ['type' => 'string', 'description' => 'Local time at the venue, `YYYY-MM-DD HH:MM`; or `YYYY-MM-DD` with datePrecision `date`', 'examples' => ['2027-03-12 18:00']];
         $nullableChoice = static fn (array $values, string $description): array => ['type' => ['integer', 'null'], 'enum' => [...$values, null], 'description' => $description];
         $organizerRef = self::object(['id' => $int, 'title' => $string]);
+        $localDate = ['type' => 'string', 'description' => 'Local time at the venue: `YYYY-MM-DD HH:MM:SS`, or `YYYY-MM-DD` when datePrecision is `date`', 'examples' => ['2027-03-12 18:00:00', '2027-03-12']];
+        $ticketStatus = ['type' => ['string', 'null'], 'enum' => ['not_released', 'open', 'sold_out', 'closed', null], 'description' => 'Where ticket sales stand; null when not known. sold_out and closed clear the moderators\' "No tickets defined" issue.'];
+        $timezone = ['type' => ['string', 'null'], 'description' => 'An IANA time zone, such as "Europe/Paris"', 'examples' => ['Europe/Paris']];
         $userRef = self::object(['id' => $int, 'username' => $string]);
+        $eventWriteFields = [
+            'title' => ['type' => 'string', 'minLength' => 5, 'maxLength' => 128],
+            'dateStart' => $writeDate,
+            'dateFinish' => $writeDate + ['description' => 'Not before dateStart. Local time at the venue.'],
+            'datePrecision' => ['type' => 'string', 'enum' => ['datetime', 'date'], 'default' => 'datetime', 'description' => '`date` when the dates are known but the hours are not: the times are dropped (stored as 00:00 and 23:59) and the site shows dates only.'],
+            'website' => ['type' => ['string', 'null'], 'maxLength' => 256, 'description' => 'An http(s) URL'],
+            'venue' => self::NULLABLE_INT,
+            'organizer' => self::NULLABLE_INT + ['description' => 'Creating: only with CREATE_EVENTS. Editing: only with MODERATE_EVENTS, and a published event must keep an organizer.'],
+            'published' => ['type' => 'boolean', 'description' => 'Creating: false saves it unpublished; true publishes it (see the operation). Editing: needs TOGGLE_EVENT_PUBLISHED, and an organizer to publish.'],
+            'showers' => $nullableChoice([0, 1, 2], '0 not at venue, 1 at venue, 2 in private rooms'),
+            'sleeping' => $nullableChoice([0, 1, 2, 3, 4, 5, 6], '0 not arranged, 1 not overnight, 2 private rooms, 3 indoors, 4 indoors and camping, 5 indoors, camping and private rooms, 6 indoors with camping and hotels nearby'),
+            'alcohol' => $nullableChoice([0, 1, 2, 3], '0 not allowed, 1 bring your own, 2 bar, 3 bar and bring your own'),
+            'smoking' => $nullableChoice([0, 1], '0 outside the venue, 1 smoking area'),
+            'ageRestrictions' => ['type' => ['string', 'null'], 'enum' => ['Over 18s Only', 'Under 18s must be accompanied', 'Under 18s require parents consent', null]],
+            'numberOfSeats' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 100000],
+            'networkMbps' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 1000000],
+            'internetMbps' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 1000000],
+            'blurb' => ['type' => ['string', 'null'], 'maxLength' => 20000],
+            'ticketUrl' => ['type' => ['string', 'null'], 'maxLength' => 1024, 'description' => 'Where to buy tickets or register, http(s)'],
+            'ticketStatus' => $ticketStatus,
+            'tickets' => ['type' => 'array', 'maxItems' => 20, 'description' => 'The ticket types and prices. Replaces all the event\'s tickets; [] removes them.', 'items' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'properties' => [
+                    'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64],
+                    'cost' => ['type' => 'number', 'minimum' => 0, 'maximum' => 100000, 'description' => '0 for free'],
+                    'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                ],
+                'required' => ['title', 'cost', 'currency'],
+            ]],
+        ];
         $eventRef = [
             'id' => $int,
             'title' => $string,
@@ -366,14 +466,18 @@ final class OpenApi
                 'organizer' => self::nullable('OrganizerRef'),
             ]),
             'OrganizerRef' => self::object(['id' => $int, 'title' => $string, 'published' => $bool]),
-            'VenueRef' => self::object(['id' => $int, 'title' => $string, 'country' => self::NULLABLE_STRING, 'lat' => self::NULLABLE_NUMBER, 'lng' => self::NULLABLE_NUMBER]),
+            'VenueRef' => self::object(['id' => $int, 'title' => $string, 'country' => self::NULLABLE_STRING, 'lat' => self::NULLABLE_NUMBER, 'lng' => self::NULLABLE_NUMBER, 'timezone' => self::NULLABLE_STRING]),
             'Event' => self::object([
                 'id' => $int,
                 'title' => $string,
                 'published' => $bool,
                 'url' => $string + ['description' => 'Its page on lanlist.info'],
-                'dateStart' => $dateTime,
-                'dateFinish' => $dateTime,
+                'dateStart' => $localDate,
+                'dateFinish' => $localDate,
+                'datePrecision' => ['type' => 'string', 'enum' => ['datetime', 'date'], 'description' => '`date` when the hours are not announced'],
+                'timezone' => self::NULLABLE_STRING + ['description' => 'The venue\'s IANA time zone, or null when not known'],
+                'dateStartUtc' => self::NULLABLE_STRING + ['description' => 'dateStart in UTC (ISO 8601), when the time zone and times are known'],
+                'dateFinishUtc' => self::NULLABLE_STRING + ['description' => 'dateFinish in UTC (ISO 8601), when the time zone and times are known'],
                 'website' => self::NULLABLE_STRING,
                 'organizer' => self::nullable('OrganizerRef'),
                 'venue' => self::nullable('VenueRef'),
@@ -390,42 +494,32 @@ final class OpenApi
                 'networkMbps' => self::NULLABLE_INT,
                 'internetMbps' => self::NULLABLE_INT,
                 'ticketsNotReleasedUntil' => $nullableDateTime,
+                'ticketUrl' => self::NULLABLE_STRING,
+                'ticketStatus' => $ticketStatus,
+                'tickets' => ['type' => 'array', 'items' => self::schemaRef('Ticket')],
                 'blurb' => self::NULLABLE_STRING,
                 'createdDate' => $nullableDateTime,
+                'lastVerification' => self::nullable('Verification') + ['description' => 'The latest check. Only for those who may see verifications (moderators, and those who may edit the event)'],
+            ], [
+                'id', 'title', 'published', 'url', 'dateStart', 'dateFinish', 'datePrecision', 'timezone', 'dateStartUtc', 'dateFinishUtc', 'website', 'organizer', 'venue',
+                'showers', 'showersText', 'sleeping', 'sleepingText', 'alcohol', 'alcoholText', 'smoking', 'smokingText', 'ageRestrictions', 'numberOfSeats', 'networkMbps', 'internetMbps',
+                'ticketsNotReleasedUntil', 'ticketUrl', 'ticketStatus', 'tickets', 'blurb', 'createdDate',
+            ]),
+            'Ticket' => self::object([
+                'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'examples' => ['Standard', 'Early bird']],
+                'cost' => ['type' => ['number', 'null'], 'minimum' => 0, 'maximum' => 100000, 'description' => '0 for free'],
+                'currency' => ['type' => ['string', 'null'], 'pattern' => '^[A-Z]{3}$', 'examples' => ['EUR']],
             ]),
             'EventCreate' => [
                 'type' => 'object',
                 'additionalProperties' => false,
-                'properties' => [
-                    'title' => ['type' => 'string', 'minLength' => 5, 'maxLength' => 128],
-                    'dateStart' => $writeDate,
-                    'dateFinish' => $writeDate + ['description' => 'Not before dateStart'],
-                    'website' => ['type' => 'string', 'maxLength' => 256, 'description' => 'An http(s) URL'],
-                    'venue' => self::NULLABLE_INT,
-                    'organizer' => self::NULLABLE_INT + ['description' => 'Only with CREATE_EVENTS'],
-                ],
+                'properties' => $eventWriteFields,
                 'required' => ['title', 'dateStart', 'dateFinish'],
             ],
             'EventPatch' => [
                 'type' => 'object',
                 'additionalProperties' => false,
-                'properties' => [
-                    'title' => ['type' => 'string', 'minLength' => 5, 'maxLength' => 128],
-                    'dateStart' => $writeDate,
-                    'dateFinish' => $writeDate,
-                    'website' => ['type' => ['string', 'null'], 'maxLength' => 256],
-                    'venue' => self::NULLABLE_INT,
-                    'organizer' => self::NULLABLE_INT + ['description' => 'Only with MODERATE_EVENTS. A published event must keep an organizer.'],
-                    'showers' => $nullableChoice([0, 1, 2], '0 not at venue, 1 at venue, 2 in private rooms'),
-                    'sleeping' => $nullableChoice([0, 1, 2, 3, 4, 5, 6], 'See sleepingText in responses'),
-                    'alcohol' => $nullableChoice([0, 1, 2, 3], 'See alcoholText in responses'),
-                    'smoking' => $nullableChoice([0, 1], '0 outside the venue, 1 smoking area'),
-                    'ageRestrictions' => ['type' => ['string', 'null'], 'enum' => ['Over 18s Only', 'Under 18s must be accompanied', 'Under 18s require parents consent', null]],
-                    'numberOfSeats' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 100000],
-                    'networkMbps' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 1000000],
-                    'internetMbps' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 1000000],
-                    'blurb' => ['type' => ['string', 'null'], 'maxLength' => 20000],
-                ],
+                'properties' => $eventWriteFields,
             ],
             'Organizer' => self::object([
                 'id' => $int,
@@ -444,7 +538,8 @@ final class OpenApi
                 'faviconRefetch' => $bool,
                 'lppsAdminDisabled' => $bool,
                 'created' => $nullableDateTime,
-            ]),
+                'lastVerification' => self::nullable('Verification') + ['description' => 'The latest check. Only for those who may see verifications (moderators, and those who may edit the organizer)'],
+            ], ['id', 'title', 'published', 'url', 'websiteUrl', 'steamGroupUrl', 'discordInviteUrl', 'genericEmail', 'lppsUrl', 'blurb', 'assumedStale', 'lastChecked', 'useFavicon', 'faviconRefetch', 'lppsAdminDisabled', 'created']),
             'OrganizerCreate' => [
                 'type' => 'object',
                 'additionalProperties' => false,
@@ -473,7 +568,7 @@ final class OpenApi
                     'lppsAdminDisabled' => $bool + ['description' => 'Needs LPPS admin rights'],
                 ],
             ],
-            'Venue' => self::object(['id' => $int, 'title' => $string, 'url' => $string, 'country' => self::NULLABLE_STRING, 'lat' => self::NULLABLE_NUMBER, 'lng' => self::NULLABLE_NUMBER]),
+            'Venue' => self::object(['id' => $int, 'title' => $string, 'url' => $string, 'country' => self::NULLABLE_STRING, 'lat' => self::NULLABLE_NUMBER, 'lng' => self::NULLABLE_NUMBER, 'timezone' => self::NULLABLE_STRING + ['description' => 'IANA time zone; event dates at the venue are local to it']]),
             'VenueCreate' => [
                 'type' => 'object',
                 'additionalProperties' => false,
@@ -482,6 +577,7 @@ final class OpenApi
                     'lat' => ['type' => 'number', 'minimum' => -90, 'maximum' => 90],
                     'lng' => ['type' => 'number', 'minimum' => -180, 'maximum' => 180],
                     'country' => ['type' => 'string', 'description' => 'A name from GET /countries'],
+                    'timezone' => $timezone,
                 ],
                 'required' => ['title', 'lat', 'lng', 'country'],
             ],
@@ -493,8 +589,39 @@ final class OpenApi
                     'lat' => ['type' => 'number', 'minimum' => -90, 'maximum' => 90],
                     'lng' => ['type' => 'number', 'minimum' => -180, 'maximum' => 180],
                     'country' => ['type' => 'string', 'description' => 'A name from GET /countries'],
+                    'timezone' => $timezone,
                 ],
             ],
+            'Verification' => self::object([
+                'id' => $int,
+                'outcome' => $string,
+                'sourceUrl' => self::NULLABLE_STRING,
+                'note' => self::NULLABLE_STRING,
+                'checkedAt' => $dateTime + ['description' => 'When the check was made, UTC'],
+                'recordedAt' => $dateTime,
+                'recordedBy' => ['oneOf' => [$userRef, ['type' => 'null']]],
+            ]),
+            'VerificationCreate' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'properties' => [
+                    'outcome' => ['type' => 'string', 'description' => 'Events: details_confirmed, details_changed, postponed, cancelled, source_unreachable. Organizers: upcoming_events_listed, no_upcoming_events, details_confirmed, website_unreachable, organizer_inactive.'],
+                    'sourceUrl' => ['type' => ['string', 'null'], 'maxLength' => 1024, 'description' => 'The page checked, http(s)'],
+                    'note' => ['type' => ['string', 'null'], 'maxLength' => 1024, 'description' => 'What was seen, briefly'],
+                    'checkedAt' => ['type' => 'string', 'description' => 'When the check was made, UTC (`YYYY-MM-DD HH:MM`); default now. Not in the future.'],
+                ],
+                'required' => ['outcome'],
+            ],
+            'VerificationList' => self::object([
+                'ok' => ['const' => true],
+                'items' => ['type' => 'array', 'items' => self::schemaRef('Verification')],
+                'outcomes' => ['type' => 'object', 'additionalProperties' => $string, 'description' => 'The outcomes allowed, and what each means'],
+            ]),
+            'VerificationRecorded' => self::object([
+                'ok' => ['const' => true],
+                'verification' => self::schemaRef('Verification'),
+                'organizerLastChecked' => $nullableDateTime + ['description' => 'Organizers only: lastChecked after recording'],
+            ], ['ok', 'verification']),
             'SiteHealth' => $siteHealth,
             'ModerationSummary' => self::object([
                 'ok' => ['const' => true],

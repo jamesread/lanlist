@@ -73,7 +73,8 @@ $canEditEvent = canEditEvent($event['organizerId']);
 $hasTicketInformation = !empty($event['tickets'])
     || (!empty($event['priceInAdv']) && (float) $event['priceInAdv'] != 0.0)
     || (!empty($event['priceOnDoor']) && (float) $event['priceOnDoor'] != 0.0);
-$hasMissingTicketPrices = empty($event['tickets']) && empty($event['priceInAdv']);
+$hasMissingTicketPrices = empty($event['tickets']) && empty($event['priceInAdv'])
+    && !in_array($event['ticketStatus'] ?? '', LANLIST_TICKET_STATUSES_WITHOUT_PRICES, true);
 $ticketWarningSilenced = $hasMissingTicketPrices && lanlistEventSilencesMissingTickets($event);
 $canSilenceTicketWarning = $hasMissingTicketPrices
     && !$ticketWarningSilenced
@@ -81,6 +82,7 @@ $canSilenceTicketWarning = $hasMissingTicketPrices
 
 $tpl->assign('canEditEvent', $canEditEvent);
 $tpl->assign('hasTicketInformation', $hasTicketInformation);
+$tpl->assign('ticketStatusLabel', empty($event['ticketStatus']) ? '' : (dataTicketStatuses()[$event['ticketStatus']] ?? ''));
 $tpl->assign('canSilenceTicketWarning', $canSilenceTicketWarning);
 $tpl->assign('ticketWarningSilenced', $ticketWarningSilenced);
 if ($ticketWarningSilenced) {

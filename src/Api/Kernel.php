@@ -73,6 +73,9 @@ final class Kernel
         }
 
         if ($result->kind === Result::JSON || $mode === self::JSON) {
+            foreach ($result->headers as $name => $value) {
+                header($name . ': ' . $value);
+            }
             self::sendJson($result->json ?? [], $result->status);
 
             return;

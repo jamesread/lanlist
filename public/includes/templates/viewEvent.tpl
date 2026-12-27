@@ -27,11 +27,18 @@
 
 	<h3>Tickets</h3>
 
+	{if $ticketStatusLabel || $event.ticketUrl}
+	<p class = "ticket-sales">
+		{if $ticketStatusLabel}<strong>{$ticketStatusLabel}</strong>{/if}
+		{if $event.ticketUrl}{if $ticketStatusLabel} &middot; {/if}<strong>Tickets: </strong> {$event.ticketUrl|externUrlOr:"" nofilter}{/if}
+	</p>
+	{/if}
+
 	{if empty($event.tickets)}
 	{if $hasTicketInformation}
 	<strong>On door: </strong> {if $event.priceOnDoor == 0}Not Applicable{else}{$event.priceOnDoor|floatToMoney:$event.currency nofilter}{/if} <br />
 	<strong>In advance: </strong> {$event.priceInAdv|floatToMoney:$event.currency nofilter} <br /><br />
-	{else}
+	{elseif !$ticketStatusLabel && !$event.ticketUrl}
 	<p>No information about tickets yet, check the event website or check back here soon!</p>
 	{/if}
 	{else}

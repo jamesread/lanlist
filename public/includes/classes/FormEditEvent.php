@@ -72,6 +72,7 @@ EOF);
 
         $this->addElement(new ElementDate('dateStart', 'Start', $event['dateStart']));
         $this->addElement(new ElementDate('dateFinish', 'Finish', $event['dateFinish']));
+        $this->addElement(new ElementSelect('datePrecision', 'Times', $event['datePrecision'] ?? 'datetime', 'Choose "Dates only" when the hours are not announced yet: the site then shows just the dates.'))->addOptions(dataDatePrecisions());
             $s = <<<EOF
 const dateStart = document.getElementById('formEditEvent-dateStart');
 const dateFinish = document.getElementById('formEditEvent-dateFinish');
@@ -97,6 +98,9 @@ EOF;
         $this->getElement('internetMbps')->addSuggestedValue('8', '8mbps');
 		$this->addElement(new ElementNumeric('numberOfSeats', 'Number of seats', $event['numberOfSeats']));
         $this->addElement(new ElementTextbox('blurb', 'Additional blurb', htmlify($event['blurb'])));
+        $this->addElement(new ElementSelect('ticketStatus', 'Ticket sales', (string) ($event['ticketStatus'] ?? '')))->addOptions(dataTicketStatuses());
+        $this->addElement(new ElementInput('ticketUrl', 'Ticket website', (string) ($event['ticketUrl'] ?? ''), 'Optional. Where to buy tickets or register, if not the event website.'));
+        $this->getElement('ticketUrl')->setMinMaxLengths(0, 1024);
 
         $this->addDefaultButtons('Save');
     }
@@ -142,6 +146,11 @@ EOF;
 
     protected function validateExtended()
     {
+        $ticketUrl = trim((string) $this->getElementValue('ticketUrl'));
+        if ($ticketUrl !== '' && !preg_match('#^https?://[^\s/$.?\#][^\s]*$#i', $ticketUrl)) {
+            $this->setElementError('ticketUrl', 'Must be an http:// or https:// address.');
+        }
+
         // Only moderators get the organizer field.
         if (!Session::hasPriv('MODERATE_EVENTS')) {
             return;
@@ -177,6 +186,9 @@ EOF;
             'internetMbps' => empty($this->getElementValue('internetMbps')) ? null : $this->getElementValue('internetMbps'),
             'blurb' => $this->getElementValue('blurb'),
             'organizer' => Session::hasPriv('MODERATE_EVENTS') ? $this->getElementValue('organizer') : null,
+            'datePrecision' => array_key_exists((string) $this->getElementValue('datePrecision'), dataDatePrecisions()) ? (string) $this->getElementValue('datePrecision') : 'datetime',
+            'ticketStatus' => array_key_exists((string) $this->getElementValue('ticketStatus'), dataTicketStatuses()) && $this->getElementValue('ticketStatus') !== '' ? (string) $this->getElementValue('ticketStatus') : null,
+            'ticketUrl' => trim((string) $this->getElementValue('ticketUrl')) === '' ? null : trim((string) $this->getElementValue('ticketUrl')),
         ]);
 
         redirect(url('event', ['id' => $eventId]), 'Event updated.');

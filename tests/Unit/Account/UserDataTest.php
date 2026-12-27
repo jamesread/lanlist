@@ -31,6 +31,7 @@ final class UserDataTest extends TestCase
             'CREATE TABLE events (id INTEGER PRIMARY KEY, title TEXT, dateStart TEXT, dateFinish TEXT, createdDate TEXT, createdBy INTEGER)',
             'CREATE TABLE event_reviews (id INTEGER PRIMARY KEY, user INTEGER, event INTEGER)',
             'CREATE TABLE news (id INTEGER PRIMARY KEY, title TEXT, author INTEGER)',
+            'CREATE TABLE verifications (id INTEGER PRIMARY KEY, entityType TEXT, entityId INTEGER, outcome TEXT, sourceUrl TEXT, note TEXT, checkedAt TEXT, createdBy INTEGER, createdAt TEXT)',
             'CREATE TABLE organizer_event_nags (id INTEGER PRIMARY KEY, organizer_id INTEGER, user_id INTEGER, sent_at TEXT)',
             'CREATE TABLE user_recovery_codes (id INTEGER PRIMARY KEY, userId INTEGER, codeHash TEXT, usedAt TEXT)',
             'CREATE TABLE email_log (id INTEGER PRIMARY KEY, emailAddress TEXT, subject TEXT, sent TEXT)',
@@ -56,6 +57,7 @@ final class UserDataTest extends TestCase
         $this->db->exec("INSERT INTO events VALUES (100, 'Pleb LAN', '2026-01-01', '2026-01-02', '2025-12-01', 5), (101, 'Other LAN', '2026-01-01', '2026-01-02', '2025-12-01', 6)");
         $this->db->exec('INSERT INTO event_reviews VALUES (1, 5, 100)');
         $this->db->exec("INSERT INTO news VALUES (1, 'Hello', 5)");
+        $this->db->exec("INSERT INTO verifications VALUES (1, 'organizer', 9, 'no_upcoming_events', 'https://some.lan', NULL, '2026-12-01', 5, '2026-12-01'), (2, 'event', 101, 'details_confirmed', NULL, NULL, '2026-12-01', 6, '2026-12-01')");
         $this->db->exec("INSERT INTO organizer_event_nags VALUES (1, 9, 5, '2026-11-01')");
         $this->db->exec("INSERT INTO user_recovery_codes VALUES (1, 5, 'h1', null), (2, 5, 'h2', '2026-12-02'), (3, 6, 'h3', null)");
         $this->db->exec("INSERT INTO email_log VALUES (1, 'pleb@example.com', 'Welcome', '2026-11-01'), (2, 'other@example.com', 'Hi', '2026-11-01')");
@@ -98,6 +100,7 @@ final class UserDataTest extends TestCase
         $this->assertSame([100], array_column($export['eventsCreated'], 'id'));
         $this->assertCount(1, $export['eventReviews']);
         $this->assertCount(1, $export['newsWritten']);
+        $this->assertSame([['entityType' => 'organizer', 'entityId' => 9, 'outcome' => 'no_upcoming_events', 'sourceUrl' => 'https://some.lan', 'note' => null, 'checkedAt' => '2026-12-01', 'createdAt' => '2026-12-01']], $export['verificationsRecorded']);
         $this->assertCount(1, $export['organizerReminderEmails']);
         $this->assertSame(1, $export['unusedRecoveryCodes']);
         $this->assertSame(['Welcome'], array_column($export['emailsSent'], 'subject'));

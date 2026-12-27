@@ -200,6 +200,9 @@ function lanlistEventEditFieldMap(): array
         ['label' => 'Internet (Mbps)', 'key' => 'internetMbps'],
         ['label' => 'Blurb', 'key' => 'blurb'],
         ['label' => 'Organizer', 'key' => 'organizer', 'format' => static fn (mixed $value): string => lanlistEditFormatOrganizerId($value)],
+        ['label' => 'Times', 'key' => 'datePrecision', 'format' => lanlistEditFormatLookup('datePrecision')],
+        ['label' => 'Ticket website', 'key' => 'ticketUrl'],
+        ['label' => 'Ticket sales', 'key' => 'ticketStatus', 'format' => lanlistEditFormatLookup('ticketStatus')],
     ];
 }
 

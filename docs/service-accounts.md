@@ -57,8 +57,17 @@ Success: `{"ok": true, ...}`. Failure: `{"ok": false, "error": "..."}` with the 
 
 Unknown fields in a request body are refused (422), so a misspelt field never silently does nothing.
 
-Dates and times are UTC strings: send `"YYYY-MM-DD HH:MM"` (or `"YYYY-MM-DD"` for midnight); you
-get back `"YYYY-MM-DD HH:MM:SS"`.
+**Event dates are local times at the venue**, as the website has always stored them. Send
+`"YYYY-MM-DD HH:MM"`; you get back `"YYYY-MM-DD HH:MM:SS"`. Each event also returns the venue's
+`timezone` (an IANA name such as `Europe/Paris`, or `null` if not known), and `dateStartUtc` and
+`dateFinishUtc` when the time zone and the times are both known.
+
+When the dates are known but the hours are not, send `"datePrecision": "date"` with
+`"YYYY-MM-DD"` dates. The site then shows only the dates, iCal makes it an all-day event, and the API
+returns `"YYYY-MM-DD"` dates. (They are stored as 00:00 and 23:59, so a one-day event still lasts a
+day.)
+
+Other timestamps (`lastChecked`, `checkedAt`, `createdDate`) are UTC.
 
 ## Endpoints
 
@@ -101,23 +110,21 @@ as the lists, under `event`, `organizer` or `venue`. Each includes `url`, its pa
 These follow the same rules as the website's forms (shared in `functionality/content_writes.php`),
 and return the new item with status 201.
 
-**`POST /api/v1/events`** creates an event.
+**`POST /api/v1/events`** creates an event. It takes every field `PATCH` takes (below), so send the
+complete event in one request: there is no follow-up edit, and so no edit notifications.
 
-| Field | Rules |
-|---|---|
-| `title` | Required, 5–128 characters |
-| `dateStart`, `dateFinish` | Required; the finish must not be before the start |
-| `website` | Optional, an http(s) URL |
-| `venue` | Optional, a venue id |
-| `organizer` | Optional, an organizer id. Only with `CREATE_EVENTS` |
+`title`, `dateStart` and `dateFinish` are required. `organizer` needs `CREATE_EVENTS`.
 
-Who gets the event, and whether it is published, depends on the account:
+Who gets the event depends on the account:
 
-| Account | Organizer | Published |
+| Account | Organizer | Published, without `published` |
 |---|---|---|
 | Has `CREATE_EVENTS` | The `organizer` given | Only if an organizer is given |
 | Belongs to an organizer | Its own organizer | If that organizer is published |
 | Neither | None | No, and the venue is dropped |
+
+`published` chooses explicitly: `false` saves the event unpublished for review. `true` publishes it.
+That needs an organizer, and `TOGGLE_EVENT_PUBLISHED` when the table above would not publish it.
 
 **`POST /api/v1/organizers`** creates an organizer.
 
@@ -138,6 +145,7 @@ becomes the account's own organizer. That fails with 409 if the account already 
 | `lat` | Required, -90 to 90 |
 | `lng` | Required, -180 to 180 |
 | `country` | Required, a name from `/countries` |
+| `timezone` | Optional, an IANA time zone such as `Europe/Paris`. Without it, the venue gets its country's when the country keeps one time (France, Germany, the UK), and none otherwise (the United States) |
 
 ### Edit
 
@@ -145,11 +153,17 @@ becomes the account's own organizer. That fails with 409 if the account already 
 response is the item as saved.
 
 **`PATCH /api/v1/events/{id}`** needs `MODERATE_EVENTS`, or membership of the event's organizer.
+The edit is audit-logged with each changed field's old and new value.
 
 | Field | Rules |
 |---|---|
-| `title`, `dateStart`, `dateFinish`, `website`, `venue` | As for create |
+| `title` | 5–128 characters |
+| `dateStart`, `dateFinish` | Local times at the venue; the finish must not be before the start |
+| `datePrecision` | `"datetime"` (default), or `"date"` when the hours are not announced |
+| `website` | An http(s) URL |
+| `venue` | A venue id |
 | `organizer` | `MODERATE_EVENTS` only. A published event must keep an organizer |
+| `published` | `TOGGLE_EVENT_PUBLISHED` only. Publishing needs an organizer |
 | `showers` | `null`, 0 (not at venue), 1 (at venue), 2 (in private rooms) |
 | `sleeping` | `null`, or 0–6 (see the `sleepingText` returned) |
 | `alcohol` | `null`, or 0–3 |
@@ -157,6 +171,13 @@ response is the item as saved.
 | `ageRestrictions` | `null`, `"Over 18s Only"`, `"Under 18s must be accompanied"`, `"Under 18s require parents consent"` |
 | `numberOfSeats`, `networkMbps`, `internetMbps` | Whole numbers |
 | `blurb` | Text |
+| `ticketUrl` | Where to buy tickets or register, an http(s) URL |
+| `ticketStatus` | `null` (not known), `"not_released"`, `"open"`, `"sold_out"`, `"closed"` |
+| `tickets` | Up to 20 of `{"title", "cost", "currency"}`, such as `{"title": "Standard", "cost": 25, "currency": "EUR"}`. Replaces all the event's tickets; `[]` removes them |
+
+The event page shows the ticket status and link. `sold_out` and `closed` clear the moderators'
+"No tickets defined" issue. `not_released` does not: moderators still use "Mark tickets not yet
+released", which reminds them again at each milestone.
 
 A field given an invalid value gets a 422 that lists the allowed values.
 
@@ -176,7 +197,65 @@ organizer.
 As on the website, an edit by an account without `PUBLISH_ORGANIZERS` unpublishes the organizer
 until a moderator approves it again. The response then includes a `note` saying so.
 
-**`PATCH /api/v1/venues/{id}`** needs `EDIT_VENUE`, and takes the same fields as create.
+**`PATCH /api/v1/venues/{id}`** needs `EDIT_VENUE`, and takes the same fields as create. A venue
+without a time zone gets its country's when it is saved.
+
+### Importing safely
+
+**Is it already listed?** Before creating, ask:
+
+| Endpoint | Takes |
+|---|---|
+| `GET /api/v1/events/duplicates` | `dateStart` (required), `dateFinish`, and at least one of `title`, `organizer`, `website`; also `venue` |
+| `GET /api/v1/organizers/duplicates` | `title` and/or `websiteUrl` |
+| `GET /api/v1/venues/duplicates` | `title` and/or `lat` with `lng`; `country` narrows a name search |
+
+Each returns up to 10 `candidates`, best first, with a `score` and the `reasons` it matched:
+
+| Score | Meaning |
+|---|---|
+| 70–100 | Very likely the same item: update it instead |
+| 40–69 | Worth a look |
+
+The reasons are `dates_overlap`, `dates_within_14_days`, `same_organizer`, `same_venue`,
+`same_website`, `same_title`, `similar_title`, `within_300m` and `within_2km`. Names are compared
+ignoring case, accents and punctuation. Only items the account may see are returned.
+
+**Retries.** Send an `Idempotency-Key` header (a UUID, one per item) with each create:
+`POST /events`, `/organizers`, `/venues`, and the verifications below.
+
+- A retry with the same key and body, within a day, gets the first response again, with
+  `Idempotent-Replayed: true`, and creates nothing.
+- The same key with a different body is refused (422).
+- A retry while the first request is still running gets 409.
+- Failed requests are not remembered, so fix the request and retry with the same key.
+
+### Verification evidence
+
+Record what a check found, so the next check knows what the last one saw.
+
+| Endpoint | What |
+|---|---|
+| `GET /api/v1/events/{id}/verifications` | The event's checks, newest first, and the `outcomes` allowed |
+| `POST /api/v1/events/{id}/verifications` | Record one |
+| `GET /api/v1/organizers/{id}/verifications` | The organizer's checks, and the `outcomes` allowed |
+| `POST /api/v1/organizers/{id}/verifications` | Record one |
+
+A check is `outcome` (required), `sourceUrl` (the page checked), `note`, and `checkedAt` (UTC,
+default now; not in the future).
+
+| For | Outcomes |
+|---|---|
+| Events | `details_confirmed`, `details_changed`, `postponed`, `cancelled`, `source_unreachable` |
+| Organizers | `upcoming_events_listed`, `no_upcoming_events`, `details_confirmed`, `website_unreachable`, `organizer_inactive` |
+
+- For an organizer, `upcoming_events_listed`, `no_upcoming_events` and `details_confirmed` count as a
+  completed check. They move `lastChecked` to `checkedAt`, which takes the organizer out of the
+  moderation queue for 45 days.
+- Other outcomes only record. Act on them separately: edit the event, or mark the organizer stale.
+- Each is logged (`EVENT_VERIFIED`, `ORGANIZER_VERIFIED`) and counts in the moderators' impact panel.
+- They need `MODERATOR`, or the right to edit the event or organizer. Events and organizers include
+  their `lastVerification` for those accounts.
 
 ### Moderation
 
@@ -228,8 +307,14 @@ of date.
 ```sh
 TOKEN=lanlist_svc_...
 curl -s -H "Authorization: Bearer $TOKEN" 'https://lanlist.info/api/v1/events?country=United%20Kingdom&limit=5'
-curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"numberOfSeats": 120, "showers": 1}' https://lanlist.info/api/v1/events/760
+curl -s -H "Authorization: Bearer $TOKEN" 'https://lanlist.info/api/v1/events/duplicates?title=Gamers%20Assembly&dateStart=2027-04-02'
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $(uuidgen)" -d '{
+    "title": "Gamers Assembly 2027", "dateStart": "2027-04-02", "dateFinish": "2027-04-05",
+    "datePrecision": "date", "venue": 123, "numberOfSeats": 1800, "published": false,
+    "ticketStatus": "open", "ticketUrl": "https://example.com/billetterie",
+    "tickets": [{"title": "Joueur", "cost": 45, "currency": "EUR"}]
+  }' https://lanlist.info/api/v1/events
 ```
 
 ## Not yet
@@ -245,12 +330,14 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application
 | Tokens | `src/Auth/ServiceTokens.php` |
 | Request authentication | `functionality/service_accounts.php` (called from `includes/common.php`) and `src/Api/TokenAuth.php` |
 | Content API | `src/Api/V1/ContentController.php`, with fields checked by `Input.php` |
+| Duplicates, verifications | `src/Api/V1/DuplicatesController.php`, `src/Api/V1/VerificationsController.php`, `functionality/verifications.php` |
+| Idempotency-Key | `src/Api/Idempotency.php` |
 | Moderation API | `src/Api/V1/ModeratorController.php`; join requests in `functionality/join_requests.php` |
 | OpenAPI document | `src/Api/V1/OpenApi.php`, copied to `docs/openapi.json` by `make openapi` |
 | Shared write rules | `functionality/content_writes.php` |
 | Admin page | `public/serviceAccounts.php` |
-| Database | Migration 28 |
-| Tests | `tests/Unit/Auth/ServiceTokensTest.php`, `tests/Unit/Api/InputTest.php`, `tests/Http/ServiceAccountsApiTest.php`, `tests/Http/ModeratorApiTest.php`, `tests/Unit/Api/OpenApiSpecTest.php` |
+| Database | Migrations 28 and 29 |
+| Tests | `tests/Unit/Auth/ServiceTokensTest.php`, `tests/Unit/Api/InputTest.php`, `tests/Http/ServiceAccountsApiTest.php`, `tests/Http/ModeratorApiTest.php`, `tests/Http/ImportApiTest.php`, `tests/Unit/Api/IdempotencyTest.php`, `tests/Unit/Api/OpenApiSpecTest.php` |
 
 In test mode the database is read-only, so `lanlist_svc_test_<username>` stands in for a token.
 That only works when the process has `LANLIST_TEST_MODE=1`, which only the test server sets.

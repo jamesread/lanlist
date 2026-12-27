@@ -15,6 +15,17 @@ final class Request
     {
     }
 
+    /**
+     * A request from given values, for code that runs outside a web request (and for tests).
+     *
+     * @param array<string, string> $server as $_SERVER
+     * @param array<string, mixed> $post as $_POST
+     */
+    public static function fromValues(array $server, string $rawBody = '', array $post = []): self
+    {
+        return new self($server, $rawBody, $post);
+    }
+
     public static function fromGlobals(): self
     {
         return new self($_SERVER, (string) file_get_contents('php://input'), $_POST);
@@ -34,6 +45,20 @@ final class Request
     public function wantsJson(): bool
     {
         return $this->isJsonBody() || str_contains(strtolower((string) ($this->server['HTTP_ACCEPT'] ?? '')), 'application/json');
+    }
+
+    /** A request header, e.g. header('Idempotency-Key'); null when not sent. */
+    public function header(string $name): ?string
+    {
+        $value = $this->server['HTTP_' . strtoupper(str_replace('-', '_', $name))] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    /** The request path, without the query string. */
+    public function path(): string
+    {
+        return (string) parse_url((string) ($this->server['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     }
 
     public function rawBody(): string

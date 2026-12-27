@@ -21,12 +21,21 @@ final class FeedsController
 
     public function events(string $format, bool $includePast): Result
     {
-        $sql = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, o.title AS organizer FROM events e LEFT JOIN organizers o ON e.organizer = o.id WHERE e.published = 1'
+        $sql = 'SELECT e.id, e.title, e.dateStart, e.dateFinish, o.title AS organizer, e.datePrecision FROM events e LEFT JOIN organizers o ON e.organizer = o.id WHERE e.published = 1'
             . ($includePast ? '' : ' AND e.dateFinish > now()')
             . lanlistSqlPublicOrganizerVisible('o');
 
         $events = App::db()->query($sql)->fetchAll();
         $siteOrigin = rtrim(SITE_BASE_URL, '/');
+
+        if ($format !== 'ical') {
+            // The JSON, CSV and RSS feeds keep their columns; only iCal uses the precision.
+            $events = array_map(static function (array $event): array {
+                unset($event['datePrecision']);
+
+                return $event;
+            }, $events);
+        }
 
         switch ($format) {
             case 'json':
@@ -114,7 +123,7 @@ final class FeedsController
         if ($siteHost === '') {
             $siteHost = 'lanlist.info';
         }
-        $dateFormat = 'Ymd\Thi00';
+        $dateFormat = 'Ymd\THi00'; // 24-hour: 'h' gave 4am for a 4pm start
 
         $s = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n";
         $s .= "PRODID:-//lanlist/hacks//NO\r\n";
@@ -128,8 +137,14 @@ final class FeedsController
 
             $s .= "BEGIN:VEVENT\r\n";
             $s .= 'DTSTAMP:' . date($dateFormat, strtotime($event['dateStart'])) . "\r\n";
-            $s .= 'DTSTART:' . date($dateFormat, strtotime($event['dateStart'])) . "\r\n";
-            $s .= 'DTEND:' . date($dateFormat, strtotime($event['dateFinish'])) . "\r\n";
+            if (($event['datePrecision'] ?? 'datetime') === 'date') {
+                // Hours not announced: an all-day event; DTEND is the day after the last day.
+                $s .= 'DTSTART;VALUE=DATE:' . date('Ymd', strtotime($event['dateStart'])) . "\r\n";
+                $s .= 'DTEND;VALUE=DATE:' . date('Ymd', strtotime(substr($event['dateFinish'], 0, 10) . ' +1 day')) . "\r\n";
+            } else {
+                $s .= 'DTSTART:' . date($dateFormat, strtotime($event['dateStart'])) . "\r\n";
+                $s .= 'DTEND:' . date($dateFormat, strtotime($event['dateFinish'])) . "\r\n";
+            }
             $s .= 'DESCRIPTION: Title: ' . $event['title'] . ', Organizer: ' . $event['organizer'] . ' URL: ' . $url . " \r\n";
             $s .= 'URL: ' . $url . "\r\n";
             $s .= 'SUMMARY:' . $event['organizer'] . ' - ' . $event['title'] . "\r\n";

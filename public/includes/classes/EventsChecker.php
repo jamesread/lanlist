@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../functionality/site_checks.php';
 require_once __DIR__ . '/../functionality/organizer_visibility.php';
 require_once __DIR__ . '/../functionality/event_publishing.php';
+require_once __DIR__ . '/../functionality/event_fields.php';
 
 use libAllure\DatabaseFactory;
 
@@ -166,6 +167,10 @@ class EventsChecker
     {
         if (!empty($event['priceInAdv']) || !empty($event['ticketCount'])) {
             return null; // Tickets defined (the modern approach) or a legacy advance price.
+        }
+
+        if (in_array($event['ticketStatus'] ?? '', LANLIST_TICKET_STATUSES_WITHOUT_PRICES, true)) {
+            return null; // Sold out or closed: prices no longer help anyone.
         }
 
         if (lanlistEventSilencesMissingTickets($event)) {

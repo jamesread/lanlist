@@ -62,6 +62,7 @@ final class UserData
             'eventsCreated' => $this->all('SELECT e.id, e.title, e.dateStart, e.dateFinish, e.createdDate FROM events e WHERE e.createdBy = ? ORDER BY e.id', [$userId]),
             'eventReviews' => $this->all('SELECT * FROM event_reviews WHERE user = ?', [$userId]),
             'newsWritten' => $this->all('SELECT n.id, n.title FROM news n WHERE n.author = ?', [$userId]),
+            'verificationsRecorded' => $this->all('SELECT entityType, entityId, outcome, sourceUrl, note, checkedAt, createdAt FROM verifications WHERE createdBy = ? ORDER BY id', [$userId]),
             'organizerReminderEmails' => $this->all('SELECT organizer_id, sent_at FROM organizer_event_nags WHERE user_id = ? ORDER BY sent_at', [$userId]),
             'unusedRecoveryCodes' => (int) $this->value('SELECT COUNT(*) FROM user_recovery_codes WHERE userId = ? AND usedAt IS NULL', [$userId]),
             'emailsSent' => $email === '' ? [] : $this->all('SELECT sent, subject FROM email_log WHERE emailAddress = ? ORDER BY sent', [$email]),

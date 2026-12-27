@@ -114,37 +114,44 @@ final class ContentController
         return Result::json(['ok' => true, 'event' => $this->eventJson($this->visibleEvent($id))]);
     }
 
+    /**
+     * Creates an event from every field PATCH takes, in one request: no follow-up edit, so no edit
+     * notifications. `published` chooses publication; without it the usual placement rules decide.
+     */
     public function createEvent(Request $request): Result
     {
         $user = Auth::requireLogin();
         $in = new Input($request->params());
-        $in->rejectUnknown(['title', 'dateStart', 'dateFinish', 'website', 'organizer', 'venue']);
-        $title = $in->string('title', 5, 128);
-        $dateStart = $in->dateTime('dateStart', required: true);
-        $dateFinish = $in->dateTime('dateFinish', required: true);
-        $website = $in->url('website', 256, '');
-        $organizer = $in->int('organizer', 1, PHP_INT_MAX, null, true);
-        $venue = $in->int('venue', 1, PHP_INT_MAX, null, true);
-        $this->checkDates($in, $dateStart, $dateFinish);
-        $this->checkExists($in, 'venue', $venue, 'venues');
+        $in->rejectUnknown(self::EVENT_FIELDS);
+        $fields = $this->eventFields($in, $request, null);
+        $this->checkExists($in, 'venue', $fields['venue'], 'venues');
 
-        if ($organizer !== null) {
+        if ($fields['organizer'] !== null) {
             if (!$user->hasPriv('CREATE_EVENTS')) {
                 $in->error('organizer', 'Needs the CREATE_EVENTS permission. Without it, the event goes to your own organizer.');
             } else {
-                $this->checkExists($in, 'organizer', $organizer, 'organizers');
+                $this->checkExists($in, 'organizer', $fields['organizer'], 'organizers');
+            }
+        }
+
+        if ($fields['published'] === true && !$in->hasError('organizer')) {
+            $placement = lanlistNewEventPlacement($fields['organizer']);
+            if ($placement['organizer'] === null) {
+                $in->error('published', 'An event needs an organizer before it can be published.');
+            } elseif (!$placement['published'] && !$user->hasPriv('TOGGLE_EVENT_PUBLISHED')) {
+                $in->error('published', 'Publishing this event needs the TOGGLE_EVENT_PUBLISHED permission, because its organizer is not published. Leave published out, or false, to save it for review.');
             }
         }
         $in->check();
 
-        $created = lanlistCreateEvent(['title' => $title, 'dateStart' => $dateStart, 'dateFinish' => $dateFinish, 'website' => $website ?? '', 'organizer' => $organizer, 'venue' => $venue]);
+        $created = lanlistCreateEvent($this->withoutUnset($fields));
 
         return Result::json(['ok' => true, 'event' => $this->eventJson($this->visibleEvent($created['id']))], 201);
     }
 
     public function updateEvent(int $id, Request $request): Result
     {
-        Auth::requireLogin();
+        $user = Auth::requireLogin();
         $current = lanlistFetchEventRow($id);
         if ($current === null) {
             throw ApiException::notFound('No event ' . $id . '.');
@@ -154,25 +161,8 @@ final class ContentController
         }
 
         $in = new Input($request->params());
-        $in->rejectUnknown(['title', 'dateStart', 'dateFinish', 'website', 'organizer', 'venue', 'showers', 'sleeping', 'alcohol', 'smoking', 'ageRestrictions', 'numberOfSeats', 'networkMbps', 'internetMbps', 'blurb']);
-        $fields = [
-            'title' => $in->string('title', 5, 128, $current['title']),
-            'dateStart' => $in->dateTime('dateStart', $current['dateStart']),
-            'dateFinish' => $in->dateTime('dateFinish', $current['dateFinish']),
-            'website' => $in->url('website', 256, $current['website']),
-            'venue' => $in->int('venue', 1, PHP_INT_MAX, $current['venue'], true),
-            'organizer' => $in->int('organizer', 1, PHP_INT_MAX, $current['organizer'], true),
-            'showers' => $in->choice('showers', dataShowers(), $current['showers']),
-            'sleeping' => $in->choice('sleeping', dataSleeping(), $current['sleeping']),
-            'alcohol' => $in->choice('alcohol', dataAlcohol(), $current['alcohol']),
-            'smoking' => $in->choice('smoking', dataSmoking(), $current['smoking']),
-            'ageRestrictions' => $in->choice('ageRestrictions', self::AGE_RESTRICTIONS, $current['ageRestrictions']),
-            'numberOfSeats' => $in->int('numberOfSeats', 0, 100000, $current['numberOfSeats'], true),
-            'networkMbps' => $in->int('networkMbps', 0, 1000000, $current['networkMbps'], true),
-            'internetMbps' => $in->int('internetMbps', 0, 1000000, $current['internetMbps'], true),
-            'blurb' => $in->string('blurb', 0, 20000, $current['blurb'], true),
-        ];
-        $this->checkDates($in, $fields['dateStart'], $fields['dateFinish']);
+        $in->rejectUnknown(self::EVENT_FIELDS);
+        $fields = $this->eventFields($in, $request, $current);
         if ($in->has('venue')) {
             $this->checkExists($in, 'venue', $fields['venue'], 'venues');
         }
@@ -181,17 +171,147 @@ final class ContentController
                 $in->error('organizer', 'Needs the MODERATE_EVENTS permission.');
             } else {
                 $this->checkExists($in, 'organizer', $fields['organizer'], 'organizers');
-                $error = lanlistEventOrganizerError($current, $fields['organizer']);
+                $error = lanlistEventOrganizerError(['published' => $fields['published'] ?? $current['published']], $fields['organizer']);
                 if ($error !== null) {
                     $in->error('organizer', $error);
                 }
             }
         }
+
+        $publish = $fields['published'];
+        if ($publish !== null && $publish !== !empty($current['published'])) {
+            if (!$user->hasPriv('TOGGLE_EVENT_PUBLISHED')) {
+                $in->error('published', 'Needs the TOGGLE_EVENT_PUBLISHED permission.');
+            } elseif ($publish && (int) ($in->has('organizer') && Session::hasPriv('MODERATE_EVENTS') ? $fields['organizer'] : $current['organizer']) <= 0) {
+                $in->error('published', 'An event needs an organizer before it can be published.');
+            }
+        } else {
+            $publish = null;
+        }
         $in->check();
 
-        lanlistUpdateEvent($id, $fields);
+        $given = array_keys($request->params());
+        if (array_diff($given, ['published']) !== []) {
+            lanlistUpdateEvent($id, $this->withoutUnset($fields));
+        }
+        if ($publish !== null) {
+            App::load('event_publishing.php');
+            $result = lanlistSetEventPublished($id, $publish);
+            if (!$result['ok']) {
+                throw ApiException::conflict($result['message']);
+            }
+        }
 
         return Result::json(['ok' => true, 'event' => $this->eventJson($this->visibleEvent($id))]);
+    }
+
+    /** What an event's tickets field takes: up to this many, each a title, cost and currency. */
+    private const MAX_TICKETS = 20;
+
+    /** The fields POST and PATCH /events take. */
+    private const EVENT_FIELDS = ['title', 'dateStart', 'dateFinish', 'datePrecision', 'website', 'organizer', 'venue', 'showers', 'sleeping', 'alcohol', 'smoking', 'ageRestrictions', 'numberOfSeats', 'networkMbps', 'internetMbps', 'blurb', 'ticketUrl', 'ticketStatus', 'tickets', 'published'];
+
+    /**
+     * Reads the event fields: for a new event ($current null) title and both dates are required and
+     * the rest default to unknown; for an edit, a field not sent keeps its value. 'tickets' is null
+     * when not sent (keep them), and 'published' is null when not sent.
+     *
+     * With datePrecision "date" the times are dropped (lanlistApplyDatePrecision()).
+     *
+     * @param array<string, mixed>|null $current
+     * @return array<string, mixed>
+     */
+    private function eventFields(Input $in, Request $request, ?array $current): array
+    {
+        $c = $current ?? [];
+        $creating = $current === null;
+        $fields = [
+            'title' => $in->string('title', 5, 128, $c['title'] ?? null),
+            'dateStart' => $in->dateTime('dateStart', $c['dateStart'] ?? null, $creating),
+            'dateFinish' => $in->dateTime('dateFinish', $c['dateFinish'] ?? null, $creating),
+            'datePrecision' => $in->choice('datePrecision', dataDatePrecisions(), $c['datePrecision'] ?? 'datetime'),
+            'website' => $in->url('website', 256, $c['website'] ?? ''),
+            'venue' => $in->int('venue', 1, PHP_INT_MAX, $c['venue'] ?? null, true),
+            'organizer' => $in->int('organizer', 1, PHP_INT_MAX, $c['organizer'] ?? null, true),
+            'showers' => $in->choice('showers', dataShowers(), $c['showers'] ?? null),
+            'sleeping' => $in->choice('sleeping', dataSleeping(), $c['sleeping'] ?? null),
+            'alcohol' => $in->choice('alcohol', dataAlcohol(), $c['alcohol'] ?? null),
+            'smoking' => $in->choice('smoking', dataSmoking(), $c['smoking'] ?? null),
+            'ageRestrictions' => $in->choice('ageRestrictions', self::AGE_RESTRICTIONS, $c['ageRestrictions'] ?? null),
+            'numberOfSeats' => $in->int('numberOfSeats', 0, 100000, $c['numberOfSeats'] ?? null, true),
+            'networkMbps' => $in->int('networkMbps', 0, 1000000, $c['networkMbps'] ?? null, true),
+            'internetMbps' => $in->int('internetMbps', 0, 1000000, $c['internetMbps'] ?? null, true),
+            'blurb' => $in->string('blurb', 0, 20000, $c['blurb'] ?? null, true),
+            'ticketUrl' => $in->url('ticketUrl', 1024, $c['ticketUrl'] ?? null),
+            'ticketStatus' => $in->choice('ticketStatus', dataTicketStatuses(), $c['ticketStatus'] ?? null),
+            'tickets' => $this->ticketsField($in, $request),
+            'published' => $in->bool('published', null),
+        ];
+
+        $fields = lanlistApplyDatePrecision($fields);
+        $this->checkDates($in, $fields['dateStart'], $fields['dateFinish']);
+
+        return $fields;
+    }
+
+    /**
+     * The tickets field: a list of {title, cost, currency}, replacing the event's tickets. [] removes them all.
+     *
+     * @return list<array{title: string, cost: float, currency: string}>|null null when not sent
+     */
+    private function ticketsField(Input $in, Request $request): ?array
+    {
+        if (!$in->has('tickets')) {
+            return null;
+        }
+
+        $value = $request->params()['tickets'];
+        if (!is_array($value) || !array_is_list($value) || count($value) > self::MAX_TICKETS) {
+            $in->error('tickets', 'Must be a list of up to ' . self::MAX_TICKETS . ' tickets, each {"title", "cost", "currency"}. [] removes them all.');
+
+            return null;
+        }
+
+        $tickets = [];
+        foreach ($value as $i => $ticket) {
+            $at = 'tickets[' . $i . ']';
+            if (!is_array($ticket) || array_diff(array_keys($ticket), ['title', 'cost', 'currency']) !== []) {
+                $in->error($at, 'Must be {"title", "cost", "currency"}.');
+                continue;
+            }
+            $title = is_string($ticket['title'] ?? null) ? trim($ticket['title']) : '';
+            $cost = $ticket['cost'] ?? null;
+            $currency = is_string($ticket['currency'] ?? null) ? strtoupper(trim($ticket['currency'])) : '';
+            if ($title === '' || mb_strlen($title) > 64) {
+                $in->error($at . '.title', 'Must be 1 to 64 characters, such as "Standard" or "Early bird".');
+            }
+            if ((!is_int($cost) && !is_float($cost)) || $cost < 0 || $cost > 100000) {
+                $in->error($at . '.cost', 'Must be a number from 0 (free) to 100000.');
+            }
+            if (!preg_match('/^[A-Z]{3}$/', $currency)) {
+                $in->error($at . '.currency', 'Must be a three-letter currency code, such as "EUR" or "GBP".');
+            }
+            $tickets[] = ['title' => $title, 'cost' => (float) (is_int($cost) || is_float($cost) ? $cost : 0), 'currency' => $currency];
+        }
+
+        return $tickets;
+    }
+
+    /**
+     * The fields for the content_writes functions: tickets and published only when sent.
+     *
+     * @param array<string, mixed> $fields
+     * @return array<string, mixed>
+     */
+    private function withoutUnset(array $fields): array
+    {
+        foreach (['tickets', 'published'] as $optional) {
+            if ($fields[$optional] === null) {
+                unset($fields[$optional]);
+            }
+        }
+
+        return $fields;
     }
 
     // Organizers
@@ -332,7 +452,7 @@ final class ContentController
             $params[':country'] = $country;
         }
 
-        $stmt = $db->prepare('SELECT v.id, v.title, v.lat, v.lng, v.country FROM venues v WHERE ' . implode(' AND ', $where) . ' ORDER BY v.title, v.id LIMIT ' . ($limit + 1) . ' OFFSET ' . $offset);
+        $stmt = $db->prepare('SELECT v.id, v.title, v.lat, v.lng, v.country, v.timezone FROM venues v WHERE ' . implode(' AND ', $where) . ' ORDER BY v.title, v.id LIMIT ' . ($limit + 1) . ' OFFSET ' . $offset);
         foreach ($params as $name => $value) {
             $stmt->bindValue($name, $value);
         }
@@ -353,7 +473,7 @@ final class ContentController
     {
         Auth::requireLogin();
         $in = new Input($request->params());
-        $in->rejectUnknown(['title', 'lat', 'lng', 'country']);
+        $in->rejectUnknown(['title', 'lat', 'lng', 'country', 'timezone']);
         $fields = $this->venueFields($in, null);
         $in->check();
 
@@ -371,7 +491,7 @@ final class ContentController
         }
 
         $in = new Input($request->params());
-        $in->rejectUnknown(['title', 'lat', 'lng', 'country']);
+        $in->rejectUnknown(['title', 'lat', 'lng', 'country', 'timezone']);
         $fields = $this->venueFields($in, $current);
         $in->check();
 
@@ -393,12 +513,12 @@ final class ContentController
         return Result::json(['ok' => true, 'items' => $items, 'limit' => $limit, 'offset' => $offset, 'nextOffset' => $more ? $offset + $limit : null]);
     }
 
-    private function canSeeAllEvents(): bool
+    public function canSeeAllEvents(): bool
     {
         return Session::hasPriv('MODERATE_EVENTS') || Session::hasPriv('MODERATOR');
     }
 
-    private function canSeeAllOrganizers(): bool
+    public function canSeeAllOrganizers(): bool
     {
         return Session::hasPriv('MODERATE_ORGANIZERS') || Session::hasPriv('MODERATOR');
     }
@@ -424,9 +544,9 @@ final class ContentController
         }
     }
 
-    private function eventSelect(): string
+    public function eventSelect(): string
     {
-        return 'SELECT e.*, o.title AS organizerTitle, o.published AS organizerPublished, v.title AS venueTitle, v.country AS venueCountry, v.lat AS venueLat, v.lng AS venueLng'
+        return 'SELECT e.*, o.title AS organizerTitle, o.published AS organizerPublished, v.title AS venueTitle, v.country AS venueCountry, v.lat AS venueLat, v.lng AS venueLng, v.timezone AS venueTimezone'
             . ' FROM events e LEFT JOIN organizers o ON o.id = e.organizer LEFT JOIN venues v ON v.id = e.venue';
     }
 
@@ -475,7 +595,7 @@ final class ContentController
     /** @return array<string, mixed> */
     private function venueRow(int $id): array
     {
-        $stmt = App::db()->prepare('SELECT v.id, v.title, v.lat, v.lng, v.country FROM venues v WHERE v.id = :id');
+        $stmt = App::db()->prepare('SELECT v.id, v.title, v.lat, v.lng, v.country, v.timezone FROM venues v WHERE v.id = :id');
         $stmt->bindValue(':id', $id);
         $stmt->execute();
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
@@ -487,7 +607,11 @@ final class ContentController
         return $row;
     }
 
-    /** @return array{title: mixed, lat: mixed, lng: mixed, country: mixed} */
+    /**
+     * timezone is set only when sent; without it a new venue gets its country's (lanlistCreateVenue()).
+     *
+     * @return array{title: mixed, lat: mixed, lng: mixed, country: mixed, timezone?: ?string}
+     */
     private function venueFields(Input $in, ?array $current): array
     {
         $required = $current === null;
@@ -500,6 +624,14 @@ final class ContentController
 
         if ($in->has('country') && is_string($fields['country']) && !in_array($fields['country'], \FormHelpers::getCountryList(), true)) {
             $in->error('country', 'Must be a country name as the site lists them, such as "United Kingdom". GET /api/v1/countries lists them.');
+        }
+
+        if ($in->has('timezone')) {
+            $timezone = $in->string('timezone', 0, 64, null, true);
+            if ($timezone !== null && !in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+                $in->error('timezone', 'Must be an IANA time zone, such as "Europe/Paris", or null.');
+            }
+            $fields['timezone'] = $timezone;
         }
 
         return $fields;
@@ -517,7 +649,7 @@ final class ContentController
     }
 
     /** @param array<string, mixed> $row */
-    private function eventJson(array $row): array
+    public function eventJson(array $row): array
     {
         $label = static fn (array $options, mixed $value): ?string => $value === null || $value === '' ? null : ($options[$value] ?? null);
 
@@ -526,11 +658,10 @@ final class ContentController
             'title' => (string) $row['title'],
             'published' => !empty($row['published']),
             'url' => urlAbsolute('event', ['id' => (int) $row['id'], 'title' => (string) $row['title']]),
-            'dateStart' => $row['dateStart'],
-            'dateFinish' => $row['dateFinish'],
+            ...$this->eventDatesJson($row),
             'website' => $row['website'] === '' ? null : $row['website'],
             'organizer' => $row['organizer'] === null ? null : ['id' => (int) $row['organizer'], 'title' => $row['organizerTitle'], 'published' => !empty($row['organizerPublished'])],
-            'venue' => $row['venue'] === null || $row['venueTitle'] === null ? null : ['id' => (int) $row['venue'], 'title' => $row['venueTitle'], 'country' => $row['venueCountry'], 'lat' => $row['venueLat'] === null ? null : (float) $row['venueLat'], 'lng' => $row['venueLng'] === null ? null : (float) $row['venueLng']],
+            'venue' => $row['venue'] === null || $row['venueTitle'] === null ? null : ['id' => (int) $row['venue'], 'title' => $row['venueTitle'], 'country' => $row['venueCountry'], 'lat' => $row['venueLat'] === null ? null : (float) $row['venueLat'], 'lng' => $row['venueLng'] === null ? null : (float) $row['venueLng'], 'timezone' => $row['venueTimezone'] ?? null],
             'showers' => $row['showers'] === null ? null : (int) $row['showers'],
             'showersText' => $label(dataShowers(), $row['showers']),
             'sleeping' => $row['sleeping'] === null || $row['sleeping'] === '' ? null : (int) $row['sleeping'],
@@ -544,13 +675,62 @@ final class ContentController
             'networkMbps' => $row['networkMbps'] === null ? null : (int) $row['networkMbps'],
             'internetMbps' => $row['internetMbps'] === null ? null : (int) $row['internetMbps'],
             'ticketsNotReleasedUntil' => $row['ticketsNotReleasedUntil'],
+            'ticketUrl' => ($row['ticketUrl'] ?? '') === '' ? null : $row['ticketUrl'],
+            'ticketStatus' => ($row['ticketStatus'] ?? '') === '' ? null : $row['ticketStatus'],
+            'tickets' => array_map(static fn (array $t): array => ['title' => $t['title'], 'cost' => $t['cost'], 'currency' => $t['currency']], lanlistFetchEventTickets((int) $row['id'])),
             'blurb' => $row['blurb'] === '' ? null : $row['blurb'],
             'createdDate' => $row['createdDate'],
+        ] + $this->verificationJson('event', (int) $row['id'], VerificationsController::canAccess('event', $row['organizer'] === null ? null : (int) $row['organizer']));
+    }
+
+    /**
+     * The event's dates as local times at the venue (as stored), their precision, the venue's time
+     * zone, and the same instants in UTC when the zone and the times are known.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private function eventDatesJson(array $row): array
+    {
+        $precision = (string) ($row['datePrecision'] ?? 'datetime');
+        $timezone = $row['venueTimezone'] ?? null;
+        $utc = static function (string $local) use ($timezone, $precision): ?string {
+            if ($timezone === null || $timezone === '' || $precision === 'date') {
+                return null;
+            }
+
+            try {
+                return (new \DateTimeImmutable($local, new \DateTimeZone($timezone)))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s\\Z');
+            } catch (\Exception) {
+                return null;
+            }
+        };
+
+        return [
+            'dateStart' => $precision === 'date' ? substr((string) $row['dateStart'], 0, 10) : $row['dateStart'],
+            'dateFinish' => $precision === 'date' ? substr((string) $row['dateFinish'], 0, 10) : $row['dateFinish'],
+            'datePrecision' => $precision,
+            'timezone' => $timezone === '' ? null : $timezone,
+            'dateStartUtc' => $utc((string) $row['dateStart']),
+            'dateFinishUtc' => $utc((string) $row['dateFinish']),
         ];
     }
 
+    /** @return array<string, mixed> lastVerification, for those allowed to see it; nothing otherwise */
+    private function verificationJson(string $type, int $id, bool $allowed): array
+    {
+        if (!$allowed) {
+            return [];
+        }
+
+        App::load('verifications.php');
+        $latest = lanlistFetchLatestVerification($type, $id);
+
+        return ['lastVerification' => $latest === null ? null : VerificationsController::json($latest)];
+    }
+
     /** @param array<string, mixed> $row */
-    private function organizerJson(array $row): array
+    public function organizerJson(array $row): array
     {
         $empty = static fn (mixed $v): mixed => $v === '' ? null : $v;
 
@@ -571,11 +751,11 @@ final class ContentController
             'faviconRefetch' => !empty($row['faviconRefetch']),
             'lppsAdminDisabled' => !empty($row['lppsAdminDisabled']),
             'created' => $row['created'],
-        ];
+        ] + $this->verificationJson('organizer', (int) $row['id'], VerificationsController::canAccess('organizer', (int) $row['id']));
     }
 
     /** @param array<string, mixed> $row */
-    private function venueJson(array $row): array
+    public function venueJson(array $row): array
     {
         return [
             'id' => (int) $row['id'],
@@ -584,6 +764,7 @@ final class ContentController
             'country' => $row['country'],
             'lat' => $row['lat'] === null ? null : (float) $row['lat'],
             'lng' => $row['lng'] === null ? null : (float) $row['lng'],
+            'timezone' => $row['timezone'] ?? null,
         ];
     }
 

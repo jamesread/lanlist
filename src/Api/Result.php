@@ -37,10 +37,13 @@ final class Result
         return new self(self::ACTION, $message, $redirect, $json ?? ['ok' => $status < 400, 'message' => $message], $status);
     }
 
-    /** @param array<mixed> $data always sent as JSON, whoever asked */
-    public static function json(array $data, int $status = 200): self
+    /**
+     * @param array<mixed> $data always sent as JSON, whoever asked
+     * @param array<string, string> $headers extra response headers
+     */
+    public static function json(array $data, int $status = 200, array $headers = []): self
     {
-        return new self(self::JSON, json: $data, status: $status);
+        return new self(self::JSON, json: $data, status: $status, headers: $headers);
     }
 
     /** @param array<string, string> $headers e.g. Content-Type: a feed or export */

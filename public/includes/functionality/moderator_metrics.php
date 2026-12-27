@@ -26,6 +26,8 @@ function lanlistModeratorActionEventTypes(): array
         'TOGGLE_EVENT_PUBLISHED',
         'CREATE_VENUE',
         'STAFF_EMAIL_SENT',
+        'ORGANIZER_VERIFIED',
+        'EVENT_VERIFIED',
     ];
 }
 
@@ -56,6 +58,7 @@ function lanlistModeratorOrganizerCheckedEventTypes(): array
     return [
         'ORGANIZER_LAST_CHECKED',
         'MODERATION_NO_EVENTS',
+        'ORGANIZER_VERIFIED',
     ];
 }
 
@@ -287,6 +290,8 @@ function lanlistModeratorActionLabel(string $eventType): string
         'TOGGLE_EVENT_PUBLISHED' => 'Event publish toggled',
         'CREATE_VENUE' => 'Venue created',
         'STAFF_EMAIL_SENT' => 'Organizer contacted',
+        'ORGANIZER_VERIFIED' => 'Organizer verified',
+        'EVENT_VERIFIED' => 'Event verified',
         default => $eventType,
     };
 }
