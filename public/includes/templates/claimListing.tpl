@@ -14,6 +14,6 @@
 			<button type = "submit">Ask to manage {$contactEmail.organizerTitle}</button>
 		</form>
 	{else}
-		<p>First <a href = "register.php">create an account</a> or <a href = "{url to="login"}">log in</a>, then open the link in the email again to send your request.</p>
+		<p>First <a href = "{url to=register}">create an account</a> or <a href = "{url to="login"}">log in</a>, then open the link in the email again to send your request.</p>
 	{/if}
 {/if}

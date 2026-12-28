@@ -28,7 +28,7 @@
 	<li><strong>Google Maps</strong> loads on pages with a map. Your browser then talks to Google directly, and Google may use its own cookies or storage. See <a href = "https://policies.google.com/technologies/cookies">how Google uses cookies</a>.</li>
 </ul>
 
-<p>For everything else about your data, see the <a href = "privacy.php">privacy policy</a>.</p>
+<p>For everything else about your data, see the <a href = "{url to=privacy}">privacy policy</a>.</p>
 
 <h3>How to block cookies in your browser</h3>
 <p>Your browser's settings let you see, delete and block cookies:</p>

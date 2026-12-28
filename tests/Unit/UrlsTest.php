@@ -17,7 +17,9 @@ final class UrlsTest extends TestCase
         yield 'map' => ['map', [], 'eventsMap.php', '/'];
         yield 'events' => ['events', [], 'eventsList.php', '/events'];
         yield 'events by mode' => ['events', ['mode' => 'past'], 'eventsList.php?mode=past', '/events?mode=past'];
-        yield 'events in a country' => ['events', ['mode' => 'country', 'country' => 'United Kingdom'], 'eventsList.php?mode=country&country=United%20Kingdom', '/events?mode=country&country=United%20Kingdom'];
+        yield 'events in a country' => ['events', ['mode' => 'country', 'country' => 'United Kingdom'], 'eventsList.php?mode=country&country=United%20Kingdom', '/events/country/united-kingdom'];
+        yield 'country index' => ['events', ['mode' => 'country'], 'eventsList.php?mode=country', '/events?mode=country'];
+        yield 'content page' => ['linkUs', [], 'linkus.php', '/link-us'];
         yield 'event' => ['event', ['id' => 778, 'title' => 'EPIC50'], 'viewEvent.php?id=778', '/events/778-epic50'];
         yield 'event, no title' => ['event', ['id' => 778], 'viewEvent.php?id=778', '/events/778'];
         yield 'event, title with no letters' => ['event', ['id' => 778, 'title' => '!!!'], 'viewEvent.php?id=778', '/events/778'];
@@ -126,7 +128,7 @@ final class UrlsTest extends TestCase
     {
         yield 'index' => ['/index.php', [], '/'];
         yield 'map' => ['eventsMap.php', [], '/'];
-        yield 'list with params' => ['/eventsList.php', ['mode' => 'country', 'country' => 'France'], '/events?mode=country&country=France'];
+        yield 'list with params' => ['/eventsList.php', ['mode' => 'country', 'country' => 'France', 'x' => '1'], '/events/country/france?x=1'];
         yield 'event' => ['/viewEvent.php', ['id' => '778'], '/events/778'];
         yield 'event, other params kept' => ['/viewEvent.php', ['id' => '778', 'x' => '1'], '/events/778?x=1'];
         yield 'event, bad id' => ['/viewEvent.php', ['id' => 'abc'], null];
@@ -137,7 +139,8 @@ final class UrlsTest extends TestCase
         yield 'login' => ['login.php', ['formLogin-username' => 'pleb'], '/login?formLogin-username=pleb'];
         yield 'moderation' => ['siteChecks.php', [], '/moderation'];
         yield 'moderation random' => ['/moderation-rando.php', ['updateLastChecked' => '9'], '/moderation/random?updateLastChecked=9'];
-        yield 'page without one' => ['/contact.php', [], null];
+        yield 'content page' => ['/contact.php', [], '/contact'];
+        yield 'page without one' => ['/account.php', [], null];
         yield 'json endpoint' => ['/json/inlineEdit.php', [], null];
     }
 

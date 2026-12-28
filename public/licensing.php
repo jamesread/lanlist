@@ -23,7 +23,7 @@ require_once 'includes/widgets/header.php';
 <br /><br />
 
 <h3>Link to us!</h3>
-<p>If you would like to use the data, please feel free. Linking to us is part of the license though. The aptly named "<a href = "linkus.php">link to us!</a>" page gives you lots of pretty buttons that you can use. </p>
+<p>If you would like to use the data, please feel free. Linking to us is part of the license though. The aptly named "<a href = "<?php echo htmlspecialchars(url('linkUs'), ENT_QUOTES, 'UTF-8'); ?>">link to us!</a>" page gives you lots of pretty buttons that you can use. </p>
 <?php
 
 startSidebar();

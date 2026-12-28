@@ -15,7 +15,7 @@
 <div class = "paralellContainer">
 
 	{if empty($organizer.blurb)}
-	<p>Not much is known about this organizer. If you are the organizer of this event, <a href = "register.php">register a user account</a> and request to <a rel = "nofollow" href = "formHandler.php?formClazz=FormJoinOrganizer">join an existing organizer</a> to edit this page.</p>
+	<p>Not much is known about this organizer. If you are the organizer of this event, <a href = "{url to=register}">register a user account</a> and request to <a rel = "nofollow" href = "formHandler.php?formClazz=FormJoinOrganizer">join an existing organizer</a> to edit this page.</p>
 	{else}
 	<p>{$organizer.blurb|stripslashes|htmlify nofilter}</p>
 	{/if}
@@ -35,7 +35,7 @@
 
 {if $events|@count == 0}
 	<p>We don't know of any events from this organizer. </p>
-	<p>Events can be added from the <a href = "account.php">account</a> page, or optionally synced via <a href = "lpps.php">LPPS</a>.</p>
+	<p>Events can be added from the <a href = "account.php">account</a> page, or optionally synced via <a href = "{url to=lpps}">LPPS</a>.</p>
 {else}
 	<ul>
 	{foreach from = $events item = event}
@@ -48,7 +48,7 @@
 {if isset($associatedUsers)}
 <div class = "paralellContainer">
 	{include file='organizerAssociatedUsers.tpl'}
-	<p><a href="lpps.php">Lan Party Publishing Standard (LPPS)</a> — optional JSON feed to sync from your website; you can always add events manually on lanlist.</p>
+	<p><a href="{url to=lpps}">Lan Party Publishing Standard (LPPS)</a> — optional JSON feed to sync from your website; you can always add events manually on lanlist.</p>
 </div>
 {/if}
 

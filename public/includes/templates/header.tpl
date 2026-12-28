@@ -71,7 +71,7 @@
 				<li><strong><a href = "account.php">{$username}</a></strong></li>
 			{else}
 				<li><a href = "{url to=login}">Login</a></li>
-				<li><a href = "register.php">Register</a></li>
+				<li><a href = "{url to=register}">Register</a></li>
 			{/if}
 			</ul>
 		</nav>

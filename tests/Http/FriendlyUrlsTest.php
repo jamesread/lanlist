@@ -48,7 +48,9 @@ final class FriendlyUrlsTest extends AppTestCase
         yield 'home' => ['/', null, 'LAN Party map'];
         yield 'events' => ['/events', null, 'Events in a list'];
         yield 'past events' => ['/events?mode=past', null, 'Events in a list'];
-        yield 'events in a country' => ['/events?mode=country&country=United%20Kingdom', null, 'LAN parties United Kingdom'];
+        yield 'events in a country' => ['/events/country/united-kingdom', null, 'LAN parties United Kingdom'];
+        yield 'privacy policy' => ['/privacy', null, 'Privacy policy'];
+        yield 'link us' => ['/link-us', null, 'Link to us'];
         yield 'event' => ['event', null, 'Event: '];
         yield 'organizers' => ['/organizers', null, 'Organizers of LAN Parties'];
         yield 'organizer' => ['organizer', null, 'Organizer: '];
@@ -166,11 +168,11 @@ final class FriendlyUrlsTest extends AppTestCase
     public function testPagesWithNoFriendlyUrlAreServedAsBefore(): void
     {
         $this->requireRouter();
-        $r = $this->get('/contact.php');
+        $r = $this->get('/viewPermissions.php');
 
         $this->assertSame(200, $r->status);
         $this->assertStringNotContainsString('<base', $r->body, '#anchors keep working');
-        $this->assertCanonical('https://lanlist.info/contact.php', $r->body);
+        $this->assertCanonical('https://lanlist.info/viewPermissions.php', $r->body);
     }
 
     public function testPagesLinkToFriendlyUrls(): void
@@ -186,7 +188,8 @@ final class FriendlyUrlsTest extends AppTestCase
 
         $r = $this->get(self::eventPath());
         $this->assertMatchesRegularExpression('#href = "/venues/\d+"#', $r->body);
-        $this->assertStringContainsString('href = "/events?mode=country&amp;country=', $r->body, 'country link, HTML-escaped');
+        $this->assertMatchesRegularExpression('#href = "/events/country/[a-z0-9-]+"#', $r->body, 'country link');
+        $this->assertStringContainsString('href = "/privacy"', $r->body, 'footer links');
         $this->assertStringContainsString('"url":"https://lanlist.info' . self::eventPath() . '"', $r->body, 'JSON-LD');
     }
 

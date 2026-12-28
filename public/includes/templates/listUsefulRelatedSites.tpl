@@ -1,6 +1,6 @@
 <h1 class = "pageTitle">Related site links</h1>
 
-<p><a rel = "nofollow" href="formHandler.php?formClazz=FormNewUsefulRelatedSite">Add link</a> &middot; <a href="usefulRelatedSites.php">View public page</a></p>
+<p><a rel = "nofollow" href="formHandler.php?formClazz=FormNewUsefulRelatedSite">Add link</a> &middot; <a href="{url to=relatedSites}">View public page</a></p>
 
 {if $relatedSites|@count == 0}
 <p><em>No related site links yet.</em></p>

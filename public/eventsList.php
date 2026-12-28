@@ -6,6 +6,22 @@ $eventsListMode = isset($_REQUEST['mode']) ? (string)$_REQUEST['mode'] : '';
 $eventsListCountry = isset($_REQUEST['country']) ? trim((string)$_REQUEST['country']) : '';
 $eventsListCountryStats = null;
 
+// /events/country/{countrySlug} (the router): a country with published events, or a 404.
+if (isset($_GET['countrySlug'])) {
+    $eventsListCountry = (string) lanlistCountryFromSlug((string) $_GET['countrySlug']);
+    if ($eventsListCountry === '') {
+        http_response_code(404); // before the header, which 301s only 200s
+        header('X-Robots-Tag: noindex, nofollow');
+        define('TITLE', 'Country not found');
+        define('META_ROBOTS', 'noindex, nofollow');
+        require_once 'includes/widgets/header.php';
+        echo '<div class = "infobox"><h1 class = "pageTitle">Country not found</h1><p>There are no LAN parties listed in that country. See <a href = "' . htmlspecialchars(url('events', ['mode' => 'country'])) . '">LAN parties by country</a>.</p></div>';
+        require_once 'includes/widgets/footer.php';
+    }
+    $eventsListMode = 'country';
+    $_REQUEST['mode'] = 'country';
+}
+
 if ($eventsListMode === 'country' && $eventsListCountry !== '') {
     $eventsListCountryStats = fetchCountryEventStats($eventsListCountry);
     if (($eventsListCountryStats['pastEventCount'] + $eventsListCountryStats['upcomingEventCount']) === 0) {
@@ -87,6 +103,7 @@ switch ($eventsListMode) {
         break;
     case 'country':
         if ($eventsListCountry !== '') {
+            define('CANONICAL_URL', seoCountryEventsListUrl($eventsListCountry));
             define('TITLE', seoCountryEventsPageTitle($eventsListCountry));
             define('META_DESCRIPTION', seoCountryEventsMetaDescription($eventsListCountry, $eventsListCountryStats));
 

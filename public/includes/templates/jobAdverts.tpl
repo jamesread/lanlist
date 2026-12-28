@@ -37,5 +37,5 @@
 		</tbody>
 	</table>
 
-	<p>Interested? Get in <a href = "contact.php">contact</a> with us.</p>
+	<p>Interested? Get in <a href = "{url to=contact}">contact</a> with us.</p>
 </div>

@@ -19,6 +19,7 @@ return static function (RouteCollector $r): void {
     };
 
     $page('/events', 'eventsList.php');
+    $page('/events/country/{countrySlug:[a-z0-9-]+}', 'eventsList.php');
     $page('/events/{id:[0-9]+}[-{slug:[A-Za-z0-9-]*}]', 'viewEvent.php');
     $page('/organizers', 'listOrganizers.php');
     $page('/organizers/{id:[0-9]+}[-{slug:[A-Za-z0-9-]*}]', 'viewOrganizer.php');
@@ -36,6 +37,18 @@ return static function (RouteCollector $r): void {
     $page('/claim', 'claimListing.php');
     $page('/unsubscribe', 'unsubscribe.php');
     $page('/sitemap.xml', 'sitemap.xml.php');
+    $page('/sitemap', 'sitemap.php');
+    $page('/register', 'register.php');
+    $page('/news', 'listNews.php');
+    $page('/blog', 'viewBlog.php');
+    $page('/contact', 'contact.php');
+    $page('/privacy', 'privacy.php');
+    $page('/cookies', 'cookies.php');
+    $page('/link-us', 'linkus.php');
+    $page('/licensing', 'licensing.php');
+    $page('/lpps', 'lpps.php');
+    $page('/jobs', 'jobAdverts.php');
+    $page('/related-sites', 'usefulRelatedSites.php');
 
     \Lanlist\Api\V1\Routes::register($r);
 };

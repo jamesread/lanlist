@@ -7,5 +7,5 @@
 		<li><a href = "{url to="api.events" format=json}"><img src = "resources/images/icons/json.png" class = "imageIcon" alt = "json icon" /> JSON</a></li>
 	</ul>
 
-	<p>Please make sure you follow the <a href = "licensing.php">license</a>... you don't have to pay us, just play fair!</p>
+	<p>Please make sure you follow the <a href = "{url to=licensing}">license</a>... you don't have to pay us, just play fair!</p>
 </div>

@@ -46,7 +46,7 @@ use libAllure\Session;
 
 				<br /> 
 				<br /> 
-                lanlist is <strong>free software</strong> and <strong>open source</strong> - it involves 0 money - <em>no adverts</em>, <em>no paid features</em>, <em>no tracking</em>, etc. It's provided purely for the benefit of the LAN party community. You can make feature requests, or report bugs via the project page on <a href = "https://github.com/jamesread/lanlist">GitHub</a>, or get in <a href = "contact.php">contact</a> via email, discord, etc.
+                lanlist is <strong>free software</strong> and <strong>open source</strong> - it involves 0 money - <em>no adverts</em>, <em>no paid features</em>, <em>no tracking</em>, etc. It's provided purely for the benefit of the LAN party community. You can make feature requests, or report bugs via the project page on <a href = "https://github.com/jamesread/lanlist">GitHub</a>, or get in <a href = "<?php echo htmlspecialchars(url('contact'), ENT_QUOTES, 'UTF-8'); ?>">contact</a> via email, discord, etc.
             </p>
         </div>
     </div>

@@ -9,7 +9,7 @@ const LANLIST_LPPS_STANDARD_URL = 'https://github.com/jamesread/lan-party-publis
 
 function lanlistLppsInfoPagePath(): string
 {
-    return 'lpps.php';
+    return url('lpps');
 }
 
 /**

@@ -2,15 +2,15 @@
 
 	<footer>
 		<p>
-			<a href = "linkus.php">Link to us!</a>,
-			<a href = "contact.php">Contact</a>,
-			<a href = "privacy.php">Privacy</a>,
-			<a href = "cookies.php">Cookies</a>,
-			<a href = "usefulRelatedSites.php">Useful related sites</a>,
-			<a href = "lpps.php">LPPS</a>,
-			<a href = "sitemap.php">Sitemap</a>
+			<a href = "{url to=linkUs}">Link to us!</a>,
+			<a href = "{url to=contact}">Contact</a>,
+			<a href = "{url to=privacy}">Privacy</a>,
+			<a href = "{url to=cookies}">Cookies</a>,
+			<a href = "{url to=relatedSites}">Useful related sites</a>,
+			<a href = "{url to=lpps}">LPPS</a>,
+			<a href = "{url to=sitemap}">Sitemap</a>
 		</p>
-		<p>lanlist &copy; <a href = "licensing.php">The Lan Party Community</a></p>
+		<p>lanlist &copy; <a href = "{url to=licensing}">The Lan Party Community</a></p>
 	</footer>
 	<script type="text/javascript" src="resources/javascript/table-sort.js?v=1" defer></script>
 {if ($includeInlineEdit|default:false) || ($isModerator|default:false)}

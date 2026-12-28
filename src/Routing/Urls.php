@@ -39,6 +39,18 @@ final class Urls
         'moderation' => ['/moderation', 'siteChecks.php', []],
         'moderation.random' => ['/moderation/random', 'moderation-rando.php', []],
         'moderation.inbox' => ['/moderation/inbox', 'moderatorInbox.php', []],
+        'register' => ['/register', 'register.php', []],
+        'news' => ['/news', 'listNews.php', []],
+        'blog' => ['/blog', 'viewBlog.php', []],
+        'contact' => ['/contact', 'contact.php', []],
+        'privacy' => ['/privacy', 'privacy.php', []],
+        'cookies' => ['/cookies', 'cookies.php', []],
+        'linkUs' => ['/link-us', 'linkus.php', []],
+        'licensing' => ['/licensing', 'licensing.php', []],
+        'lpps' => ['/lpps', 'lpps.php', []],
+        'jobs' => ['/jobs', 'jobAdverts.php', []],
+        'relatedSites' => ['/related-sites', 'usefulRelatedSites.php', []],
+        'sitemap' => ['/sitemap', 'sitemap.php', []],
     ];
 
     /**
@@ -128,6 +140,15 @@ final class Urls
 
         if (!$friendly) {
             return $script . self::query($fixed + $params);
+        }
+
+        // A country's events list: /events/country/united-kingdom (the router's eventsList.php?countrySlug=).
+        if ($name === 'events' && ($params['mode'] ?? null) === 'country' && isset($params['country'])) {
+            $countrySlug = self::slug((string) $params['country']);
+            unset($params['mode'], $params['country']);
+            if ($countrySlug !== '') {
+                return '/events/country/' . $countrySlug . self::query($params);
+            }
         }
 
         foreach ($pathParams as $p) {

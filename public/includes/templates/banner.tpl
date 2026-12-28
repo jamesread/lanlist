@@ -5,5 +5,5 @@
 		<strong>lanlist.info wants volunteers!</strong>
 	</p>
 
-	<p>We want volunteer regional managers to add more events from their region. <a href = "jobAdverts.php">more info...</a></p>
+	<p>We want volunteer regional managers to add more events from their region. <a href = "{url to=jobs}">more info...</a></p>
 </div>

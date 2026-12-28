@@ -31,7 +31,7 @@
 <h3>Users &amp; Accounts</h3>
 
 <dl>
-	<dt><a href = "register.php">Register</a></dt>
+	<dt><a href = "{url to=register}">Register</a></dt>
 	<dd>Register a new user account.</dd>
 
 	<dt><a href = "{url to=login}">Login</a></dt>
@@ -40,6 +40,6 @@
 	<dt><a href = "account.php">Account (Control Panel)</a></dt>
 	<dd>Manage your organization, create events, etc</dd>
 
-	<dt><a href = "lpps.php">Lan Party Publishing Standard (LPPS)</a></dt>
+	<dt><a href = "{url to=lpps}">Lan Party Publishing Standard (LPPS)</a></dt>
 	<dd>Optional JSON feed for organizers who want automated sync; events can always be added manually.</dd>
 </dl>

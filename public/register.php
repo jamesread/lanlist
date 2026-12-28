@@ -23,6 +23,7 @@ if (lanlistValidateForm($fRegister)) {
 }
 
 define('TITLE', 'Create an account');
+lanlistRedirectToCanonical(seoCurrentPageUrl());
 require_once 'includes/widgets/header.minimal.php';
 
 $tpl->displayForm($fRegister);
@@ -32,7 +33,7 @@ $tpl->displayForm($fRegister);
 <div class = "infobox minimal-aside">
     <p>With an account you can list your LAN parties, keep your organizer's page up to date, and hear when events near you are added.</p>
     <p>Already have an account? <a href = "<?php echo htmlspecialchars(url('login'), ENT_QUOTES, 'UTF-8'); ?>">Log in</a></p>
-    <p>Our <a href = "privacy.php">privacy policy</a> explains what we keep and why.</p>
+    <p>Our <a href = "<?php echo htmlspecialchars(url('privacy'), ENT_QUOTES, 'UTF-8'); ?>">privacy policy</a> explains what we keep and why.</p>
 </div>
 <?php 
 

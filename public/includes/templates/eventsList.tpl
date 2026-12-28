@@ -25,11 +25,11 @@
 		</p>
 		<p>Know of one coming up? It only takes a minute to help the community — add the event to lanlist so others can find it.</p>
 		{if not $isLoggedIn}
-		<p><a href="register.php">Create an account</a> or <a href="{url to=login}">log in</a>, then use the add-event form on your profile.</p>
+		<p><a href="{url to=register}">Create an account</a> or <a href="{url to=login}">log in</a>, then use the add-event form on your profile.</p>
 		{else}
 		<p><a rel = "nofollow" href="formHandler.php?formClazz=FormNewEvent">Add an event in {$eventsListCountry}</a> — pick a venue in that country, or add a new venue if needed.</p>
 		{/if}
-		<p class="eventsList-countryEmptyCallout-footnote">Not sure how, or organising something yourself? <a href="contact.php">Get in touch</a> and we&rsquo;ll help.</p>
+		<p class="eventsList-countryEmptyCallout-footnote">Not sure how, or organising something yourself? <a href="{url to=contact}">Get in touch</a> and we&rsquo;ll help.</p>
 	</div>
 	{else}
 	<table class = "sortable">

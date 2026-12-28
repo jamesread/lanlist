@@ -17,7 +17,7 @@ startSidebar();
 
 echo '<div class="infobox"><h2>Link admin</h2><ul>';
 echo '<li><a href="formHandler.php?formClazz=FormNewUsefulRelatedSite">Add link</a></li>';
-echo '<li><a href="usefulRelatedSites.php">View public page</a></li>';
+echo '<li><a href="' . htmlspecialchars(url('relatedSites'), ENT_QUOTES, 'UTF-8') . '">View public page</a></li>';
 echo '<li><a href="account.php">Return to account</a></li>';
 echo '</ul></div>';
 

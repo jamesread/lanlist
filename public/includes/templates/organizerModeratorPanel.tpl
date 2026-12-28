@@ -94,7 +94,7 @@
 
 	<dt>LPPS feed</dt>
 	<dd>
-	<p class = "subtle"><a href = "lpps.php">About LPPS</a> (optional; manual event entry is always supported.)</p>
+	<p class = "subtle"><a href = "{url to=lpps}">About LPPS</a> (optional; manual event entry is always supported.)</p>
 	{if not empty($organizer.lppsUrl)}
 		<a target = "_blank" rel = "noopener noreferrer" href = "{$organizer.lppsUrl}">{$organizer.lppsUrl}</a>
 	{else}

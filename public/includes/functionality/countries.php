@@ -210,3 +210,16 @@ function lanlistCountryIsoCode(?string $country): ?string
 {
     return LANLIST_COUNTRY_ISO_CODES[trim((string) $country)] ?? null;
 }
+
+/** The country (as venues store it) with published events whose URL slug is $slug, or null. */
+function lanlistCountryFromSlug(string $slug): ?string
+{
+    foreach (getCountriesWithPublishedEventCounts() as $row) {
+        $country = (string) $row['country'];
+        if ($country !== 'Unknown' && \Lanlist\Routing\Urls::slug($country) === $slug) {
+            return $country;
+        }
+    }
+
+    return null;
+}

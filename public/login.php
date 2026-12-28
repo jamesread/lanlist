@@ -130,7 +130,7 @@ if ($loginNeedsVerification) {
 
 <div class = "infobox minimal-aside">
     <p><a href = "formHandler.php?formClazz=FormRequestPasswordReset">Forgotten your password?</a></p>
-    <p>New to <?php echo htmlspecialchars(SITE_TITLE, ENT_QUOTES, 'UTF-8'); ?>? <a href = "register.php">Create an account</a></p>
+    <p>New to <?php echo htmlspecialchars(SITE_TITLE, ENT_QUOTES, 'UTF-8'); ?>? <a href = "<?php echo htmlspecialchars(url('register'), ENT_QUOTES, 'UTF-8'); ?>">Create an account</a></p>
 </div>
 <?php
 

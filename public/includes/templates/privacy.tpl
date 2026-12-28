@@ -4,7 +4,7 @@
 <p>This page explains what personal data lanlist.info keeps, why, for how long, who else handles it, and what you can ask us to do with it. It applies under the UK GDPR and the EU GDPR.</p>
 
 <h3>Who we are</h3>
-<p>lanlist.info is run by <a href = "https://jread.com">James Read</a>, who is responsible for your data (the "data controller"). For anything about your data, use the details on the <a href = "contact.php">contact page</a>.</p>
+<p>lanlist.info is run by <a href = "https://jread.com">James Read</a>, who is responsible for your data (the "data controller"). For anything about your data, use the details on the <a href = "{url to=contact}">contact page</a>.</p>
 
 <h3>What we keep, and why</h3>
 <table>
@@ -91,12 +91,12 @@
 	<li><strong>give it to you in a format a computer can read</strong>, to take elsewhere;</li>
 	<li><strong>stop or limit</strong> using it, where we rely on our legitimate interests.</li>
 </ul>
-<p>If we emailed you as an organizer's contact, the unsubscribe link in that email stops further emails at once. To have the address deleted, or to see what we hold, use the <a href = "contact.php">contact page</a> or reply to the email.</p>
-<p>You can download a copy of your data, or delete your account, yourself, from your <a href = "account.php">account page</a>. For anything else, use the <a href = "contact.php">contact page</a>. We will reply within one month. It is free.</p>
+<p>If we emailed you as an organizer's contact, the unsubscribe link in that email stops further emails at once. To have the address deleted, or to see what we hold, use the <a href = "{url to=contact}">contact page</a> or reply to the email.</p>
+<p>You can download a copy of your data, or delete your account, yourself, from your <a href = "account.php">account page</a>. For anything else, use the <a href = "{url to=contact}">contact page</a>. We will reply within one month. It is free.</p>
 <p>If you are unhappy with how we handle your data, please tell us first. You also have the right to complain to a data protection authority: in the UK, the <a href = "https://ico.org.uk/make-a-complaint/">Information Commissioner's Office (ICO)</a>; in the EU, the authority in your country.</p>
 
 <h3>Cookies</h3>
-<p>The site uses one cookie, to keep you logged in. See the <a href = "cookies.php">cookies page</a> for details.</p>
+<p>The site uses one cookie, to keep you logged in. See the <a href = "{url to=cookies}">cookies page</a> for details.</p>
 
 <h3>Changes</h3>
 <p>If we change this policy, we will update this page and the date at the top.</p>
