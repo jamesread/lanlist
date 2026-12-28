@@ -138,7 +138,16 @@ function lanlistTotpSetupSecret(): string
     return Totp::base32Decode($stored);
 }
 
-/** The QR code for an authenticator app, as inline SVG made on this server. */
+/** The size, in CSS pixels, the QR code is drawn at even when main.css has not loaded (issue #18). */
+const LANLIST_TOTP_QR_SIZE = 200;
+
+/**
+ * The QR code for an authenticator app, as inline SVG made on this server.
+ *
+ * The library's SVG has only a viewBox, so without .two-factor-qr from main.css (a stale cached copy,
+ * a failed load) it filled the whole page and phones could not scan it. A width and height of its own
+ * keep it a scannable size; the stylesheet's width: 100% still overrides them when it loads.
+ */
 function lanlistTotpQrSvg(string $secret, string $username): string
 {
     $options = new \chillerlan\QRCode\QROptions([
@@ -148,7 +157,14 @@ function lanlistTotpQrSvg(string $secret, string $username): string
         'svgAddXmlHeader' => false,
     ]);
 
-    return (new \chillerlan\QRCode\QRCode($options))->render(Totp::provisioningUri($secret, $username, SITE_TITLE));
+    $svg = (new \chillerlan\QRCode\QRCode($options))->render(Totp::provisioningUri($secret, $username, SITE_TITLE));
+
+    return (string) preg_replace(
+        '/^<svg\b/',
+        '<svg width="' . LANLIST_TOTP_QR_SIZE . '" height="' . LANLIST_TOTP_QR_SIZE . '"',
+        $svg,
+        1
+    );
 }
 
 /** The secret in groups of four, for typing into an app by hand. */

@@ -30,6 +30,11 @@ final class TwoFactorTest extends AppTestCase
 
         $this->assertStringContainsString('<button type = "button" class = "copy-button" data-copy = "' . str_replace(' ', '', $m[1]) . '">Copy key</button>', $r->body, 'a button copies the key, without spaces');
         $this->assertStringContainsString('copy-button.js', $r->body);
+        $this->assertSame(
+            1,
+            preg_match('#<div class = "two-factor-qr"><svg width="200" height="200" xmlns="[^"]+" [^>]*viewBox="0 0 \d+ \d+"#', $r->body),
+            'the QR code has a size of its own, so it stays scannable without main.css (issue #18)'
+        );
 
         return ['cookie' => $session['Cookie'], 'token' => $session['X-CSRF-Token'], 'secret' => Totp::base32Decode($m[1])];
     }
