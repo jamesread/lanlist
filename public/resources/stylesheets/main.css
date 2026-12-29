@@ -290,7 +290,7 @@ th.sortable-heading:focus-visible {
 input {
 }
 
-input,button, select, option  {
+input,button:where(:not(.gm-style *)), select, option  {
   font-family: sans-serif;
   font-size: inherit;
   border-radius: .6em;
@@ -307,7 +307,7 @@ select {
   border-radius: .6em;
 }
 
-input, button, textarea {
+input, button:where(:not(.gm-style *)), textarea {
   border: 1px solid LightGray;
   border-radius: .6em;
   padding: .6em;
@@ -318,7 +318,7 @@ input:focus {
   border: 1px solid black;
 }
 
-button {
+button:where(:not(.gm-style *)) {
   background-color: white;
   color: black;
   text-align: left;
@@ -336,7 +336,7 @@ button {
   text-transform: uppercase;
 }
 
-button:hover {
+button:where(:not(.gm-style *)):hover {
   background-color: #3a6f3a;
 }
 
@@ -348,11 +348,11 @@ button:hover {
   background-image: url(../images/icons/go-previous.png);
 }
 
-button:enabled, .paginate_enabled_next, .paginate_enabled_previous {
+button:where(:not(.gm-style *)):enabled, .paginate_enabled_next, .paginate_enabled_previous {
   cursor: pointer;
 }
 
-button:disabled, .paginate_disabled_previous, .paginate_disabled_next {
+button:where(:not(.gm-style *)):disabled, .paginate_disabled_previous, .paginate_disabled_next {
   cursor: crosshair;
   background-color: LightGray;
   color: gray;
@@ -1273,16 +1273,16 @@ td.audit {
     color: #eee;
   }
 
-  button {
+  button:where(:not(.gm-style *)) {
     background-color: #488448;
     color: #fff;
   }
 
-  button:hover {
+  button:where(:not(.gm-style *)):hover {
     background-color: #3a6f3a;
   }
 
-  button:disabled,
+  button:where(:not(.gm-style *)):disabled,
   .paginate_disabled_previous,
   .paginate_disabled_next {
     background-color: #444;
