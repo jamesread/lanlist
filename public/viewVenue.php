@@ -39,6 +39,16 @@ define('META_DESCRIPTION', seoVenueMetaDescription($venue));
 if (!lanlistVenueIsIndexable((int) $venue['id'])) {
     define('META_ROBOTS', 'noindex, follow');
 }
+
+$tpl->assign('structuredDataJson', seoJsonLdEncode([
+    buildVenueJsonLd($venue),
+    buildBreadcrumbJsonLd([
+        [SITE_TITLE, urlAbsolute('home')],
+        ['Venues', urlAbsolute('venues')],
+        [(string) $venue['title'], urlAbsolute('venue', ['id' => (int) $venue['id']])],
+    ]),
+]));
+
 require_once 'includes/widgets/header.php';
 
 $associatedOrganizers = [];

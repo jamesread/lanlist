@@ -401,8 +401,10 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
             'name' => (string)$event['organizerTitle'],
         ];
 
-        if (!empty($event['website']) && filter_var(preg_replace('/\s+/', '', (string)$event['website']), FILTER_VALIDATE_URL)) {
-            $org['url'] = preg_replace('/\s+/', '', (string)$event['website']);
+        // The organizer's own website. The event's website is often a ticket page, so it is not used here.
+        $organizerWebsite = seoExternalUrl($event['organizerWebsiteUrl'] ?? null);
+        if ($organizerWebsite !== null) {
+            $org['url'] = $organizerWebsite;
         }
 
         if (!empty($event['organizerId'])) {
@@ -419,27 +421,24 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
         ];
 
         if ($coords !== null) {
-            $lat = isset($coords['lat']) ? $coords['lat'] : ($coords[0] ?? null);
-            $lng = isset($coords['lng']) ? $coords['lng'] : ($coords[1] ?? null);
-
-            if ($lat !== null && $lng !== null && $lat !== '' && $lng !== '') {
-                $place['geo'] = [
-                    '@type' => 'GeoCoordinates',
-                    'latitude' => (float)$lat,
-                    'longitude' => (float)$lng,
-                ];
+            $geo = seoGeoCoordinates(
+                isset($coords['lat']) ? $coords['lat'] : ($coords[0] ?? null),
+                isset($coords['lng']) ? $coords['lng'] : ($coords[1] ?? null)
+            );
+            if ($geo !== null) {
+                $place['geo'] = $geo;
             }
         }
 
-        $address = array_filter([
-            'streetAddress' => trim((string) ($event['venueStreetAddress'] ?? '')),
-            'addressLocality' => trim((string) ($event['venueLocality'] ?? '')),
-            'addressRegion' => trim((string) ($event['venueRegion'] ?? '')),
-            'postalCode' => trim((string) ($event['venuePostalCode'] ?? '')),
-            'addressCountry' => (string) lanlistCountryIsoCode($event['country'] ?? null),
-        ], static fn (string $v): bool => $v !== '');
-        if ($address !== []) {
-            $place['address'] = ['@type' => 'PostalAddress'] + $address;
+        $address = seoPostalAddress(
+            $event['venueStreetAddress'] ?? null,
+            $event['venueLocality'] ?? null,
+            $event['venueRegion'] ?? null,
+            $event['venuePostalCode'] ?? null,
+            $event['country'] ?? null
+        );
+        if ($address !== null) {
+            $place['address'] = $address;
         }
 
         $node['location'] = $place;
@@ -450,7 +449,7 @@ function buildEventJsonLdArray(array $event, ?array $coords = null): array
 
 function seoSocialBannerUrl(): string
 {
-    return rtrim(SITE_BASE_URL, '/') . '/resources/images/social-banner.png';
+    return rtrim(SITE_BASE_URL, '/') . '/resources/images/social-banner.jpg';
 }
 
 /** schema.org availability for the event's ticket status, or null when unknown. */
@@ -525,4 +524,165 @@ function seoEventDate(string $local, array $event): string
     }
 
     return date('Y-m-d\\TH:i:s', strtotime($local));
+}
+
+/** Size of resources/images/social-banner.jpg, for og:image:width and og:image:height. */
+const LANLIST_SOCIAL_BANNER_SIZE = [1200, 630];
+
+/**
+ * An http(s) URL that organizers typed in, as a link we can publish, or null. A missing
+ * scheme gets https://, as on the organizer page; anything else (javascript:, mailto:) is dropped.
+ */
+function seoExternalUrl(?string $url): ?string
+{
+    $url = preg_replace('/\s+/', '', (string) $url) ?? '';
+    if ($url === '') {
+        return null;
+    }
+
+    if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $url) !== 1) {
+        $url = 'https://' . ltrim($url, '/');
+    }
+
+    $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+    if (!in_array($scheme, ['http', 'https'], true) || filter_var($url, FILTER_VALIDATE_URL) === false) {
+        return null;
+    }
+
+    return $url;
+}
+
+/** @return array<string, mixed>|null schema.org GeoCoordinates, or null without a usable position */
+function seoGeoCoordinates(mixed $lat, mixed $lng): ?array
+{
+    if (!is_numeric($lat) || !is_numeric($lng)) {
+        return null;
+    }
+
+    return ['@type' => 'GeoCoordinates', 'latitude' => (float) $lat, 'longitude' => (float) $lng];
+}
+
+/** @return array<string, string>|null schema.org PostalAddress, or null when every part is empty */
+function seoPostalAddress(?string $street, ?string $locality, ?string $region, ?string $postalCode, ?string $country): ?array
+{
+    $address = array_filter([
+        'streetAddress' => trim((string) $street),
+        'addressLocality' => trim((string) $locality),
+        'addressRegion' => trim((string) $region),
+        'postalCode' => trim((string) $postalCode),
+        'addressCountry' => (string) lanlistCountryIsoCode($country),
+    ], static fn (string $v): bool => $v !== '');
+
+    return $address === [] ? null : ['@type' => 'PostalAddress'] + $address;
+}
+
+/**
+ * The organizer as a schema.org Organization: its own website as url, Steam and Discord as
+ * sameAs, its banner as logo.
+ *
+ * @param array<string, mixed> $organizer a fetchOrganizer() row
+ *
+ * @return array<string, mixed>
+ */
+function buildOrganizerJsonLd(array $organizer): array
+{
+    $pageUrl = urlAbsolute('organizer', ['id' => (int) $organizer['id'], 'title' => $organizer['title'] ?? null]);
+    $website = seoExternalUrl($organizer['websiteUrl'] ?? null);
+
+    $node = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        '@id' => $pageUrl . '#organization',
+        'name' => (string) $organizer['title'],
+        'url' => $website ?? $pageUrl,
+        'mainEntityOfPage' => $pageUrl,
+        'logo' => seoOrganizerOpenGraphAbsoluteImageUrl((int) $organizer['id']),
+    ];
+
+    $description = seoTruncateMeta(trim(html_entity_decode(strip_tags((string) ($organizer['blurb'] ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8')), 500);
+    if ($description !== '') {
+        $node['description'] = $description;
+    }
+
+    $sameAs = array_values(array_filter([
+        seoExternalUrl($organizer['steamGroupUrl'] ?? null),
+        seoExternalUrl($organizer['discordInviteUrl'] ?? null),
+    ]));
+    if ($sameAs !== []) {
+        $node['sameAs'] = $sameAs;
+    }
+
+    return seoJsonLdStripNulls($node);
+}
+
+/**
+ * The venue as a schema.org Place, with its address and position.
+ *
+ * @param array<string, mixed> $venue a fetchVenue() row
+ *
+ * @return array<string, mixed>
+ */
+function buildVenueJsonLd(array $venue): array
+{
+    $pageUrl = urlAbsolute('venue', ['id' => (int) $venue['id']]);
+
+    $node = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Place',
+        '@id' => $pageUrl . '#place',
+        'name' => (string) $venue['title'],
+        'url' => $pageUrl,
+        'address' => seoPostalAddress(
+            $venue['streetAddress'] ?? null,
+            $venue['locality'] ?? null,
+            $venue['region'] ?? null,
+            $venue['postalCode'] ?? null,
+            $venue['country'] ?? null
+        ),
+        'geo' => seoGeoCoordinates($venue['lat'] ?? null, $venue['lng'] ?? null),
+    ];
+
+    return seoJsonLdStripNulls($node);
+}
+
+/**
+ * A schema.org BreadcrumbList. The last crumb is the page itself.
+ *
+ * @param list<array{0: string, 1: string}> $crumbs [name, absolute URL] from the home page down
+ *
+ * @return array<string, mixed>
+ */
+function buildBreadcrumbJsonLd(array $crumbs): array
+{
+    $items = [];
+    foreach (array_values($crumbs) as $i => [$name, $url]) {
+        $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $name, 'item' => $url];
+    }
+
+    return ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $items];
+}
+
+/**
+ * Breadcrumbs from the home page: lanlist › Events › {country} for a country we list events for.
+ *
+ * @return list<array{0: string, 1: string}>
+ */
+function seoCountryBreadcrumbs(?string $country): array
+{
+    $crumbs = [[SITE_TITLE, urlAbsolute('home')], ['Events', urlAbsolute('events')]];
+
+    $country = trim((string) $country);
+    if ($country !== '' && $country !== 'Unknown') {
+        $crumbs[] = [$country, seoCountryEventsListUrl($country)];
+    }
+
+    return $crumbs;
+}
+
+/** JSON-LD for a <script type="application/ld+json">: one node, or a list of nodes. */
+function seoJsonLdEncode(array $payload): string
+{
+    $flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE;
+
+    return (string) json_encode($payload, $flags);
 }

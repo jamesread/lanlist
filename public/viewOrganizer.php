@@ -52,6 +52,15 @@ if ($ogImageAbs !== null) {
     define('META_OG_IMAGE', $ogImageAbs);
 }
 
+$tpl->assign('structuredDataJson', seoJsonLdEncode([
+    buildOrganizerJsonLd($organizer),
+    buildBreadcrumbJsonLd([
+        [SITE_TITLE, urlAbsolute('home')],
+        ['Organizers', urlAbsolute('organizers')],
+        [(string) $organizer['title'], CANONICAL_URL],
+    ]),
+]));
+
 $tpl->assign('includeInlineEdit', Session::hasPriv('MODERATOR'));
 
 require_once 'includes/widgets/header.php';

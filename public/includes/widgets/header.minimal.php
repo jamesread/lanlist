@@ -12,6 +12,8 @@
 
     <link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261228a" />
     <link rel = "shortcut icon" type = "image/png" href = "resources/images/favicon.png" />
+    <link rel = "apple-touch-icon" href = "resources/images/apple-touch-icon.png" />
+    <meta name = "theme-color" content = "#488448" />
     <meta name = "viewport" content = "width=device-width, initial-scale=1" />
     <!-- Log in, register, two-factor, email confirmation and redirect pages: nothing for search engines. -->
     <meta name = "robots" content = "noindex, nofollow" />

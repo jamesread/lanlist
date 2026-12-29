@@ -227,6 +227,7 @@ SELECT
 	u.username AS createdByUsername,
 	o.title AS organizerTitle, 
 	o.id AS organizerId, 
+        o.websiteUrl AS organizerWebsiteUrl,
         o.useFavicon,
         o.steamGroupUrl,
         o.discordInviteUrl,

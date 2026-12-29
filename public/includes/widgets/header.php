@@ -27,6 +27,7 @@ $tpl->assign(
     'socialImageUrl',
     defined('META_OG_IMAGE') ? META_OG_IMAGE : $socialBanner
 );
+$tpl->assign('socialImageSize', defined('META_OG_IMAGE') ? null : LANLIST_SOCIAL_BANNER_SIZE);
 $tpl->assign(
     'metaDescription',
     defined('META_DESCRIPTION') ? META_DESCRIPTION : seoDefaultMetaDescription()

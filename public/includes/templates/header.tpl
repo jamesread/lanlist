@@ -20,12 +20,18 @@
 
 	<link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261228a" />
 	<link rel = "shortcut icon" type = "image/png" href = "resources/images/favicon.png" />
-	<link rel = "alternate" type = "application/rss+xml" title = "{$siteTitle} - A list of LAN Parties" href = "{url to="api.events" format=rss}" />
+	<link rel = "apple-touch-icon" href = "resources/images/apple-touch-icon.png" />
+	<meta name = "theme-color" content = "#488448" />
+	<link rel = "alternate" type = "application/rss+xml" title = "{$siteTitle} - A list of LAN Parties" href = "{url to="api.events" format=rss absolute=true}" />
 {if $isLoggedIn}
 	<meta name = "csrf-token" content = "{csrf_token}" />
 {/if}
 
 	<meta property = "og:image" content = "{$socialImageUrl}" />
+{if $socialImageSize}
+	<meta property = "og:image:width" content = "{$socialImageSize[0]}" />
+	<meta property = "og:image:height" content = "{$socialImageSize[1]}" />
+{/if}
 	<meta property = "og:type" content = "{$ogType}" />
 	<meta property = "og:url" content = "{$canonicalUrl}" />
 	<meta property = "og:title" content = "{$title|default:"A list of LAN parties"} &bull; {$siteTitle}" />

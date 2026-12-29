@@ -44,7 +44,7 @@ $venue = 277;
 
 $cases = [
     // Public pages.
-    ['path' => '/', 'title' => 'LAN Party map', 'canonical' => 'https://lanlist.info/index.php'],
+    ['path' => '/', 'title' => 'LAN Party map', 'canonical' => 'https://lanlist.info/index.php', 'contains' => ['rel = "apple-touch-icon"', 'name = "theme-color"', 'type = "application/rss+xml" title = "lanlist.info - A list of LAN Parties" href = "https://lanlist.info/', 'social-banner.jpg', 'og:image:width" content = "1200"']],
     ['path' => '/index.php', 'title' => 'LAN Party map'],
     ['path' => '/eventsMap.php', 'title' => 'LAN Party map', 'canonical' => 'https://lanlist.info/'],
     ['path' => '/eventsList.php', 'title' => 'Events in a list', 'contains' => ['<li><strong>Upcoming events</strong></li>']], // uses PHP_SELF
@@ -86,7 +86,7 @@ $cases = [
     ['path' => '/logout.php', 'redirect' => 'index.php', 'contains' => ['You are already logged out!']],
 
     // Events, organizers, venues, users: found, missing, hidden sandbox rows.
-    ['path' => '/viewEvent.php?id=' . $event, 'title' => 'Event: ', 'dbText' => 'SELECT title FROM events WHERE id = ' . $event, 'canonical' => 'https://lanlist.info/viewEvent.php?id=' . $event],
+    ['path' => '/viewEvent.php?id=' . $event, 'title' => 'Event: ', 'dbText' => 'SELECT title FROM events WHERE id = ' . $event, 'canonical' => 'https://lanlist.info/viewEvent.php?id=' . $event, 'contains' => ['"@type":"Event"', '"@type":"BreadcrumbList"']],
     ['path' => '/viewEvent.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Event not found'],
     ['path' => '/viewEvent.php', 'status' => 404, 'title' => 'Event not found'],
     ['path' => '/viewEvent.php?id=abc', 'status' => 404, 'title' => 'Event not found'],
@@ -95,7 +95,7 @@ $cases = [
     ['path' => '/viewEvent.php?id=' . T::EVENT_PUBLISHED, 'user' => $mod, 'title' => 'Event: Test Organizer - '],
     ['path' => '/viewEvent.php?id=' . T::EVENT_PUBLISHED, 'user' => $admin, 'title' => 'Event: Test Organizer - '],
     ['path' => '/viewEvent.php?id=' . T::EVENT_UNPUBLISHED, 'user' => $mod, 'title' => 'Event: Test Organizer - '],
-    ['path' => '/viewOrganizer.php?id=' . $organizer, 'title' => 'Organizer: ', 'dbText' => 'SELECT title FROM organizers WHERE id = ' . $organizer, 'canonical' => 'https://lanlist.info/viewOrganizer.php?id=' . $organizer, 'notContains' => ['name = "robots"']],
+    ['path' => '/viewOrganizer.php?id=' . $organizer, 'title' => 'Organizer: ', 'dbText' => 'SELECT title FROM organizers WHERE id = ' . $organizer, 'canonical' => 'https://lanlist.info/viewOrganizer.php?id=' . $organizer, 'notContains' => ['name = "robots"'], 'contains' => ['"@type":"Organization","@id":', '"@type":"BreadcrumbList"']],
     ['path' => '/viewOrganizer.php?id=' . $organizer, 'user' => $mod, 'title' => 'Organizer: '],
     ['path' => '/viewOrganizer.php?id=' . T::MISSING_ID, 'status' => 404, 'title' => 'Organizer not found'],
     ['path' => '/viewOrganizer.php?id=' . T::ORGANIZER_ID, 'status' => 404, 'title' => 'Organizer not found'],
@@ -107,7 +107,7 @@ $cases = [
     (int) Db::value('SELECT COUNT(*) FROM events WHERE organizer = ' . T::OTHER_ORGANIZER_ID . ' AND dateFinish > now()') === 0
         ? ['path' => '/viewOrganizer.php?id=' . T::OTHER_ORGANIZER_ID, 'user' => $orgUser, 'title' => 'Organizer: ', 'contains' => ['id = "inactive"', 'mark as inactive']]
         : ['path' => '/viewOrganizer.php?id=' . T::OTHER_ORGANIZER_ID, 'user' => $orgUser, 'title' => 'Organizer: ', 'notContains' => ['mark as inactive']],
-    ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue, 'canonical' => 'https://lanlist.info/viewVenue.php?id=' . $venue, 'notContains' => ['name = "robots"']],
+    ['path' => '/viewVenue.php?id=' . $venue, 'title' => 'Venue: ', 'dbText' => 'SELECT title FROM venues WHERE id = ' . $venue, 'canonical' => 'https://lanlist.info/viewVenue.php?id=' . $venue, 'notContains' => ['name = "robots"'], 'contains' => ['"@type":"Place","@id":', '"geo":{"@type":"GeoCoordinates"', '"@type":"BreadcrumbList"']],
     ['path' => '/viewVenue.php?id=' . T::VENUE_ID, 'title' => 'Venue: '],
     // Search engines: pages with published events are indexed; organizers and venues without, and account
     // and form pages, say noindex (the sitemap agrees).

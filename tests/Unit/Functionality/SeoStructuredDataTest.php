@@ -79,4 +79,35 @@ final class SeoStructuredDataTest extends TestCase
         );
         $this->assertSame([], seoEventOffers(['ticketStatus' => '', 'ticketUrl' => '', 'tickets' => []], self::EVENT_URL), 'nothing known, no offer');
     }
+
+    public function testOnlyWebLinksArePublished(): void
+    {
+        $this->assertSame('https://www.shinylan.co.uk', seoExternalUrl(' https://www.shinylan.co.uk '));
+        $this->assertSame('https://discord.gg/epiclan', seoExternalUrl('discord.gg/epiclan'), 'a missing scheme gets https://');
+        $this->assertNull(seoExternalUrl('javascript:alert(1)'));
+        $this->assertNull(seoExternalUrl('mailto:someone@example.com'));
+        $this->assertNull(seoExternalUrl(''));
+        $this->assertNull(seoExternalUrl(null));
+    }
+
+    public function testAddressesAndPositionsLeaveOutWhatIsUnknown(): void
+    {
+        $this->assertSame(
+            ['@type' => 'PostalAddress', 'addressLocality' => 'Kettering', 'addressCountry' => 'GB'],
+            seoPostalAddress('', 'Kettering', null, ' ', 'United Kingdom')
+        );
+        $this->assertNull(seoPostalAddress(null, null, null, null, 'Unknown'));
+        $this->assertSame(['@type' => 'GeoCoordinates', 'latitude' => 52.3879, 'longitude' => -0.736696], seoGeoCoordinates('52.3879', '-0.736696'));
+        $this->assertNull(seoGeoCoordinates('', '1'));
+    }
+
+    public function testBreadcrumbsAreNumberedFromTheTop(): void
+    {
+        $this->assertSame([
+            '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'lanlist.info', 'item' => 'https://lanlist.info/'],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Venues', 'item' => 'https://lanlist.info/venues'],
+            ],
+        ], buildBreadcrumbJsonLd([['lanlist.info', 'https://lanlist.info/'], ['Venues', 'https://lanlist.info/venues']]));
+    }
 }

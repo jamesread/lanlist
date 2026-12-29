@@ -54,14 +54,13 @@ if (
     $eventCoords = ['lat' => (float)$event['venueLat'], 'lng' => (float)$event['venueLng']];
 }
 
-$jsonLdPayload = buildEventJsonLdArray($event, $eventCoords);
-$jsonEncodeFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP;
+$eventBreadcrumbs = seoCountryBreadcrumbs(isset($event['country']) ? (string) $event['country'] : null);
+$eventBreadcrumbs[] = [seoEventDisplayName($event), urlAbsolute('event', ['id' => (int) $event['id'], 'title' => $event['eventTitle'] ?? null])];
 
-if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
-    $jsonEncodeFlags |= JSON_INVALID_UTF8_SUBSTITUTE;
-}
-
-$tpl->assign('structuredDataJson', json_encode($jsonLdPayload, $jsonEncodeFlags));
+$tpl->assign('structuredDataJson', seoJsonLdEncode([
+    buildEventJsonLdArray($event, $eventCoords),
+    buildBreadcrumbJsonLd($eventBreadcrumbs),
+]));
 
 $tpl->assign('includeGoogleMaps', !empty($event['venueId']));
 
