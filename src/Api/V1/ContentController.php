@@ -363,7 +363,7 @@ final class ContentController
         $user = Auth::requireLogin();
         $in = new Input($request->params());
         $in->rejectUnknown(['title', 'websiteUrl', 'blurb']);
-        $title = $in->string('title', 1, 32);
+        $title = $in->string('title', 1, 128);
         $websiteUrl = $in->url('websiteUrl', 255, '');
         $blurb = $in->string('blurb', 0, 1024, '');
         if (is_string($title) && lanlistOrganizerTitleTaken($title)) {
@@ -392,7 +392,7 @@ final class ContentController
         $in = new Input($request->params());
         $in->rejectUnknown(['title', 'websiteUrl', 'blurb', 'genericEmail', 'steamGroupUrl', 'discordInviteUrl', 'lppsUrl', 'useFavicon', 'faviconRefetch', 'published', 'assumedStale', 'lppsAdminDisabled']);
         $fields = [
-            'title' => $in->string('title', 1, 32, $current['title']),
+            'title' => $in->string('title', 1, 128, $current['title']),
             'websiteUrl' => $in->url('websiteUrl', 255, $current['websiteUrl']),
             'blurb' => $in->string('blurb', 0, 1024, $current['blurb'], true),
             'genericEmail' => $in->string('genericEmail', 0, 128, $current['genericEmail'], true),

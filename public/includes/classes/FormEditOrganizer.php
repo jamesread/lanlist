@@ -34,6 +34,7 @@ class FormEditOrganizer extends Form
         }
 
         $this->addElement(new ElementInput('title', 'Title', $organizer['title']));
+        $this->getElement('title')->setMinMaxLengths(1, 128);
         $this->addElement(new ElementHidden('id', null, $organizer['id']));
         $this->addElement(new ElementInput('websiteUrl', 'Website', $organizer['websiteUrl']));
         $this->getElement('websiteUrl')->setMinMaxLengths(0, 255);
@@ -42,6 +43,7 @@ class FormEditOrganizer extends Form
             $this->addElement(new ElementDate('assumedStale', 'Assumed stale since', $organizer['assumedStale']));
         }
         $this->addElement(new ElementInput('genericEmail', 'Generic email', $organizer['genericEmail']));
+        $this->getElement('genericEmail')->setMinMaxLengths(0, 128);
         $this->addElement(new ElementInput('steamGroupUrl', 'Steam group URL', htmlify($organizer['steamGroupUrl'])));
         $this->getElement('steamGroupUrl')->setMinMaxLengths(0, 255);
         $this->addElement(new ElementInput('discordInviteUrl', 'Discord invite URL', htmlify($organizer['discordInviteUrl'])));

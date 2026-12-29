@@ -587,7 +587,7 @@ final class OpenApi
                 'type' => 'object',
                 'additionalProperties' => false,
                 'properties' => [
-                    'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 32, 'description' => 'Unique'],
+                    'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 128, 'description' => 'Unique'],
                     'websiteUrl' => ['type' => 'string', 'maxLength' => 255],
                     'blurb' => ['type' => 'string', 'maxLength' => 1024],
                 ],
@@ -597,7 +597,7 @@ final class OpenApi
                 'type' => 'object',
                 'additionalProperties' => false,
                 'properties' => [
-                    'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 32],
+                    'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 128],
                     'websiteUrl' => ['type' => ['string', 'null'], 'maxLength' => 255],
                     'blurb' => ['type' => ['string', 'null'], 'maxLength' => 1024],
                     'genericEmail' => ['type' => ['string', 'null'], 'maxLength' => 128, 'format' => 'email'],
