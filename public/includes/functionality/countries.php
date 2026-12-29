@@ -7,51 +7,14 @@
 
 function getCountryFlagHtml(string $country): string
 {
-    switch ($country) {
-        // https://symbl.cc/en/emoji/flags/country-flag/
-        case 'United Kingdom':
-            return '&#127468;&#127463;';
-        case 'Sweden':
-            return '&#127480;&#127466;';
-        case 'Switzerland':
-            return '&#127464;&#127469;';
-        case 'Netherlands':
-            return '&#127475;&#127473;';
-        case 'Norway':
-            return '&#127475;&#127476;';
-        case 'Germany':
-            return '&#127465;&#127466;';
-        case 'Italy':
-            return '&#127470;&#127481;';
-        case 'Ireland':
-            return '&#127470;&#127466;';
-        case 'Iceland':
-            return '&#127470;&#127480;';
-        case 'Poland':
-            return '&#127477;&#127473;';
-        case 'United States':
-            return '&#127482;&#127480;';
-        case 'Canada':
-            return '&#127464;&#127462;';
-        case 'Denmark':
-            return '&#127465;&#127472;';
-        case 'Finland':
-            return '&#127467;&#127470;';
-        case 'France':
-            return '&#127467;&#127479;';
-        case 'Austria':
-            return '&#127462;&#127481;';
-        case 'Australia':
-            return '&#127462;&#127482;';
-        case 'Belgium':
-            return '&#127463;&#127466;';
-        case 'Spain':
-            return '&#127466;&#127480;';
-        case 'Turkey':
-            return '&#127481;&#127479;';
-        default:
-            return '';
+    // A flag emoji is the country's ISO 3166 alpha-2 code written in regional indicator
+    // letters (U+1F1E6 is "A"), so every country in LANLIST_COUNTRY_ISO_CODES gets one.
+    $code = lanlistCountryIsoCode($country);
+    if ($code === null || preg_match('/^[A-Z]{2}$/', $code) !== 1) {
+        return '';
     }
+
+    return '&#' . (0x1F1E6 + ord($code[0]) - 65) . ';&#' . (0x1F1E6 + ord($code[1]) - 65) . ';';
 }
 
 function echoCountryFlagOrName(string $country, bool $linkFlag = false): void
