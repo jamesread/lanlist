@@ -7,13 +7,23 @@ Version 1 feeds are rejected. See scripts/lan-party-publishing-standard-v2.schem
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+from pathlib import Path
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+from lpps_provenance import (
+    find_by_source,
+    is_own_record,
+    record_source,
+    write_source,
+)
 from lpps_v2 import (
     country_name_from_code,
     event_is_cancelled,
@@ -32,6 +42,14 @@ SHOWERS_ALLOWED = {None, 0, 1, 2}
 SLEEPING_ALLOWED = {None, 0, 1, 2, 3, 4, 5, 6}
 ALCOHOL_ALLOWED = {None, 0, 1, 2, 3}
 SMOKING_ALLOWED = {None, 0, 1}
+
+EVENT_STATUSES = {
+    "https://schema.org/EventScheduled",
+    "https://schema.org/EventCancelled",
+    "https://schema.org/EventPostponed",
+    "https://schema.org/EventMovedOnline",
+    "https://schema.org/EventRescheduled",
+}
 
 LOG_EVENT_TYPE_LPPS = "LPPS_CRAWL"
 # One log row per field the sync creates or changes (organizers, events, venues).
@@ -360,10 +378,14 @@ def resolve_or_create_venue(
     organizer_id: int,
     venue: dict[str, Any],
     stats: dict[str, int],
+    source: dict[str, Any] | None = None,
 ) -> tuple[int | None, str | None]:
+    """source: the venue's source columns (lpps_provenance.record_source()), stored on a venue it creates."""
     err = assert_lpps_v2_typed(venue, "Venue")
     if err:
         return None, err
+    if is_own_record(venue):
+        return None, "venue is lanlist's own record (provenance names lanlist.info): not imported back"
 
     publisher_venue_id = sanitize_publisher_unique_id(venue.get("publisherUniqueId"))
     if publisher_venue_id is None:
@@ -403,6 +425,8 @@ def resolve_or_create_venue(
     )
     conn.commit()
     venue_id = int(cursor.lastrowid)
+    if source is not None:
+        write_source(cursor, conn, "venues", venue_id, source)
     store_venue_mapping(cursor, conn, organizer_id, publisher_venue_id, venue_id)
     log_field_changes(
         cursor,
@@ -543,6 +567,47 @@ def feed_omitted_fields(event: dict[str, Any]) -> set[str]:
     return omitted
 
 
+def feed_event_status(event: dict[str, Any]) -> str | None:
+    status = event.get("eventStatus")
+    return status if status in EVENT_STATUSES else None
+
+
+def write_event_status(cursor, conn, event_id: int, organizer_id: int, title: str, event: dict[str, Any]) -> None:
+    """Stores the feed's eventStatus; an omitted or null one keeps the current value (not stated)."""
+    if event.get("eventStatus") is None:
+        return
+    status = feed_event_status(event)
+    before = fetch_row(cursor, "events", event_id, ["eventStatus"]) or {}
+    if not log_field_changes(
+        cursor, conn, organizer_id, f"event {title!r} (#{event_id})", before, {"eventStatus": status}, ["eventStatus"]
+    ):
+        return
+    cursor.execute("UPDATE events SET eventStatus = %s WHERE id = %s LIMIT 1", (status, int(event_id)))
+    conn.commit()
+
+
+def take_over_peer_event(cursor, conn, organizer_id: int, publisher_id: str, source: dict[str, Any] | None) -> int | None:
+    """An event lanlist first got from a peer aggregator, now in the organizer's own feed: the feed takes it
+    over (the organizer's own feed beats any copy). Returns its id, or None when there is none."""
+    if source is None:
+        return None
+    found = find_by_source(cursor, "events", source)
+    if found is None or found[1] != "peer":
+        return None
+    event_id = int(found[0])
+    cursor.execute(
+        "UPDATE events SET organizer = %s, lppsSiteUniqueId = %s WHERE id = %s LIMIT 1",
+        (int(organizer_id), publisher_id, event_id),
+    )
+    conn.commit()
+    emit_lpps_log(
+        cursor, conn, "INFO", organizer_id,
+        f"LPPS sync: event #{event_id} from peer {source['sourcePublisherId']!r} taken over by the organizer's own feed",
+        LOG_EVENT_TYPE_LPPS_CHANGE,
+    )
+    return event_id
+
+
 def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> int:
     """Inserts the event unpublished; the caller asks the PHP side to publish it if the feed wants that."""
     cursor.execute(
@@ -679,7 +744,12 @@ def import_organisation_feed(
     organizer_published: int,
     organisation: dict[str, Any],
     created_by: int,
+    doc_publisher_id: str | None = None,
+    feed_url: str = "",
+    doc_terms_url: str | None = None,
 ) -> tuple[dict[str, int], str | None]:
+    """doc_publisher_id: the feed's LPPS publisher id (lpps_provenance.document_publisher()); with it, the
+    organizer, new venues and events record where they came from (source* columns)."""
     stats = {
         "events_inserted": 0,
         "events_updated": 0,
@@ -696,6 +766,20 @@ def import_organisation_feed(
     err = assert_lpps_v2_typed(organisation, "Organisation")
     if err:
         return stats, err
+    if is_own_record(organisation):
+        return stats, "the feed's organisation is lanlist's own record (provenance names lanlist.info): not imported back"
+
+    def source_of(obj: dict[str, Any]) -> dict[str, Any] | None:
+        if not doc_publisher_id:
+            return None
+        return record_source(
+            obj, source_type="organizer_feed", doc_publisher_id=doc_publisher_id,
+            feed_url=feed_url, doc_terms_url=doc_terms_url,
+        )
+
+    org_source = source_of(organisation)
+    if org_source is not None:
+        write_source(cursor, conn, "organizers", organizer_id, org_source)
 
     organizer_change = sync_organisation_profile(cursor, conn, organizer_id, organisation)
     if organizer_change is not None:
@@ -722,7 +806,7 @@ def import_organisation_feed(
             continue
 
         venue_id, venue_err = resolve_or_create_venue(
-            cursor, conn, organizer_id, venue, stats
+            cursor, conn, organizer_id, venue, stats, source_of(venue)
         )
         if venue_id is None:
             venue_reason = venue_err or "venue could not be resolved"
@@ -767,6 +851,13 @@ def import_organisation_feed(
                 )
                 continue
 
+            if is_own_record(event):
+                record_event_skip(
+                    cursor, conn, organizer_id, stats,
+                    "event is lanlist's own record (provenance names lanlist.info): not imported back", event,
+                )
+                continue
+
             row, parse_err = parse_event_record(
                 event, venue_id, organizer_id, organizer_published
             )
@@ -782,10 +873,16 @@ def import_organisation_feed(
                 continue
 
             publisher_id = row["lppsSiteUniqueId"]
+            event_source = source_of(event)
             existing_id = fetch_existing_lpps_event(cursor, organizer_id, publisher_id)
             try:
                 if existing_id is None:
+                    existing_id = take_over_peer_event(cursor, conn, organizer_id, publisher_id, event_source)
+                if existing_id is None:
                     new_id = insert_event(cursor, conn, row, created_by)
+                    if event_source is not None:
+                        write_source(cursor, conn, "events", new_id, event_source)
+                    write_event_status(cursor, conn, new_id, organizer_id, row["title"], event)
                     notifications["eventsCreated"].append(
                         {"eventId": new_id, "publish": bool(row["published"])}
                     )
@@ -794,6 +891,9 @@ def import_organisation_feed(
                     event_change = update_event(
                         cursor, conn, existing_id, row, feed_omitted_fields(event)
                     )
+                    if event_source is not None:
+                        write_source(cursor, conn, "events", existing_id, event_source)
+                    write_event_status(cursor, conn, existing_id, organizer_id, row["title"], event)
                     if event_change is not None:
                         notifications["eventsUpdated"].append(event_change)
                         stats["events_updated"] += 1
@@ -824,3 +924,27 @@ def import_organisation_feed(
         f"{name_warn}"
     )
     return stats, None
+
+
+def send_lpps_notifications(notifications: dict[str, Any] | None, editor_name: str | None = None) -> str:
+    """Emails the organizer's users about what the sync changed, through the web app's own senders
+    (scripts/send-lpps-notifications.php). Returns a short result for the crawl log."""
+    if not notifications or not any(notifications.get(k) for k in ("organizers", "eventsCreated", "eventsUpdated", "publishRequests")):
+        return "notifications: none"
+    php = os.environ.get("LANLIST_PHP_BINARY") or shutil.which("php") or "php"
+    script = Path(__file__).resolve().parent / "send-lpps-notifications.php"
+    try:
+        result = subprocess.run(
+            [php, str(script)],
+            input=json.dumps({**notifications, **({"editorName": editor_name} if editor_name else {})}),
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+    except Exception as ex:
+        return f"notifications failed: {ex}"
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip().splitlines()
+        return "notifications failed: " + (detail[-1] if detail else f"exit {result.returncode}")
+    lines = result.stdout.strip().splitlines()
+    return "notifications: " + (lines[-1].removeprefix("OK lpps-notifications ") if lines else "sent")

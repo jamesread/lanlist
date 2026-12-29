@@ -21,27 +21,19 @@ Example:
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
 import mysql.connector
-import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import safe_fetch  # noqa: E402
 
 LOG_EVENT_TYPE_LPPS = "LPPS_CRAWL"
 LANLIST_CONFIG_ENV = Path("/etc/lanlist/config.env")
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
-REQUEST_TIMEOUT_SEC = 30
-USER_AGENT = "Lanlist-LPPS-Crawl/2.0 (+https://lanlist.info)"
 
 
 def _parse_config_env_line(line: str) -> tuple[str, str] | None:
@@ -127,7 +119,9 @@ def validate_lpps_payload(data: Any) -> tuple[bool, str]:
     if not ok:
         return False, detail
 
-    organisation = data["organisation"]
+    organisation = data.get("organisation")
+    if not isinstance(organisation, dict):
+        return False, "an organizer's feed must describe one organisation (\"organisation\", not \"organisations\")"
     try:
         venue_count, event_count = count_venues_events(organisation)
     except ValueError as ex:
@@ -137,74 +131,9 @@ def validate_lpps_payload(data: Any) -> tuple[bool, str]:
 
 
 def fetch_lpps_json(url: str) -> tuple[bool, Any, str]:
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        return False, None, f"unsupported URL scheme: {parsed.scheme or '(none)'}"
+    from lpps_fetch import fetch_lpps_json as fetch
 
-    try:
-        res = safe_fetch.get(
-            url,
-            timeout=REQUEST_TIMEOUT_SEC,
-            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-            allow_redirects=True,
-            stream=True,
-        )
-    except (requests.RequestException, OSError) as ex:
-        return False, None, f"request error: {ex}"
-
-    if res.status_code != 200:
-        return False, None, f"HTTP {res.status_code}"
-
-    chunks: list[bytes] = []
-    total = 0
-    for chunk in res.iter_content(chunk_size=65536):
-        if not chunk:
-            continue
-        total += len(chunk)
-        if total > MAX_RESPONSE_BYTES:
-            return False, None, f"response exceeds {MAX_RESPONSE_BYTES} bytes"
-        chunks.append(chunk)
-
-    raw = b"".join(chunks)
-    content_type = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-    if content_type and content_type not in ("application/json", "text/json", "application/ld+json", "text/plain"):
-        return False, None, f"unexpected Content-Type {content_type!r}"
-
-    try:
-        text = raw.decode(res.encoding or "utf-8", errors="replace")
-    except LookupError:
-        text = raw.decode("utf-8", errors="replace")
-
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as ex:
-        return False, None, f"invalid JSON: {ex}"
-
-    return True, data, "fetched JSON"
-
-
-def send_lpps_notifications(notifications: dict[str, Any] | None) -> str:
-    """Emails the organizer's users about what the sync changed, through the web app's own senders
-    (scripts/send-lpps-notifications.php). Returns a short result for the crawl log."""
-    if not notifications or not any(notifications.get(k) for k in ("organizers", "eventsCreated", "eventsUpdated", "publishRequests")):
-        return "notifications: none"
-    php = os.environ.get("LANLIST_PHP_BINARY") or shutil.which("php") or "php"
-    script = Path(__file__).resolve().parent / "send-lpps-notifications.php"
-    try:
-        result = subprocess.run(
-            [php, str(script)],
-            input=json.dumps(notifications),
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-    except Exception as ex:
-        return f"notifications failed: {ex}"
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip().splitlines()
-        return "notifications failed: " + (detail[-1] if detail else f"exit {result.returncode}")
-    lines = result.stdout.strip().splitlines()
-    return "notifications: " + (lines[-1].removeprefix("OK lpps-notifications ") if lines else "sent")
+    return fetch(url, max_bytes=MAX_RESPONSE_BYTES)
 
 
 def process_organizer(cursor, conn, row: tuple, created_by: int) -> str:
@@ -229,6 +158,14 @@ def process_organizer(cursor, conn, row: tuple, created_by: int) -> str:
             return "failed"
 
         from lpps_import import import_organisation_feed
+        from lpps_provenance import LANLIST_PUBLISHER_ID, document_publisher
+
+        doc_publisher_id, doc_terms_url = document_publisher(payload, lpps_url)
+        if doc_publisher_id == LANLIST_PUBLISHER_ID:
+            detail = "the feed's publisher is lanlist.info: lanlist does not import its own export"
+            record_crawl_result(cursor, conn, org_id, False, detail)
+            write_lpps_log(cursor, conn, "WARN", org_id, lpps_url, f"failed: {detail}")
+            return "failed"
 
         organisation = payload["organisation"]
         import_stats, import_err = import_organisation_feed(
@@ -239,6 +176,9 @@ def process_organizer(cursor, conn, row: tuple, created_by: int) -> str:
             organizer_published=org_published,
             organisation=organisation,
             created_by=created_by,
+            doc_publisher_id=doc_publisher_id,
+            feed_url=lpps_url,
+            doc_terms_url=doc_terms_url,
         )
         if import_err:
             record_crawl_result(cursor, conn, org_id, False, import_err)
@@ -246,6 +186,8 @@ def process_organizer(cursor, conn, row: tuple, created_by: int) -> str:
             return "failed"
 
         import_suffix = import_stats.get("summary_suffix", "")
+        from lpps_import import send_lpps_notifications
+
         notify_result = send_lpps_notifications(import_stats.get("notifications"))
         print(f"\t{notify_result}")
         summary = f"ok ({fetch_detail}; {valid_detail}; {import_suffix}; {notify_result})"

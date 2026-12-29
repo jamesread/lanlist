@@ -24,6 +24,8 @@ const LANLIST_LPPS_EDITOR_NAME = 'the LPPS feed sync';
  *                                                      wants it published)
  *   eventsUpdated: list of {eventId, before, after}   (event fields the sync changed; never "published")
  *   publishRequests: list of {eventId, publish}       (e.g. unpublish an event the feed marks cancelled)
+ *   editorName: how the sync is named in emails and the audit log (default "the LPPS feed sync"; the
+ *               peer sync names the peer, e.g. "the LAN.party sync")
  *
  * @param array<string, mixed> $payload
  * @return array{organizerEdits: int, eventsCreated: int, eventEdits: int, publishChanges: int, publishBlocked: int}
@@ -31,11 +33,12 @@ const LANLIST_LPPS_EDITOR_NAME = 'the LPPS feed sync';
 function lanlistSendLppsNotifications(array $payload): array
 {
     $summary = ['organizerEdits' => 0, 'eventsCreated' => 0, 'eventEdits' => 0, 'publishChanges' => 0, 'publishBlocked' => 0];
+    $editor = trim((string) ($payload['editorName'] ?? '')) !== '' ? mb_substr(trim((string) $payload['editorName']), 0, 64) : LANLIST_LPPS_EDITOR_NAME;
 
     foreach ($payload['organizers'] ?? [] as $change) {
         $changes = lanlistCollectOrganizerEditChanges((array) ($change['before'] ?? []), (array) ($change['after'] ?? []));
         if ($changes !== []) {
-            lanlistSendOrganizerEditNotifications((int) $change['organizerId'], LANLIST_LPPS_EDITOR_NAME, $changes);
+            lanlistSendOrganizerEditNotifications((int) $change['organizerId'], $editor, $changes);
             $summary['organizerEdits']++;
         }
     }
@@ -46,10 +49,10 @@ function lanlistSendLppsNotifications(array $payload): array
 
         // Publish first, without its own email: the one "New event" email says whether it is published.
         if (!empty($created['publish'])) {
-            lanlistLppsSetEventPublished($eventId, true, false, $summary);
+            lanlistLppsSetEventPublished($eventId, true, false, $summary, $editor);
         }
 
-        lanlistSendNewEventNotifications($eventId, 0, LANLIST_LPPS_EDITOR_NAME, 0);
+        lanlistSendNewEventNotifications($eventId, 0, $editor, 0);
         $summary['eventsCreated']++;
     }
 
@@ -60,13 +63,13 @@ function lanlistSendLppsNotifications(array $payload): array
 
         $changes = lanlistCollectEventEditChanges($before, $after);
         if ($changes !== []) {
-            lanlistSendEventEditNotifications($eventId, LANLIST_LPPS_EDITOR_NAME, $changes);
+            lanlistSendEventEditNotifications($eventId, $editor, $changes);
             $summary['eventEdits']++;
         }
     }
 
     foreach ($payload['publishRequests'] ?? [] as $request) {
-        lanlistLppsSetEventPublished((int) $request['eventId'], !empty($request['publish']), true, $summary);
+        lanlistLppsSetEventPublished((int) $request['eventId'], !empty($request['publish']), true, $summary, $editor);
     }
 
     return $summary;
@@ -78,10 +81,10 @@ function lanlistSendLppsNotifications(array $payload): array
  *
  * @param array<string, int> $summary
  */
-function lanlistLppsSetEventPublished(int $eventId, bool $publish, bool $notify, array &$summary): void
+function lanlistLppsSetEventPublished(int $eventId, bool $publish, bool $notify, array &$summary, string $editor = LANLIST_LPPS_EDITOR_NAME): void
 {
     $wasPublished = !empty((int) (fetchEvent($eventId)['published'] ?? 0));
-    $result = lanlistSetEventPublished($eventId, $publish, LANLIST_LPPS_EDITOR_NAME, $notify);
+    $result = lanlistSetEventPublished($eventId, $publish, $editor, $notify);
 
     if ($result['ok']) {
         if ($wasPublished !== $result['published']) {

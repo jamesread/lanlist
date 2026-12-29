@@ -62,6 +62,7 @@ $menuSystem->addIfPriv('SCHEDULER_LIST', 'listSchedulerTasks.php', 'Jobs', 'time
 $menuSystem->addIfPriv('USERLIST', 'listUsers.php', 'Users', 'system-users.png');
 $menuSystem->addIfPriv('GROUPLIST', 'listGroups.php', 'Groups', 'system-users.png');
 $menuSystem->addIfPriv('SUPERUSER', url('serviceAccounts'), 'Service accounts', 'emblem-system.png');
+$menuSystem->addIfPriv('SUPERUSER', url('syndicationPeers'), 'LPPS peers', 'emblem-system.png');
 $menuSystem->addIfPriv('SUPERUSER', 'formHandler.php?formClazz=FormCreatePermission', 'Create Permission', 'create.png');
 $menuSystem->addIfPriv('NEWSLIST', url('news'), 'News', 'news.png');
 $menuSystem->addIfPriv('MANAGE_LINKS', 'listUsefulRelatedSites.php', 'Related links', 'edit-find.png');

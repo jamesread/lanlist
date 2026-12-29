@@ -3,7 +3,10 @@
 	"$id": "https://raw.githubusercontent.com/jamesread/lan-party-publishing-standard/main/lan-party-publishing-standard-v2.schema",
 	"title": "LAN Party Publishing Schema version 2",
 	"type": "object",
-	"required": ["organisation"],
+	"oneOf": [
+		{ "required": ["organisation"] },
+		{ "required": ["organisations"] }
+	],
 	"properties": {
 		"$schema": {
 			"type": "string",
@@ -13,11 +16,90 @@
 			"type": "string",
 			"description": "Optional identifier for the software that generated this document."
 		},
+		"publisher": {
+			"$ref": "#/definitions/publisher"
+		},
 		"organisation": {
 			"$ref": "#/definitions/organisation"
+		},
+		"organisations": {
+			"type": "array",
+			"description": "Several organisations in one document, as published by an aggregator. Use either organisation or organisations, not both.",
+			"items": {
+				"$ref": "#/definitions/organisation"
+			}
 		}
 	},
 	"definitions": {
+		"publisherId": {
+			"type": "string",
+			"description": "A stable identifier for a publisher: its domain name, such as lanlist.info. 1 to 64 characters: a letter or digit, then letters, digits, '.', '_', ':' or '-'.",
+			"pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+		},
+		"publisherUniqueId": {
+			"description": "An ID that is unique in the publisher's system for objects of this type, and stable between documents. A string of 1 to 64 characters: a letter or digit, then letters, digits, '.', '_', ':' or '-'. A non-negative integer is also accepted.",
+			"oneOf": [
+				{
+					"type": "string",
+					"pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+				},
+				{
+					"type": "integer",
+					"minimum": 0
+				}
+			]
+		},
+		"publisher": {
+			"type": "object",
+			"description": "Who produced this document. An organiser publishing its own events may leave it out; aggregators should include it.",
+			"required": ["id"],
+			"properties": {
+				"id": {
+					"$ref": "#/definitions/publisherId"
+				},
+				"name": {
+					"type": ["string", "null"],
+					"description": "The publisher's display name."
+				},
+				"url": {
+					"type": ["string", "null"],
+					"description": "The publisher's website URL."
+				},
+				"termsUrl": {
+					"type": ["string", "null"],
+					"description": "URL of a page giving the publisher's terms of use and how to credit it."
+				}
+			}
+		},
+		"provenance": {
+			"type": "object",
+			"description": "Where a record first came from, and the aggregators it has passed through.",
+			"required": ["originPublisherId", "originUniqueId"],
+			"properties": {
+				"originPublisherId": {
+					"$ref": "#/definitions/publisherId"
+				},
+				"originUniqueId": {
+					"$ref": "#/definitions/publisherUniqueId"
+				},
+				"originUrl": {
+					"type": ["string", "null"],
+					"description": "URL of the origin's feed or page for this record."
+				},
+				"originTermsUrl": {
+					"type": ["string", "null"],
+					"description": "The origin publisher's termsUrl, carried with the record so its credit survives re-export."
+				},
+				"via": {
+					"type": "array",
+					"description": "Publisher ids of the aggregators the record has passed through, oldest first. Does not include the origin.",
+					"uniqueItems": true,
+					"items": {
+						"$ref": "#/definitions/publisherId"
+					}
+				}
+			}
+		},
 		"iso8601LocalDateTime": {
 			"type": ["string", "null"],
 			"description": "Date and time in ISO 8601 format without a timezone offset (YYYY-MM-DDTHH:MM:SS), as used by schema.org DateTime.",
@@ -41,17 +123,10 @@
 					"description": "A friendly name, like a title, or username."
 				},
 				"publisherUniqueId": {
-					"description": "An ID that is unique in the publisher's system for objects of this type, and stable between documents. A string of 1 to 64 characters: a letter or digit, then letters, digits, '.', '_', ':' or '-'. A non-negative integer is also accepted.",
-					"oneOf": [
-						{
-							"type": "string",
-							"pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
-						},
-						{
-							"type": "integer",
-							"minimum": 0
-						}
-					]
+					"$ref": "#/definitions/publisherUniqueId"
+				},
+				"provenance": {
+					"$ref": "#/definitions/provenance"
 				}
 			}
 		},

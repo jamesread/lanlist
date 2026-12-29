@@ -16,9 +16,13 @@ For each organizer with a non-empty **`lppsUrl`** and **`lppsAdminDisabled = 0`*
 
 Organizers **without** an LPPS URL or with **admin crawl disabled** are not selected and produce **no** log lines (silent skip).
 
+Imports from other aggregators (peers), lanlist's own LPPS export and the provenance columns are in [lpps-syndication.md](lpps-syndication.md).
+
 ### Import rules
 
 - Feeds must have **`organisation.apiVersion`** = **2** (version 1 is rejected).
+- An organizer's feed describes one organisation (`organisation`, not `organisations`). A feed whose `publisher.id` is `lanlist.info`, and records whose `provenance` names lanlist.info, are lanlist's own and are not imported back.
+- Each organizer, new venue and event records its source (`sourceType` `organizer_feed`, the feed's publisher id or host, the record's id there); a feed's `eventStatus` is stored too. An event lanlist first got from a peer aggregator is taken over when the organizer's feed lists it with the same origin identity.
 - Events require **`publisherUniqueId`**, **`name`**, **`startDate`**, and **`endDate`**; invalid rows are skipped (each skip logged as **`LPPS_CRAWL`** / WARN with the reason).
 - Venues require **`publisherUniqueId`**, **`name`**, **`gpsLatitude`**, **`gpsLongitude`**, and optional **`countryCode`** (ISO 3166-1 alpha-2); mapped via **`organizer_lpps_venues`**.
 - Organisation **`websiteUrl`**, **`steamGroupUrl`**, **`discordInviteUrl`**, and **`description`** are synced to the lanlist organizer row. A field the feed leaves out or empties keeps its current value.

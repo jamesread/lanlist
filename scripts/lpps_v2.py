@@ -60,12 +60,15 @@ def validate_lpps_v2_document(data: Any) -> tuple[bool, str]:
     if not isinstance(data, dict):
         return False, "root must be a JSON object"
 
-    organisation = data.get("organisation")
-    if not isinstance(organisation, dict):
+    organisations = data.get("organisations")
+    if isinstance(data.get("organisation"), dict):
+        organisations = [data["organisation"]]
+    elif not isinstance(organisations, list):
         return False, "missing organisation object"
 
-    if organisation.get("apiVersion") != 2:
-        return False, "LPPS v2 required (organisation.apiVersion must be 2)"
+    for organisation in organisations:
+        if not isinstance(organisation, dict) or organisation.get("apiVersion") != 2:
+            return False, "LPPS v2 required (organisation.apiVersion must be 2)"
 
     validator = _schema_validator()
     errors = sorted(validator.iter_errors(data), key=lambda e: list(e.path))

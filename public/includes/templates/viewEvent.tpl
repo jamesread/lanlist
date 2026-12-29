@@ -4,6 +4,12 @@
 <p class = "alert">This event is not published, an admin will approve it soon.</p>
 {/if}
 
+{if $event.eventStatus == 'https://schema.org/EventCancelled'}
+<p class = "alert">This event has been cancelled.</p>
+{elseif $event.eventStatus == 'https://schema.org/EventPostponed'}
+<p class = "alert">This event has been postponed.</p>
+{/if}
+
 <div class = "paralellContainer">
 	<h3>Basics</h3>
 
@@ -73,6 +79,8 @@
 	<h3>Additional details</h3>
 	{$event.blurb|default:"Nothing"|stripslashes|htmlify nofilter} 
 	{/if}
+
+	{include file = 'sourceAttribution.tpl' source = $eventSource}
 </div>
 
 <div class = "paralellContainer">
