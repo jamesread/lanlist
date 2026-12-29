@@ -94,6 +94,10 @@ final class Routes
             $r->addRoute('POST', '/moderation/contacts/' . $id . '/approve', $api('approveOrganizerContact'));
             $r->addRoute('POST', '/moderation/contacts/' . $id . '/reject', $api('rejectOrganizerContact'));
 
+            // LPPS v2.2 export for peer aggregators (LppsController, docs/lpps-syndication.md): LPPS_EXPORT.
+            $r->addRoute('GET', '/lpps.json', $api('lppsExport'));
+            $r->addRoute('GET', '/organizers/' . $id . '/lpps.json', $api('lppsOrganizerExport'));
+
             // This API described as OpenAPI 3.1 (OpenApi.php; a copy is docs/openapi.json). Public.
             $r->addRoute('GET', '/openapi.json', $api('openApi'));
 
@@ -192,6 +196,18 @@ final class Routes
     public static function joinRequests(array $vars, Request $request): Result
     {
         return (new ModerationController())->joinRequests();
+    }
+
+    /** @param array<string, string> $vars */
+    public static function lppsExport(array $vars, Request $request): Result
+    {
+        return (new LppsController())->export(null, !empty($_GET['includePast']), !empty($_GET['includeCancelled']));
+    }
+
+    /** @param array<string, string> $vars */
+    public static function lppsOrganizerExport(array $vars, Request $request): Result
+    {
+        return (new LppsController())->export((int) $vars['id'], !empty($_GET['includePast']), !empty($_GET['includeCancelled']));
     }
 
     /** @param array<string, string> $vars */

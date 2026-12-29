@@ -48,7 +48,7 @@ function lanlistAuthenticateServiceToken(): bool
     $_SESSION = [];
 
     if ($token === null) {
-        lanlistRefuseToken('The Authorization header must be "Bearer <token>".');
+        lanlistRefuseToken('Send the token as "Authorization: Bearer <token>" or "X-API-Key: <token>".');
     }
 
     if (!TokenAuth::isApiPath($_SERVER)) {

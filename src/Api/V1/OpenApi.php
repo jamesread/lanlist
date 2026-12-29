@@ -69,6 +69,12 @@ final class OpenApi
                         'scheme' => 'bearer',
                         'description' => 'A service account token, `lanlist_svc_...`. Issued by an admin at /service-accounts. Token requests need no CSRF token and always get JSON.',
                     ],
+                    'apiKey' => [
+                        'type' => 'apiKey',
+                        'in' => 'header',
+                        'name' => 'X-API-Key',
+                        'description' => 'The same service account token, sent as the LPPS standard has aggregators send keys. Used when there is no Authorization header.',
+                    ],
                     'sessionCookie' => [
                         'type' => 'apiKey',
                         'in' => 'cookie',
@@ -108,6 +114,11 @@ final class OpenApi
     {
         $markRead = self::query('markRead', ['type' => 'boolean', 'default' => true], 'Mark the comments returned read; false to look without marking');
         $id = static fn (string $what): array => ['name' => 'id', 'in' => 'path', 'required' => true, 'description' => 'The ' . $what . '\'s id', 'schema' => ['type' => 'integer', 'minimum' => 1]];
+        $lppsParams = [
+            self::query('includePast', ['type' => 'boolean', 'default' => false], 'Also list events that have finished'),
+            self::query('includeCancelled', ['type' => 'boolean', 'default' => false], 'Also list cancelled events (eventStatus EventCancelled)'),
+        ];
+        $lppsResponses = ['200' => ['description' => 'An LPPS v2.2 document', 'content' => ['application/json' => ['schema' => ['type' => 'object']]]], '401' => self::ref('Unauthorized'), '403' => self::ref('Forbidden')];
         $paging = [
             self::query('limit', ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 50], 'Items per page'),
             self::query('offset', ['type' => 'integer', 'minimum' => 0, 'default' => 0], 'Items to skip; use the previous page\'s nextOffset'),
@@ -239,6 +250,9 @@ final class OpenApi
             ['GET', '/logs.{format}', self::op('logsExport', 'feeds', 'Recent logs export', 'The latest 3000 log entries.', parameters: [
                 ['name' => 'format', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'enum' => FeedsController::LOG_FORMATS]],
             ], responses: ['200' => ['description' => 'CSV', 'content' => ['text/plain' => ['schema' => ['type' => 'string']]]]], permission: 'VIEW_LOGS')],
+
+            ['GET', '/lpps.json', self::op('lppsExport', 'feeds', 'LPPS v2.2 export of every public organizer', 'An LPPS v2.2 document (https://github.com/jamesread/lan-party-publishing-standard) with lanlist as publisher, every public organizer with matching events in `organisations`, and `provenance` on each record. Upcoming, published, not cancelled events by default. Send the service account token as `X-API-Key` or a bearer token.', parameters: $lppsParams, responses: $lppsResponses, permission: 'LPPS_EXPORT')],
+            ['GET', '/organizers/{id}/lpps.json', self::op('lppsOrganizerExport', 'feeds', 'LPPS v2.2 export of one organizer', 'As /lpps.json, for one public organizer, in `organisation`. 404 for an organizer that is not public.', parameters: [$id('organizer'), ...$lppsParams], responses: $lppsResponses + ['404' => self::ref('NotFound')], permission: 'LPPS_EXPORT')],
 
             // Meta
             ['GET', '/openapi.json', self::op('getOpenApi', 'meta', 'This document', 'Public.', responses: ['200' => ['description' => 'OpenAPI 3.1', 'content' => ['application/json' => ['schema' => ['type' => 'object']]]]], public: true)],

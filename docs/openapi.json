@@ -3865,6 +3865,121 @@
                 }
             }
         },
+        "/lpps.json": {
+            "get": {
+                "operationId": "lppsExport",
+                "tags": [
+                    "feeds"
+                ],
+                "summary": "LPPS v2.2 export of every public organizer",
+                "description": "An LPPS v2.2 document (https://github.com/jamesread/lan-party-publishing-standard) with lanlist as publisher, every public organizer with matching events in `organisations`, and `provenance` on each record. Upcoming, published, not cancelled events by default. Send the service account token as `X-API-Key` or a bearer token.",
+                "x-lanlist-permission": "LPPS_EXPORT",
+                "parameters": [
+                    {
+                        "name": "includePast",
+                        "in": "query",
+                        "required": false,
+                        "description": "Also list events that have finished",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "includeCancelled",
+                        "in": "query",
+                        "required": false,
+                        "description": "Also list cancelled events (eventStatus EventCancelled)",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "An LPPS v2.2 document",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/lpps.json": {
+            "get": {
+                "operationId": "lppsOrganizerExport",
+                "tags": [
+                    "feeds"
+                ],
+                "summary": "LPPS v2.2 export of one organizer",
+                "description": "As /lpps.json, for one public organizer, in `organisation`. 404 for an organizer that is not public.",
+                "x-lanlist-permission": "LPPS_EXPORT",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The organizer's id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "includePast",
+                        "in": "query",
+                        "required": false,
+                        "description": "Also list events that have finished",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "includeCancelled",
+                        "in": "query",
+                        "required": false,
+                        "description": "Also list cancelled events (eventStatus EventCancelled)",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "An LPPS v2.2 document",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
         "/openapi.json": {
             "get": {
                 "operationId": "getOpenApi",
@@ -3895,6 +4010,12 @@
                 "type": "http",
                 "scheme": "bearer",
                 "description": "A service account token, `lanlist_svc_...`. Issued by an admin at /service-accounts. Token requests need no CSRF token and always get JSON."
+            },
+            "apiKey": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-API-Key",
+                "description": "The same service account token, sent as the LPPS standard has aggregators send keys. Used when there is no Authorization header."
             },
             "sessionCookie": {
                 "type": "apiKey",
