@@ -56,10 +56,9 @@ use libAllure\Session;
 
 <script type = "text/javascript">
 // The visitor's country comes from geoip.php, not this page: logged-out visitors may get this page from a shared cache.
-lanlistGeoGuess().then(guess => {
-    renderMap(guess.country || 'United Kingdom');
-    lanlistShowGeoCountryLink(guess);
-});
+const geoGuess = lanlistGeoGuess();
+renderMap(geoGuess.then(guess => guess.country || 'United Kingdom'));
+geoGuess.then(lanlistShowGeoCountryLink);
 
 window.addEventListener('DOMContentLoaded', () => {
 <?php echo jsForEvents(); ?>

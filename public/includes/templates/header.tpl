@@ -47,7 +47,7 @@
 	{/if}
 
 	{if $includeGoogleMaps}
-	<script type = "text/javascript" src = "resources/javascript/map.js?v=3"></script>
+	<script type = "text/javascript" src = "resources/javascript/map.js?v=4"></script>
 
 	<script type="text/javascript">
 		const key = "{$mapsApiKey|escape:'javascript':'UTF-8' nofilter}";

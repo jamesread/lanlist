@@ -118,22 +118,31 @@ function lanlistShowGeoCountryLink(guess)
     }
 }
 
-async function renderMap(geoipGuess)
+// Resolves with the Google map once renderMap() has made it. Markers wait for it: until then
+// window.map is the <div id="map"> element (the browser's named access), not a map.
+let lanlistResolveMap
+window.lanlistMapReady = new Promise(resolve => { lanlistResolveMap = resolve })
+
+/**
+ * Makes the map straight away; country (a name, or a promise of one, e.g. from lanlistGeoGuess())
+ * only decides where it is centred, so a slow GeoIP lookup doesn't hold up the markers.
+ */
+async function renderMap(country)
 {
     const { Map } = await google.maps.importLibrary("maps");
 
     window.map = new Map(document.getElementById('map'), {
         zoom: 5,
-        mapId: 'lanlist'
+        mapId: 'lanlist',
+        center: { lat: 55.729639, lng: 4.603271 }
     })
+    lanlistResolveMap(window.map)
 
-    try { 
-      //const geoipGuess = 'United Kingdom'
-      countryZoom(geoipGuess)
-    } catch (e) {
-      console.error("Could not get location", e)
-      window.map.setCenter({ lat: 55.729639, lng: 4.603271 })
-    }
+    Promise.resolve(country).then(name => {
+        if (name) {
+            countryZoom(name)
+        }
+    }).catch(e => console.error("Could not get location", e))
 }
 
 
@@ -157,6 +166,7 @@ function focusOnMarker(marker)
 async function addMarker(lat, lng, title, iconUrl, clickable, focus)
 {
     const { AdvancedMarkerElement } = await google.maps.importLibrary("marker")
+    await window.lanlistMapReady
 
     let markerSettings = {
         position: { lat: lat, lng: lng},
