@@ -23,12 +23,12 @@ function lanlistFetchJoinRequests(): array
     return $stmt->fetchAll();
 }
 
-/** @return array{id: int, organization: int, uid: int, username: string, organizerTitle: string}|null */
+/** @return array{id: int, organization: int, uid: int, username: string, organizerTitle: string, email: string, deleted: bool}|null */
 function lanlistFetchJoinRequest(int $id): ?array
 {
     global $db;
 
-    $sql = 'SELECT r.id, r.organizer AS organization, r.user AS uid, u.username, o.title AS organizerTitle '
+    $sql = 'SELECT r.id, r.organizer AS organization, r.user AS uid, u.username, u.email, u.deletedAt, o.title AS organizerTitle '
         . 'FROM organization_join_requests r '
         . 'JOIN users u ON r.user = u.id JOIN organizers o ON r.organizer = o.id WHERE r.id = :id';
     $stmt = $db->prepare($sql);
@@ -46,6 +46,8 @@ function lanlistFetchJoinRequest(int $id): ?array
         'uid' => (int) $row['uid'],
         'username' => (string) $row['username'],
         'organizerTitle' => (string) $row['organizerTitle'],
+        'email' => trim((string) ($row['email'] ?? '')),
+        'deleted' => ($row['deletedAt'] ?? null) !== null,
     ];
 }
 
@@ -78,6 +80,8 @@ function lanlistApproveJoinRequest(int $id): ?array
         ['relatedUser' => $request['uid'], 'relatedOrganizer' => $request['organization']]
     );
 
+    lanlistSendJoinRequestDecisionEmail($request, true);
+
     return $request;
 }
 
@@ -103,7 +107,36 @@ function lanlistDenyJoinRequest(int $id): ?array
         ['relatedUser' => $request['uid'], 'relatedOrganizer' => $request['organization']]
     );
 
+    lanlistSendJoinRequestDecisionEmail($request, false);
+
     return $request;
+}
+
+/**
+ * Tells the user who asked to join whether the request was approved or rejected.
+ * Deleted (anonymised) users and users without an email address are skipped.
+ *
+ * @param array{id: int, organization: int, uid: int, username: string, organizerTitle: string, email: string, deleted: bool} $request
+ */
+function lanlistSendJoinRequestDecisionEmail(array $request, bool $approved): void
+{
+    global $tpl;
+
+    if ($request['deleted'] || $request['email'] === '') {
+        return;
+    }
+
+    $tpl->assign('username', $request['username']);
+    $tpl->assign('organizerTitle', $request['organizerTitle']);
+    $tpl->assign('organizerId', $request['organization']);
+    $tpl->assign('approved', $approved);
+    $tpl->assign('siteBaseUrl', SITE_BASE_URL);
+
+    $subject = $approved
+        ? 'You have joined ' . $request['organizerTitle']
+        : 'Your request to join ' . $request['organizerTitle'] . ' was not approved';
+
+    sendEmail($request['email'], $tpl->fetch('email.joinRequestDecision.tpl'), $subject);
 }
 
 function lanlistRemoveJoinRequest(int $id): void
