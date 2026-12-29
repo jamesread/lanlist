@@ -8,7 +8,7 @@ For each organizer with a non-empty **`lppsUrl`** and **`lppsAdminDisabled = 0`*
 
 1. Fetches the LPPS **v2** JSON feed ([Lan Party Publishing Standard](https://github.com/jamesread/lan-party-publishing-standard); v1 is rejected)
 2. Validates against `lan-party-publishing-standard-v2.schema` (bundled under `scripts/`)
-3. **Imports** venues and events into lanlist (matched by LPPS `siteUniqueId`)
+3. **Imports** venues and events into lanlist (matched by LPPS `publisherUniqueId`)
 4. Updates **`lppsLastCrawl`**, **`lppsCrawlSuccess`**, **`lppsCrawlResult`**
 5. Writes one row to **`logs`** (`eventType` **`LPPS_CRAWL`**, `relatedOrganizer` set)
 6. Writes one row to **`logs`** per field it creates or changes (`eventType` **`LPPS_FIELD_CHANGE`**, `relatedOrganizer` set), e.g. `LPPS sync: event 'SX32' (#812): dateStart '2027-11-05 18:00:00' -> '2027-11-05 17:00:00'`. This covers the organizer's details, new and updated events, new venues, and feed venues linked to existing ones. An event whose fields all match the feed is not updated and logs nothing (counted as `unchanged`).
@@ -26,6 +26,7 @@ Organizers **without** an LPPS URL or with **admin crawl disabled** are not sele
 - Text fields are stripped to plain text; only **http/https** URLs are stored.
 - New events are inserted unpublished, then published through the site's publish path (`lanlistSetEventPublished()`: the publish checks in `lanlistEventPublishBlockers()`, a `TOGGLE_EVENT_PUBLISHED` audit entry by "the LPPS feed sync") when the organizer is published and the event isn't cancelled. An event the checks block stays unpublished, with an `LPPS_CRAWL` warning saying why.
 - Updates never publish or unpublish, so a moderator's choice sticks, except that an event the feed marks **`EventCancelled`** is unpublished (through the same path, with the unpublished email).
+- Event properties the feed leaves out or sets to `null` keep their current lanlist value when an event is updated, so a moderator's edits are not wiped. An empty `tickets` array counts as left out (the PHP library publishes one when no tickets are set), so ticket prices are kept. A property the feed states but lanlist has no option for (e.g. camping-only sleeping, minimum age 16) is stored as unknown.
 - Events missing from the feed are left unchanged (no auto-delete).
 - Optional **`LANLIST_LPPS_IMPORT_USER_ID`** in config sets **`events.createdBy`** (defaults to the lowest user id).
 

@@ -507,6 +507,42 @@ EVENT_SYNC_FIELDS = [
 ]
 
 
+# The feed properties each optional event column comes from. title, venue, dateStart and dateFinish
+# are required by the import, so they are always in the feed.
+EVENT_FEED_SOURCES: dict[str, tuple[str, ...]] = {
+    "website": ("url",),
+    "blurb": ("description",),
+    "showers": ("hasShowers",),
+    "sleeping": ("sleeping",),
+    "alcohol": ("alcoholPolicy",),
+    "smoking": ("smokingPolicy",),
+    "ageRestrictions": ("agePolicy",),
+    "numberOfSeats": ("maximumAttendeeCapacity",),
+    "networkMbps": ("networkConnectionMbps",),
+    "internetMbps": ("internetConnectionMbps",),
+    "priceOnDoor": ("tickets",),
+    "priceInAdv": ("tickets",),
+    "currency": ("tickets",),
+    "ticketsNotReleasedUntil": ("tickets",),
+}
+
+
+def feed_omitted_fields(event: dict[str, Any]) -> set[str]:
+    """The event columns whose feed properties are left out or null: an update keeps their current value.
+
+    In LPPS v2 a property that is omitted or null is not stated, so it must not wipe what lanlist
+    already has (perhaps set by a moderator). An empty tickets array counts as omitted too: the PHP
+    library publishes one when no tickets were added. A property the feed states but lanlist cannot
+    represent (e.g. camping-only sleeping) is not omitted, and is stored as unknown.
+    """
+    omitted = set()
+    for column, sources in EVENT_FEED_SOURCES.items():
+        values = [event.get(key) for key in sources]
+        if all(value is None or value == [] for value in values):
+            omitted.add(column)
+    return omitted
+
+
 def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> int:
     """Inserts the event unpublished; the caller asks the PHP side to publish it if the feed wants that."""
     cursor.execute(
@@ -538,12 +574,21 @@ def insert_event(cursor, conn, row: dict[str, Any], created_by: int) -> int:
     return event_id
 
 
-def update_event(cursor, conn, event_id: int, row: dict[str, Any]) -> dict[str, Any] | None:
+def update_event(
+    cursor,
+    conn,
+    event_id: int,
+    row: dict[str, Any],
+    keep: set[str] | frozenset[str] = frozenset(),
+) -> dict[str, Any] | None:
     """Updates the event only if a field changed, logging each change.
 
+    Fields in keep (see feed_omitted_fields()) keep their current value.
     Returns the change for notifications ({eventId, before, after}), or None when nothing changed.
     """
     before = fetch_row(cursor, "events", event_id, EVENT_SYNC_FIELDS)
+    if before is not None and keep:
+        row = {**row, **{field: before.get(field) for field in keep if field in before}}
     changed = log_field_changes(
         cursor,
         conn,
@@ -746,7 +791,9 @@ def import_organisation_feed(
                     )
                     stats["events_inserted"] += 1
                 else:
-                    event_change = update_event(cursor, conn, existing_id, row)
+                    event_change = update_event(
+                        cursor, conn, existing_id, row, feed_omitted_fields(event)
+                    )
                     if event_change is not None:
                         notifications["eventsUpdated"].append(event_change)
                         stats["events_updated"] += 1

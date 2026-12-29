@@ -110,63 +110,91 @@ def country_name_from_code(code: Any) -> str:
     return "Unknown"
 
 
+# The map_*_bitset functions turn an LPPS v2 policy bitset into lanlist's older single-choice
+# codes (dataSleeping(), dataAlcohol(), dataSmoking() and the age restriction options). Where no
+# lanlist option fits, they return None ("Unknown") rather than a choice that claims something the
+# feed did not say; a combination may lose detail but never gains any.
+
+SLEEPING_NOT_OVERNIGHT = 1
+SLEEPING_PRIVATE_ROOMS = 2
+SLEEPING_SHARED_ROOM = 4
+SLEEPING_CAMPING = 8
+
+
 def map_sleeping_bitset(value: Any) -> int | None:
     num = _bitset_int(value, 15)
     if num is None:
         return None
     if num == 0:
-        return 0
-    if num & 1:
-        return 1
-    if num == 2:
-        return 2
-    if (num & 4) and (num & 8):
-        return 5
-    if num & 8:
-        return 4
-    if num & 4:
-        return 3
-    return 0
+        return 0  # Not arranged by organizer
+    if num & SLEEPING_NOT_OVERNIGHT:
+        # "Not overnight" with any sleeping option contradicts itself.
+        return 1 if num == SLEEPING_NOT_OVERNIGHT else None
+    private = bool(num & SLEEPING_PRIVATE_ROOMS)
+    shared = bool(num & SLEEPING_SHARED_ROOM)
+    camping = bool(num & SLEEPING_CAMPING)
+    if shared and camping:
+        return 5 if private else 4  # Indoors, camping (and private rooms) at venue
+    if shared:
+        return 3  # Indoors at venue (private rooms, if also offered, have no combined option)
+    if private:
+        return 2  # Private rooms at venue (camping, if also offered, has no combined option)
+    return None  # Camping only: every lanlist camping option also claims indoor sleeping
+
+
+ALCOHOL_NOT_ALLOWED = 1
+ALCOHOL_BYOB = 2
+ALCOHOL_SOLD = 4
+# 8 (designated area only) qualifies the others and has no lanlist equivalent.
 
 
 def map_alcohol_bitset(value: Any) -> int | None:
     num = _bitset_int(value, 15)
     if num is None or num == 0:
         return None
-    if num & 1:
-        return 0
-    if (num & 2) and (num & 4):
-        return 3
-    if num & 4:
-        return 2
-    if num & 2 or num & 8:
-        return 1
+    if num & ALCOHOL_NOT_ALLOWED:
+        return 0 if not num & (ALCOHOL_BYOB | ALCOHOL_SOLD) else None
+    byob = bool(num & ALCOHOL_BYOB)
+    sold = bool(num & ALCOHOL_SOLD)
+    if byob and sold:
+        return 3  # Bar at the venue, and bring your own alcohol
+    if sold:
+        return 2  # Bar at the venue
+    if byob:
+        return 1  # Bring your own alcohol
     return None
+
+
+SMOKING_NOT_ALLOWED = 1
+SMOKING_OUTDOOR_AREA = 2
+SMOKING_INDOOR_AREA = 4
+# 8 (vaping permitted) has no lanlist equivalent.
 
 
 def map_smoking_bitset(value: Any) -> int | None:
     num = _bitset_int(value, 15)
     if num is None or num == 0:
         return None
-    if num & 1:
-        return None
-    if num & 4:
-        return 1
-    if num & 2 or num & 8:
-        return 0
+    if num & SMOKING_INDOOR_AREA:
+        return 1 if not num & SMOKING_NOT_ALLOWED else None  # Smoking area in venue
+    if num & (SMOKING_NOT_ALLOWED | SMOKING_OUTDOOR_AREA):
+        return 0  # Outside venue: not allowed inside, or an outdoor area
     return None
+
+
+AGE_GUARDIAN_REQUIRED = 1
+AGE_MINIMUM_18 = 8
+# 2 (minimum age 12) and 4 (minimum age 16) have no lanlist equivalent.
 
 
 def map_age_policy_bitset(value: Any) -> str | None:
     num = _bitset_int(value, 15)
     if num is None or num == 0:
         return None
-    if num & 8:
+    if num & AGE_MINIMUM_18:
         return "Over 18s Only"
-    if num & 4 or num & 1:
+    if num & AGE_GUARDIAN_REQUIRED:
         return "Under 18s must be accompanied"
-    if num & 2:
-        return "Under 18s require parents consent"
     return None
 
 
