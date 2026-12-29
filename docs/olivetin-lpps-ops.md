@@ -26,6 +26,7 @@ Organizers **without** an LPPS URL or with **admin crawl disabled** are not sele
 - Text fields are stripped to plain text; only **http/https** URLs are stored.
 - New events are inserted unpublished, then published through the site's publish path (`lanlistSetEventPublished()`: the publish checks in `lanlistEventPublishBlockers()`, a `TOGGLE_EVENT_PUBLISHED` audit entry by "the LPPS feed sync") when the organizer is published and the event isn't cancelled. An event the checks block stays unpublished, with an `LPPS_CRAWL` warning saying why.
 - Updates never publish or unpublish, so a moderator's choice sticks, except that an event the feed marks **`EventCancelled`** is unpublished (through the same path, with the unpublished email).
+- Event properties the feed leaves out or sets to `null` keep their current lanlist value when an event is updated, so a moderator's edits are not wiped. An empty `tickets` array counts as left out (the PHP library publishes one when no tickets are set), so ticket prices are kept. A property the feed states but lanlist has no option for (e.g. camping-only sleeping, minimum age 16) is stored as unknown.
 - Events missing from the feed are left unchanged (no auto-delete).
 - Optional **`LANLIST_LPPS_IMPORT_USER_ID`** in config sets **`events.createdBy`** (defaults to the lowest user id).
 
