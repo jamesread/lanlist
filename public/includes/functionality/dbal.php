@@ -66,7 +66,12 @@ SELECT
         o.lppsLastCrawl,
         o.lppsCrawlSuccess,
         o.lppsCrawlResult,
-        o.lppsAdminDisabled
+        o.lppsAdminDisabled,
+        o.sourceType,
+        o.sourcePublisherId,
+        o.sourceUrl,
+        o.sourceTermsUrl,
+        o.sourceVia
 
 FROM 
 	organizers o
@@ -224,6 +229,12 @@ SELECT
         e.datePrecision,
         e.ticketUrl,
         e.ticketStatus,
+        e.eventStatus,
+        e.sourceType,
+        e.sourcePublisherId,
+        e.sourceUrl,
+        e.sourceTermsUrl,
+        e.sourceVia,
 	u.username AS createdByUsername,
 	o.title AS organizerTitle, 
 	o.id AS organizerId, 

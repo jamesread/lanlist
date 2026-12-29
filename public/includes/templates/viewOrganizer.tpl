@@ -10,6 +10,8 @@
 	{/if}
 
 	{include file='organizerInactiveControls.tpl'}
+
+	{include file = 'sourceAttribution.tpl' source = $organizerSource}
 </div>
 
 <div class = "paralellContainer">

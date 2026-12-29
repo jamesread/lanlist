@@ -91,7 +91,9 @@ if ($ticketWarningSilenced) {
     );
     $tpl->assign('ticketWarningSilencedUntil', $event['ticketsNotReleasedUntil']);
 }
+require_once __DIR__ . '/includes/functionality/lpps_provenance.php';
 $tpl->assign('event', $event);
+$tpl->assign('eventSource', lanlistSourceAttribution($event));
 $tpl->assign('venueAddress', lanlistVenueAddressLine($event, 'venue'));
 
 $marker = jsMapMarker($event, true);

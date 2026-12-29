@@ -74,7 +74,9 @@ if (Session::hasPriv('MODERATOR')) {
     $organizer = lanlistPrepareOrganizerModeratorPanel($organizer, $tpl);
 }
 
+require_once __DIR__ . '/includes/functionality/lpps_provenance.php';
 $tpl->assign('organizer', $organizer);
+$tpl->assign('organizerSource', lanlistSourceAttribution($organizer));
 
 $events = fetchEventsFromOrganizerId($organizer['id']);
 $tpl->assign('events', $events);
