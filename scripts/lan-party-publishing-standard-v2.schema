@@ -41,10 +41,16 @@
 					"description": "A friendly name, like a title, or username."
 				},
 				"publisherUniqueId": {
-					"description": "An ID that is unique in the publisher's system.",
+					"description": "An ID that is unique in the publisher's system for objects of this type, and stable between documents. A string of 1 to 64 characters: a letter or digit, then letters, digits, '.', '_', ':' or '-'. A non-negative integer is also accepted.",
 					"oneOf": [
-						{ "type": "string" },
-						{ "type": "integer" }
+						{
+							"type": "string",
+							"pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+						},
+						{
+							"type": "integer",
+							"minimum": 0
+						}
 					]
 				}
 			}
@@ -162,7 +168,7 @@
 							]
 						},
 						"eventAttendanceMode": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "How the event is attended, encoded as a bitset. Combine flags by summing their values.",
 							"minimum": 0,
 							"maximum": 15
@@ -192,53 +198,53 @@
 							}
 						},
 						"sleeping": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "Sleeping arrangements at the event, encoded as a bitset. Combine flags by summing their values.",
 							"minimum": 0,
 							"maximum": 15
 						},
 						"hasShowers": {
-							"type": "boolean",
+							"type": ["boolean", "null"],
 							"description": "Whether showers are available at the event."
 						},
 						"alcoholPolicy": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "Alcohol policy at the event, encoded as a bitset. Combine flags by summing their values.",
 							"minimum": 0,
 							"maximum": 15
 						},
 						"smokingPolicy": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "Smoking policy at the event, encoded as a bitset. Combine flags by summing their values.",
 							"minimum": 0,
 							"maximum": 15
 						},
 						"agePolicy": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "Age policy at the event, encoded as a bitset. Combine flags by summing their values.",
 							"minimum": 0,
 							"maximum": 15
 						},
 						"foodPolicy": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "Food policy at the event, encoded as a bitset. Combine flags by summing their values.",
 							"minimum": 0,
 							"maximum": 15
 						},
 						"networkConnectionMbps": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "Local network connection speed in Mbps."
 						},
 						"internetConnectionMbps": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "Internet connection speed in Mbps."
 						},
 						"wifiConnectionMbps": {
-							"type": "integer",
+							"type": ["integer", "null"],
 							"description": "Wi-Fi connection speed in Mbps."
 						},
 						"description": {
-							"type": "string",
+							"type": ["string", "null"],
 							"description": "A free-text description of the event."
 						}
 					},
@@ -258,7 +264,7 @@
 					"description": "Optional free-text details about this ticket."
 				},
 				"priceCurrency": {
-					"type": "string",
+					"type": ["string", "null"],
 					"description": "ISO 4217 currency code for this ticket price. schema.org Offer.priceCurrency."
 				},
 				"price": {

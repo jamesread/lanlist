@@ -8,7 +8,7 @@ For each organizer with a non-empty **`lppsUrl`** and **`lppsAdminDisabled = 0`*
 
 1. Fetches the LPPS **v2** JSON feed ([Lan Party Publishing Standard](https://github.com/jamesread/lan-party-publishing-standard); v1 is rejected)
 2. Validates against `lan-party-publishing-standard-v2.schema` (bundled under `scripts/`)
-3. **Imports** venues and events into lanlist (matched by LPPS `siteUniqueId`)
+3. **Imports** venues and events into lanlist (matched by LPPS `publisherUniqueId`)
 4. Updates **`lppsLastCrawl`**, **`lppsCrawlSuccess`**, **`lppsCrawlResult`**
 5. Writes one row to **`logs`** (`eventType` **`LPPS_CRAWL`**, `relatedOrganizer` set)
 6. Writes one row to **`logs`** per field it creates or changes (`eventType` **`LPPS_FIELD_CHANGE`**, `relatedOrganizer` set), e.g. `LPPS sync: event 'SX32' (#812): dateStart '2027-11-05 18:00:00' -> '2027-11-05 17:00:00'`. This covers the organizer's details, new and updated events, new venues, and feed venues linked to existing ones. An event whose fields all match the feed is not updated and logs nothing (counted as `unchanged`).
