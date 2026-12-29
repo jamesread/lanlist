@@ -10,7 +10,7 @@
 <?php $minimalTitle = (!defined('REDIRECT') && defined('TITLE')) ? (string) TITLE : 'Redirecting'; ?>
 <title><?php echo htmlspecialchars($minimalTitle, ENT_QUOTES, 'UTF-8'); ?> &bull; <?php echo SITE_TITLE; ?></title>
 
-    <link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261228a" />
+    <link rel = "stylesheet" type = "text/css" href = "resources/stylesheets/main.css?v=20261229a" />
     <link rel = "shortcut icon" type = "image/png" href = "resources/images/favicon.png" />
     <link rel = "apple-touch-icon" href = "resources/images/apple-touch-icon.png" />
     <meta name = "theme-color" content = "#488448" />

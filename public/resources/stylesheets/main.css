@@ -1736,6 +1736,15 @@ main.minimal form button[type="submit"]:focus-visible {
 	outline-offset: 2px;
 }
 
+/* The login form: labels, typed text, hints and errors centred under the centred heading. */
+main.minimal form#formLogin label,
+main.minimal form#formLogin p.description,
+main.minimal form#formLogin .formValidationError,
+main.minimal form#formLogin input[type="text"],
+main.minimal form#formLogin input[type="password"] {
+	text-align: center;
+}
+
 main.minimal .cf-turnstile {
 	display: flex;
 	justify-content: center;
