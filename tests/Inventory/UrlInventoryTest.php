@@ -118,6 +118,7 @@ final class UrlInventoryTest extends TestCase
     private const HAND_WRITTEN_ALLOWED = [
         'public/api.php' => 'RSS <guid> stays the old URL so feed readers do not see every item as new',
         'public/resources/javascript/map.js' => 'its fallback when the page was not served through the router',
+        'public/includes/functionality/page_cache.php' => 'names the scripts whose logged-out GETs skip the session, not links',
     ];
 
     public function testFriendlyPagesAreLinkedWithUrlHelper(): void

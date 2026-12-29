@@ -17,6 +17,11 @@ final class Csrf
 
     public static function token(): string
     {
+        // A page served without a session (page_cache.php) needs one to keep the token.
+        if (session_status() !== PHP_SESSION_ACTIVE && \function_exists('lanlistEnsureSession')) {
+            \lanlistEnsureSession();
+        }
+
         if (empty($_SESSION[self::SESSION_KEY]) || !is_string($_SESSION[self::SESSION_KEY])) {
             $_SESSION[self::SESSION_KEY] = bin2hex(random_bytes(32));
         }

@@ -8,6 +8,7 @@
 require_once __DIR__ . '/includes/common.php';
 
 header('Content-Type: application/xml; charset=UTF-8');
+lanlistSendPageCacheHeaders();
 
 $base = rtrim(SITE_BASE_URL, '/');
 

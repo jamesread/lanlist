@@ -26,14 +26,8 @@
     echo '</ul>';
     echo '<p>You can also view a list of <a href = "' . url('events') . '">all upcoming events</a> if that tickles your fancy.</p>';
 
-    $geoCountry = getGeoIpCountryWithUpcomingEvents();
-    if ($geoCountry !== null) {
-        $countryUrl = htmlspecialchars(url('events', ['mode' => 'country', 'country' => $geoCountry]));
-        echo '<p>Show events in <a href = "' . $countryUrl . '">';
-        echo getCountryFlagHtml($geoCountry) . ' ';
-        echo htmlspecialchars($geoCountry, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        echo '</a>.</p>';
-    }
+    // "Show events in <your country>": filled in by map.js from geoip.php, so the page stays the same for everyone.
+    echo '<p class = "nextEvents-geoCountry" hidden></p>';
     ?>
 </div>
 

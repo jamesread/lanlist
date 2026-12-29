@@ -22,6 +22,7 @@ lanlistRedirectToCanonical($canonicalUrl);
 $tpl->assign('friendlyUrls', \Lanlist\Routing\Urls::friendly());
 $tpl->assign('baseHref', \Lanlist\Routing\Urls::needsBaseHref((string) ($_SERVER['REQUEST_URI'] ?? '/')));
 $tpl->assign('canonicalUrl', $canonicalUrl);
+lanlistSendPageCacheHeaders();
 $socialBanner = seoSocialBannerUrl();
 $tpl->assign(
     'socialImageUrl',

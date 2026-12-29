@@ -85,6 +85,39 @@ function showInfobox(eventObject, marker)
     window.infoBox.open(window.map, marker);
 }
 
+/** The visitor's GeoIP country from geoip.php: { country, eventsCountry: { name, flag, url } | null }. */
+function lanlistGeoGuess()
+{
+    return fetch('geoip.php', { credentials: 'same-origin' })
+        .then(r => r.ok ? r.json() : {})
+        .catch(() => ({}))
+}
+
+/** "Show events in <country>." in the next-events box, when the visitor's country has upcoming events. */
+function lanlistShowGeoCountryLink(guess)
+{
+    const show = () => {
+        const p = document.querySelector('.nextEvents-geoCountry')
+        const c = guess && guess.eventsCountry
+        // Only a link on this site: no scheme, no //host.
+        if (!p || !c || typeof c.url !== 'string' || /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(c.url)) {
+            return
+        }
+
+        const a = document.createElement('a')
+        a.href = c.url
+        a.textContent = (c.flag ? c.flag + ' ' : '') + c.name
+        p.replaceChildren('Show events in ', a, '.')
+        p.hidden = false
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', show)
+    } else {
+        show()
+    }
+}
+
 async function renderMap(geoipGuess)
 {
     const { Map } = await google.maps.importLibrary("maps");

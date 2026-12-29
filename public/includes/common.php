@@ -39,6 +39,7 @@ require_once 'includes/functionality/form_rendering.php';
 require_once 'includes/functionality/dbal.php';
 require_once 'includes/functionality/useful_related_sites.php';
 require_once 'includes/functionality/olivetin.php';
+require_once 'includes/functionality/page_cache.php';
 
 $eh->addListener('notifyErrorViaApprise');
 
@@ -63,7 +64,11 @@ Session::$cookieSecure = lanlistRequestIsHttps();
 
 // A service account token (Authorization: Bearer) logs the request in by itself: no cookie, no session.
 $lanlistTokenRequest = \Lanlist\Api\TokenAuth::bearerFrom($_SERVER) !== '';
-if (!$lanlistTokenRequest) {
+// A logged-out visitor's GET of a public page starts no session either, so it can be cached (page_cache.php).
+$GLOBALS['lanlistSessionless'] = !$lanlistTokenRequest && lanlistRequestCanSkipSession($_SERVER, $_COOKIE, 'lanlistUser');
+if ($GLOBALS['lanlistSessionless']) {
+    $_SESSION = [];
+} elseif (!$lanlistTokenRequest) {
     Session::start();
 }
 
