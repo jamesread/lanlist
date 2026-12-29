@@ -30,6 +30,7 @@ return static function (RouteCollector $r): void {
     $page('/verify-email', 'verifyEmail.php');
     $page('/two-factor', 'twoFactor.php');
     $page('/service-accounts', 'serviceAccounts.php');
+    $page('/lpps-peers', 'syndicationPeers.php');
     $page('/moderation', 'siteChecks.php');
     $page('/moderation/random', 'moderation-rando.php');
     $page('/moderation/inbox', 'moderatorInbox.php');

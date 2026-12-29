@@ -33,6 +33,7 @@ final class Urls
         'verifyEmail' => ['/verify-email', 'verifyEmail.php', []],
         'twoFactor' => ['/two-factor', 'twoFactor.php', []],
         'serviceAccounts' => ['/service-accounts', 'serviceAccounts.php', []],
+        'syndicationPeers' => ['/lpps-peers', 'syndicationPeers.php', []],
         'claimListing' => ['/claim', 'claimListing.php', []],
         'unsubscribe' => ['/unsubscribe', 'unsubscribe.php', []],
         'moderation.contacts' => ['/moderation/contacts', 'moderatorContacts.php', []],

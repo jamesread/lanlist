@@ -138,6 +138,10 @@ $cases = [
     ['path' => '/serviceAccounts.php', 'redirect' => $loginRedirect],
     ['path' => '/serviceAccounts.php', 'user' => $mod, 'denied' => 'Only admins can manage service accounts.'],
     ['path' => '/serviceAccounts.php', 'user' => $admin, 'title' => 'Service accounts', 'contains' => ['New service account', 'name = "description"']],
+    // LPPS peers: admins only.
+    ['path' => '/syndicationPeers.php', 'redirect' => $loginRedirect],
+    ['path' => '/syndicationPeers.php', 'user' => $mod, 'denied' => 'Only admins can manage LPPS peers.'],
+    ['path' => '/syndicationPeers.php', 'user' => $admin, 'title' => 'LPPS peers', 'contains' => ['New peer', 'name = "feedUrl"']],
     ['path' => '/exportLanpartydb.php', 'redirect' => $loginRedirect],
     ['path' => '/exportLanpartydb.php', 'user' => $plain, 'redirect' => 'account.php'],
     ['path' => '/exportLanpartydb.php', 'user' => $orgUser, 'title' => 'Export to OrgaTalk LAN Party Database'],
