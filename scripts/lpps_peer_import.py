@@ -7,12 +7,14 @@ Rules, in order:
   coming back, and is skipped. A document whose publisher is lanlist.info is refused outright.
 - Identity: a record is matched by its origin (provenance originPublisherId + originUniqueId, or the peer
   and its publisherUniqueId when it has no provenance), then organizers by name or website, venues by
-  name and position, and events by organizer, venue and start date.
+  name and position or by the nearest venue within 250 m, and events by organizer, start date (within a
+  day) and nearby venue.
 - Precedence: the organizer's own feed beats anything lanlist enters by hand, which beats a peer's copy.
   A peer only updates records that came from a peer; an organizer with its own feed (lppsUrl) is left to
   that feed entirely; an event already listed by hand or from a feed is left alone.
 - New organizers are created unpublished for a moderator to review; new events are inserted unpublished
-  and published through the site's publish checks when their organizer is published.
+  and published through the site's publish checks when their organizer is published, unless they may
+  duplicate a listed event (see find_listed_event), when they stay unpublished for a moderator.
 """
 
 from __future__ import annotations
@@ -134,14 +136,56 @@ def create_organizer(cursor, conn, organisation: dict[str, Any], source: dict[st
     return organizer_id
 
 
-def find_listed_event(cursor, organizer_id: int, venue_id: int, date_start: str) -> int | None:
-    """An event already on lanlist for this organizer, venue and start date (a copy we have no identity for)."""
+# A peer names venues its own way (often by street address), so a peer venue reuses the nearest existing
+# venue within this distance, and an event is matched to a listed one by nearby position, not venue id.
+VENUE_MATCH_RADIUS_M = 250
+# Same organizer, start within a day, venue within this distance: the same event (sites disagree about
+# venues by kilometres at times, e.g. a hotel vs the road it is on).
+SAME_EVENT_RADIUS_M = 25000
+# A different organizer at (almost) the same place within a day of it: probably the same event under
+# another organizer name. Imported unpublished for a moderator to check.
+OTHER_ORGANIZER_RADIUS_M = 1000
+# Same organizer within this many days, anywhere: possibly the same event with a wrong date or venue.
+POSSIBLE_DUPLICATE_DAYS = 7
+
+
+def find_listed_event(cursor, organizer_id: int, venue_id: int, date_start: str) -> tuple[int | None, str | None]:
+    """(event id, why) for an event already on lanlist that this peer event duplicates, else (None, None).
+
+    A definite duplicate gives (id, None) and is skipped. A possible one gives (id, reason): it is imported
+    unpublished, for a moderator to compare."""
+    from lpps_import import distance_m
+
+    cursor.execute("SELECT lat, lng FROM venues WHERE id = %s", (venue_id,))
+    here = cursor.fetchone()
+    lat, lng = (float(here[0]), float(here[1])) if here and here[0] is not None and here[1] is not None else (None, None)
+
     cursor.execute(
-        "SELECT id FROM events WHERE organizer = %s AND venue = %s AND DATE(dateStart) = DATE(%s) ORDER BY id LIMIT 1",
-        (organizer_id, venue_id, date_start),
+        """SELECT e.id, e.organizer, e.venue, v.lat, v.lng, ABS(DATEDIFF(e.dateStart, %s)) AS days
+           FROM events e LEFT JOIN venues v ON v.id = e.venue
+           WHERE ABS(DATEDIFF(e.dateStart, %s)) <= %s
+           ORDER BY days, e.id""",
+        (date_start, date_start, POSSIBLE_DUPLICATE_DAYS),
     )
-    row = cursor.fetchone()
-    return int(row[0]) if row else None
+    possible: tuple[int, str] | None = None
+    for event_id, organizer, venue, vlat, vlng, days in cursor.fetchall():
+        event_id, same_org, days = int(event_id), int(organizer or 0) == int(organizer_id), int(days)
+        if venue is not None and int(venue) == int(venue_id):
+            metres: float | None = 0.0
+        elif lat is not None and vlat is not None and vlng is not None:
+            metres = distance_m(lat, lng, float(vlat), float(vlng))
+        else:
+            metres = None
+        if same_org and days <= 1 and metres is not None and metres <= SAME_EVENT_RADIUS_M:
+            return event_id, None
+        if possible is not None:
+            continue
+        if not same_org and days <= 1 and metres is not None and metres <= OTHER_ORGANIZER_RADIUS_M:
+            possible = (event_id, f"another organizer's event #{event_id} is {round(metres)} m away within a day")
+        elif same_org:
+            where = f"{round(metres / 1000)} km away" if metres is not None else "at an unknown venue"
+            possible = (event_id, f"this organizer's event #{event_id} starts {days} days apart, {where}")
+    return possible if possible is not None else (None, None)
 
 
 def import_peer_document(
@@ -159,6 +203,7 @@ def import_peer_document(
     stats: dict[str, Any] = {
         "organizations": 0, "organizers_created": 0, "events_inserted": 0, "events_updated": 0,
         "events_unchanged": 0, "events_skipped": 0, "venues_created": 0, "loops_skipped": 0,
+        "events_possible_duplicates": 0,
     }
     notifications: dict[str, list[Any]] = {
         "organizers": [], "eventsCreated": [], "eventsUpdated": [], "publishRequests": [],
@@ -213,7 +258,9 @@ def import_peer_document(
                 venue_id = int(found_venue[0])
             else:
                 venue_stats = {"venues_created": 0}
-                venue_id, venue_err = resolve_or_create_venue(cursor, conn, organizer_id, venue, venue_stats, venue_source)
+                venue_id, venue_err = resolve_or_create_venue(
+                    cursor, conn, organizer_id, venue, venue_stats, venue_source, nearby_radius_m=VENUE_MATCH_RADIUS_M,
+                )
                 stats["venues_created"] += venue_stats["venues_created"]
                 if venue_id is None:
                     for event in venue.get("events") or []:
@@ -235,6 +282,7 @@ def import_peer_document(
         f"organisations={stats['organizations']} organizers_created={stats['organizers_created']} "
         f"inserted={stats['events_inserted']} updated={stats['events_updated']} "
         f"unchanged={stats['events_unchanged']} skipped={stats['events_skipped']} "
+        f"possible_duplicates={stats['events_possible_duplicates']} "
         f"venues_created={stats['venues_created']} loops_skipped={stats['loops_skipped']}"
     )
     return stats, None
@@ -287,17 +335,27 @@ def import_peer_event(
                     notifications["publishRequests"].append({"eventId": event_id, "publish": False})
             return
 
-        listed = find_listed_event(cursor, organizer_id, venue_id, row["dateStart"])
-        if listed is not None:
+        label = f"peer event {source['sourcePublisherId']}/{source['sourceUniqueId']}"
+        listed, doubt = find_listed_event(cursor, organizer_id, venue_id, row["dateStart"])
+        if listed is not None and doubt is None:
             write_lpps_skip_log(
                 cursor, conn, organizer_id,
-                f"already listed as event #{listed} (same organizer, venue and start date)",
-                event_label=f"peer event {source['sourcePublisherId']}/{source['sourceUniqueId']}",
+                f"already listed as event #{listed} (same organizer, start within a day, nearby venue)",
+                event_label=label,
             )
             stats["events_skipped"] += 1
             return
+        if doubt is not None:
+            row["published"] = 0  # never auto-publish what may be a duplicate
 
         event_id = insert_event(cursor, conn, row, created_by)
+        if doubt is not None:
+            emit_lpps_log(
+                cursor, conn, "WARN", organizer_id,
+                f"LPPS peer sync: {label} imported unpublished as event #{event_id}, possible duplicate: {doubt}",
+                LOG_EVENT_TYPE_LPPS_CHANGE,
+            )
+            stats["events_possible_duplicates"] += 1
         write_source(cursor, conn, "events", event_id, source)
         write_event_status(cursor, conn, event_id, organizer_id, row["title"], event)
         notifications["eventsCreated"].append({"eventId": event_id, "publish": bool(row["published"])})

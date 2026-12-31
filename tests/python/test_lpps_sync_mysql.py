@@ -177,6 +177,44 @@ class LppsSyncMysqlTest(unittest.TestCase):
         self.assertEqual(stats["events_inserted"], 0)
         self.assertEqual(self.q("SELECT title FROM events ORDER BY title"), [("Manual LAN",), ("PP 43",)])
 
+    def test_peer_reuses_nearby_venues_and_skips_or_holds_back_duplicates(self):
+        self.cur.execute("INSERT INTO organizers (id, title, published, created) VALUES (7, 'Heimat LAN', 1, NOW())")
+        self.cur.execute("INSERT INTO organizers (id, title, published, created) VALUES (8, 'Other Crew', 1, NOW())")
+        self.cur.execute("INSERT INTO venues (id, title, lat, lng, country) VALUES (70, 'Heimatbund Halle', 50.0, 9.0, 'Germany')")
+        self.cur.execute("INSERT INTO venues (id, title, lat, lng, country) VALUES (71, 'Far Hall', 50.08, 9.0, 'Germany')")
+        for title, venue_id, days in (("Heimat 1", 70, 30), ("Heimat 2", 71, 60), ("Heimat 3", 70, 90)):
+            self.cur.execute(
+                "INSERT INTO events (title, organizer, venue, dateStart, dateFinish, published, createdDate, createdBy) VALUES (%s, 7, %s, %s, %s, 1, NOW(), 1)",
+                (title, venue_id, future(days).replace("T", " "), future(days + 1).replace("T", " ")),
+            )
+        self.conn.commit()
+
+        stats, err = self.peer_import([
+            org("lp-h", "Heimat LAN", [venue("lp-addr", "Am Eichwald 7, 63500 Seligenstadt", 50.00002, 9.00001, [
+                event("lp-h1", "Heimat 1 (peer)", days=31),   # a day later, same place: listed
+                event("lp-h2", "Heimat 2 (peer)", days=60),   # same day, ~9 km from our venue: listed
+                event("lp-h3", "Heimat 3 (peer)", days=95),   # 5 days off: imported, held back
+                event("lp-h4", "Heimat 4", days=150),          # new: imported and published
+            ])]),
+            org("lp-o", "Other Crew", [venue("lp-o-v", "Hall by address", 50.001, 9.0, [
+                event("lp-o1", "Heimat 1 under another name", days=30),  # another organizer, same place and day
+            ])]),
+        ])
+
+        self.assertIsNone(err)
+        self.assertEqual((stats["venues_created"], stats["events_skipped"], stats["events_inserted"],
+                          stats["events_possible_duplicates"]), (0, 2, 3, 2))
+        self.assertEqual(self.q("SELECT COUNT(*) FROM venues"), [(2,)])
+        self.assertEqual(self.q("SELECT title, venue FROM events WHERE sourceType = 'peer' ORDER BY title"), [
+            ("Heimat 1 under another name", 70), ("Heimat 3 (peer)", 70), ("Heimat 4", 70),
+        ])
+        publish = {c["eventId"]: c["publish"] for c in stats["notifications"]["eventsCreated"]}
+        titles = dict(self.q("SELECT id, title FROM events"))
+        self.assertEqual({titles[i]: p for i, p in publish.items()}, {
+            "Heimat 1 under another name": False, "Heimat 3 (peer)": False, "Heimat 4": True,
+        })
+        self.assertEqual(len(self.q("SELECT id FROM logs WHERE content LIKE '%%possible duplicate%%'")), 2)
+
     def test_organizers_feed_takes_over_a_peer_copy(self):
         self.peer_import([org("lp-pp", "Pixel Pit LAN", [venue("lp-b", "Beeston Hall", 52.9, -1.2, [
             event("lp-pp-43", "PP 43 via peer", provenance={"originPublisherId": "pixelpit.example.org", "originUniqueId": "pp-43", "via": []}),

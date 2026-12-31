@@ -7,6 +7,7 @@ Version 1 feeds are rejected. See scripts/lan-party-publishing-standard-v2.schem
 from __future__ import annotations
 
 import html
+import math
 import json
 import os
 import re
@@ -372,6 +373,33 @@ def find_venue_by_coords_title(cursor, title: str, lat: float, lng: float) -> in
     return int(row[0]) if row else None
 
 
+def distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Great-circle distance in metres."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371000 * math.asin(min(1.0, math.sqrt(a)))
+
+
+def find_venues_near(cursor, lat: float, lng: float, radius_m: float) -> list[tuple[int, str, float]]:
+    """(id, title, metres away) of venues within radius_m of the point, nearest first."""
+    dlat = radius_m / 111000.0
+    dlng = radius_m / (111000.0 * max(0.01, math.cos(math.radians(lat))))
+    cursor.execute(
+        """SELECT id, title, lat, lng FROM venues
+           WHERE lat IS NOT NULL AND lng IS NOT NULL
+             AND lat BETWEEN %s AND %s AND lng BETWEEN %s AND %s""",
+        (lat - dlat, lat + dlat, lng - dlng, lng + dlng),
+    )
+    near = []
+    for venue_id, title, vlat, vlng in cursor.fetchall():
+        metres = distance_m(lat, lng, float(vlat), float(vlng))
+        if metres <= radius_m:
+            near.append((int(venue_id), str(title or ""), metres))
+    near.sort(key=lambda v: (v[2], v[0]))
+    return near
+
+
 def resolve_or_create_venue(
     cursor,
     conn,
@@ -379,8 +407,12 @@ def resolve_or_create_venue(
     venue: dict[str, Any],
     stats: dict[str, int],
     source: dict[str, Any] | None = None,
+    nearby_radius_m: float | None = None,
 ) -> tuple[int | None, str | None]:
-    """source: the venue's source columns (lpps_provenance.record_source()), stored on a venue it creates."""
+    """source: the venue's source columns (lpps_provenance.record_source()), stored on a venue it creates.
+
+    nearby_radius_m: also reuse the nearest existing venue within this many metres, whatever its name
+    (peers name venues differently, e.g. by street address). Off for organizer feeds."""
     err = assert_lpps_v2_typed(venue, "Venue")
     if err:
         return None, err
@@ -407,6 +439,12 @@ def resolve_or_create_venue(
     country = country_name_from_code(venue.get("countryCode"))
 
     existing = find_venue_by_coords_title(cursor, title, lat, lng)
+    existing_title = title
+    if existing is None and nearby_radius_m:
+        near = find_venues_near(cursor, lat, lng, nearby_radius_m)
+        if near:
+            existing, existing_title, metres = near[0]
+            existing_title = f"{existing_title} ({round(metres)} m from feed venue {title!r})"
     if existing is not None:
         store_venue_mapping(cursor, conn, organizer_id, publisher_venue_id, existing)
         emit_lpps_log(
@@ -414,7 +452,7 @@ def resolve_or_create_venue(
             conn,
             "INFO",
             organizer_id,
-            f"LPPS sync: feed venue {publisher_venue_id!r} linked to existing venue {title!r} (#{existing})",
+            f"LPPS sync: feed venue {publisher_venue_id!r} linked to existing venue {existing_title!r} (#{existing})",
             LOG_EVENT_TYPE_LPPS_CHANGE,
         )
         return existing, None
