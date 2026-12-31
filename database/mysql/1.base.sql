@@ -142,7 +142,7 @@ CREATE TABLE `logs` (
   `content` varchar(2048) DEFAULT NULL,
   `isread` tinyint(4) DEFAULT '0',
   `priority` varchar(8) DEFAULT NULL,
-  `eventType` varchar(64) DEFAULT '',
+  `eventType` varchar(64) DEFAULT NULL,
   `relatedUser` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=64242 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -225,7 +225,7 @@ CREATE TABLE `organizers` (
   `lastChecked` datetime DEFAULT NULL,
   `created` datetime NOT NULL,
   `assumedStale` datetime DEFAULT NULL,
-  `useFavicon` tinyint default 1,
+  `useFavicon` tinyint default 0,
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=319 DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -307,6 +307,8 @@ CREATE TABLE `users` (
   `location` varchar(24) DEFAULT NULL,
   `email` varchar(128) DEFAULT NULL,
   `discordUser` varchar(128) DEFAULT NULL,
+  `resetCode` varchar(64) DEFAULT NULL,
+  `resetCodeExpiry` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=543 DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;

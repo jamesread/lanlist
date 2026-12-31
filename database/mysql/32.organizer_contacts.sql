@@ -1,4 +1,8 @@
 -- +migrate Up
+-- genericEmail predates the migrations and no earlier one adds it: add it on fresh databases so the
+-- copy into organizer_contacts below can run. Existing databases already have it.
+ALTER TABLE `organizers` ADD COLUMN IF NOT EXISTS `genericEmail` varchar(128) DEFAULT NULL AFTER `useFavicon`;
+
 -- Contact details for organizers, from crawlers and moderators, with where each was found. Only
 -- moderators, the organizer's members and accounts with ADD_ORGANIZER_CONTACTS see them. An email
 -- contact gets email only once a moderator approves it (status 'approved').

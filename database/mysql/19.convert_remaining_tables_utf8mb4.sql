@@ -1,5 +1,15 @@
 -- +migrate Up
 -- Convert all remaining latin1 tables/columns to utf8mb4 (follows 18.fix_double_encoded_utf8.sql).
+-- tickets predates the migrations and no earlier one creates it: create it on fresh databases so this
+-- migration (and the rest) can run from scratch. Existing databases already have it.
+CREATE TABLE IF NOT EXISTS `tickets` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `event` int(11) NOT NULL,
+  `cost` float(10,2) DEFAULT NULL,
+  `currency` varchar(5) DEFAULT NULL,
+  `title` varchar(64) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ALTER TABLE `blogPosts` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ALTER TABLE `email_log` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ALTER TABLE `events` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
